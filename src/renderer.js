@@ -1,6 +1,7 @@
 import './index.css';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/engine';
+import { setupVisualizationControls } from './visualizations/controls';
 import { Playlist, formatTime } from './library/playlist.cjs';
 import { readMetadata } from './audio/metadata.cjs';
 
@@ -30,7 +31,11 @@ function saveSettings() {
   try {
     localStorage.setItem(
       'wmp8-settings',
-      JSON.stringify({ volume: engine.audio.volume, mode: visuals.mode }),
+      JSON.stringify({
+        volume: engine.audio.volume,
+        mode: visuals.mode,
+        visualization: visuals.serialize(),
+      }),
     );
   } catch {
     status('Settings could not be saved. Playback remains available.');
@@ -44,14 +49,17 @@ try {
     settings.volume <= 1
       ? settings.volume
       : 0.75;
-  if (['bars', 'waves'].includes(settings.mode)) visuals.mode = settings.mode;
+  visuals.restore(settings.visualization || { mode: settings.mode });
 } catch {
   engine.audio.volume = 0.75;
   status('Saved settings were unreadable; defaults restored.');
 }
 $('volume').value = engine.audio.volume * 100;
-$('mode').value = visuals.mode;
-$('visual-label').textContent = visuals.mode === 'bars' ? 'Bars' : 'Waves';
+const cleanupVisualControls = setupVisualizationControls(
+  visuals,
+  saveSettings,
+  (message) => status(message, true),
+);
 function update() {
   const audio = engine.audio;
   const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -213,11 +221,6 @@ $('volume').oninput = () => {
   engine.audio.volume = Number($('volume').value) / 100;
   saveSettings();
 };
-$('mode').onchange = () => {
-  visuals.mode = $('mode').value;
-  $('visual-label').textContent = $('mode').selectedOptions[0].textContent;
-  saveSettings();
-};
 $('clear').onclick = () => {
   engine.stop();
   engine.audio.removeAttribute('src');
@@ -270,6 +273,7 @@ document.addEventListener('drop', (event) => {
 });
 window.addEventListener('beforeunload', () => {
   unsubscribeOpen();
+  cleanupVisualControls();
   visuals.destroy();
   engine.destroy();
   for (const track of playlist.tracks) URL.revokeObjectURL(track.url);

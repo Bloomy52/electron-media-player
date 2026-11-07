@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 async function main() {
   const fixture = path.resolve(
-    process.env.WMP_TEST_MUSIC || 'test_music/Windows Welcome Music.32kHz.wav',
+    process.env.WMP_TEST_MUSIC || 'test_music/1996 Internet Starter Kit - Velkommen - Original Mix.wav',
   );
   assert.ok(fs.existsSync(fixture), `Missing local music fixture: ${fixture}`);
   const targets = await (

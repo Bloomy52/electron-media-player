@@ -756,3 +756,8 @@
     padding-top: 3px;
   }
 }
+.player[data-generation] .visual-stage:fullscreen {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}

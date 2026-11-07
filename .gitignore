@@ -176,3 +176,5 @@ Temporary Items
 ### Project Files
 plans/
 AGENTS.md
+# Electron Forge generated bundles
+.webpack/

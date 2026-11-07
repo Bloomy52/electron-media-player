@@ -22,6 +22,15 @@ const config = {
     new AutoUnpackNativesPlugin({}),
     new WebpackPlugin({
       mainConfig: './webpack.main.config.mjs',
+      devContentSecurityPolicy:
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data:; connect-src 'self'",
+      // Keep dev-server code out of sandboxed preload scripts. Reload with View → Reload.
+      devServer: {
+        client: false,
+        hot: false,
+        liveReload: false,
+        host: '127.0.0.1',
+      },
       renderer: {
         config: './webpack.renderer.config.mjs',
         entryPoints: [

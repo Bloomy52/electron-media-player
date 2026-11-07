@@ -3,7 +3,7 @@
   "productName": "electron-media-player",
   "version": "1.0.0",
   "private": true,
-  "description": "My Electron application description",
+  "description": "A Windows Media Player 8-inspired local music player",
   "keywords": [],
   "license": "MIT",
   "author": {
@@ -17,7 +17,8 @@
     "make": "electron-forge make",
     "release": "electron-forge release",
     "lint": "oxlint && oxfmt --check",
-    "lint:fix": "oxlint --fix && oxfmt --write"
+    "lint:fix": "oxlint --fix && oxfmt --write",
+    "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",

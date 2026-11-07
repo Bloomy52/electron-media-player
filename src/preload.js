@@ -1,3 +1,9 @@
-//oxlint-disable eslint-plugin-unicorn/no-empty-file
-// See the Electron documentation for details on how to use preload scripts:
-// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
+import { contextBridge, ipcRenderer } from 'electron';
+contextBridge.exposeInMainWorld('playerFiles', {
+  open: () => ipcRenderer.invoke('audio:open'),
+  onOpenRequest: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('audio:open-request', listener);
+    return () => ipcRenderer.removeListener('audio:open-request', listener);
+  },
+});

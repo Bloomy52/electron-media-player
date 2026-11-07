@@ -6,6 +6,7 @@ rules.push({
 });
 
 export default {
+  devtool: 'source-map',
   module: {
     rules,
   },

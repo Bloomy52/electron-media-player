@@ -35,3 +35,24 @@ test('presentation registry has unique IDs and safely falls back to WMP 8', () =
     );
   }
 });
+const { libraryEntries } = require('../src/library/presentation.cjs');
+test('library presentation filters and groups without mutating playlist order or indices', () => {
+  const tracks = [
+    { title: 'Zulu', artist: 'B', album: 'First' },
+    { title: 'Alpha', artist: 'A', album: 'Other' },
+    { title: 'Beta', artist: 'B', album: 'First' },
+  ];
+  assert.deepEqual(
+    libraryEntries(tracks, '', 'artist').map((item) => item.index),
+    [1, 0, 2],
+  );
+  assert.deepEqual(
+    libraryEntries(tracks, 'FIRST').map((item) => item.index),
+    [2, 0],
+  );
+  assert.deepEqual(
+    tracks.map((item) => item.title),
+    ['Zulu', 'Alpha', 'Beta'],
+  );
+  assert.equal(libraryEntries(tracks, 'missing').length, 0);
+});

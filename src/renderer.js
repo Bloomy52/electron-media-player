@@ -1,5 +1,6 @@
 import './index.css';
 import { InterfaceController } from './interfaces/controller';
+import { libraryEntries } from './library/presentation.cjs';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/engine';
 import { setupVisualizationControls } from './visualizations/controls';
@@ -11,6 +12,9 @@ const playlist = new Playlist();
 let loadedTrack = null;
 let opening = false;
 let generation = '8';
+let activeView = 'now';
+let libraryQuery = '';
+let libraryGroup = 'title';
 const status = (message, error = false) => {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
@@ -68,15 +72,18 @@ const interfaces = new InterfaceController(
   document.querySelector('.player'),
   (id) => {
     generation = id;
+    render();
+    showView(activeView);
     saveSettings();
   },
 );
-interfaces.activate(generation, false);
-generation = interfaces.current;
 function update() {
   const audio = engine.audio;
   const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-  if (loadedTrack && duration) loadedTrack.duration = duration;
+  if (loadedTrack && duration && loadedTrack.duration !== duration) {
+    loadedTrack.duration = duration;
+    renderLibrary();
+  }
   $('elapsed').textContent = formatTime(audio.currentTime);
   $('duration').textContent = formatTime(duration);
   $('seek').disabled = !duration;
@@ -99,12 +106,27 @@ function update() {
   for (const id of ['play', 'stop', 'previous', 'next'])
     $(id).disabled = !playlist.current;
 }
-function trackRow(track, index) {
+function trackRow(track, index, library = false) {
   const row = document.createElement('div');
   row.className = `track${track === playlist.current ? ' current' : ''}`;
   const button = document.createElement('button');
   button.className = 'track-select';
   button.textContent = `${index + 1}. ${track.artist ? `${track.artist} — ` : ''}${track.title}`;
+  if (library) {
+    button.replaceChildren(
+      ...[
+        track.title,
+        track.artist || 'Unknown artist',
+        track.album || 'Unknown album',
+        track.duration ? formatTime(track.duration) : '—',
+      ].map((text) => {
+        const cell = document.createElement('span');
+        cell.textContent = text;
+        return cell;
+      }),
+    );
+    row.classList.add('library-track');
+  }
   button.title = `${track.name} · Double-click to play`;
   button.addEventListener('dblclick', () => {
     playlist.select(index);
@@ -139,6 +161,62 @@ function trackRow(track, index) {
   row.append(button, remove);
   return row;
 }
+function renderLibrary() {
+  if (generation === '8') {
+    $('library-list').replaceChildren(
+      ...playlist.tracks.map((track, index) => trackRow(track, index)),
+    );
+    return;
+  }
+  const entries = libraryEntries(
+    playlist.tracks,
+    generation === '9' ? libraryQuery : '',
+    libraryGroup,
+  );
+  const heading = document.createElement('div');
+  heading.className = 'library-columns';
+  for (const label of ['Title', 'Artist', 'Album', 'Length']) {
+    const cell = document.createElement('span');
+    cell.textContent = label;
+    heading.append(cell);
+  }
+  const rows = [];
+  let previousGroup = null;
+  for (const { track, index } of entries) {
+    if (libraryGroup !== 'title') {
+      const group = track[libraryGroup] || `Unknown ${libraryGroup}`;
+      if (group !== previousGroup) {
+        const title = document.createElement('div');
+        title.className = 'library-group-heading';
+        title.textContent = group;
+        rows.push(title);
+        previousGroup = group;
+      }
+    }
+    rows.push(trackRow(track, index, true));
+  }
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'library-empty';
+    empty.textContent = playlist.tracks.length
+      ? 'No matching tracks.'
+      : 'Add local music to your Media Library.';
+    rows.push(empty);
+  }
+  $('library-list').replaceChildren(heading, ...rows);
+  for (const button of document.querySelectorAll('[data-library-group]')) {
+    button.classList.toggle(
+      'selected',
+      button.dataset.libraryGroup === libraryGroup,
+    );
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.libraryGroup === libraryGroup),
+    );
+  }
+  const search = document.querySelector('[data-library-search]');
+  if (search && search.value !== libraryQuery) search.value = libraryQuery;
+}
 function render() {
   $('playlist').replaceChildren(
     ...playlist.tracks.map((track, index) => {
@@ -147,11 +225,29 @@ function render() {
       return li;
     }),
   );
-  $('library-list').replaceChildren(...playlist.tracks.map(trackRow));
+  renderLibrary();
+  for (const select of document.querySelectorAll('[data-quickaccess]')) {
+    select.replaceChildren(
+      ...playlist.tracks.map((track, index) => {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = `${index + 1}. ${track.title}`;
+        return option;
+      }),
+    );
+    if (!playlist.tracks.length) {
+      const option = document.createElement('option');
+      option.textContent = 'Now Playing list';
+      select.append(option);
+    }
+    select.value = playlist.index;
+    select.disabled = !playlist.tracks.length;
+  }
   $('empty').hidden = playlist.tracks.length > 0;
   $('count').textContent =
     `${playlist.tracks.length} track${playlist.tracks.length === 1 ? '' : 's'}`;
   $('clear').disabled = !playlist.tracks.length;
+  syncMute();
   update();
 }
 function loadCurrent(autoplay = true) {
@@ -246,24 +342,97 @@ $('clear').onclick = () => {
   status('Playlist cleared');
 };
 function showView(view) {
+  activeView = view;
   $('now-view').hidden = view !== 'now';
   $('library-view').hidden = view !== 'library';
-  document
-    .querySelectorAll('[data-view]')
-    .forEach((button) =>
-      button.classList.toggle('selected', button.dataset.view === view),
-    );
+  document.querySelectorAll('[data-view]').forEach((button) => {
+    button.classList.toggle('selected', button.dataset.view === view);
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  });
 }
-document
-  .querySelectorAll('[data-view]')
-  .forEach((button) => (button.onclick = () => showView(button.dataset.view)));
 $('view-menu').onclick = () =>
   showView($('library-view').hidden ? 'library' : 'now');
 $('help').onclick = () =>
   status(
     'Open MP3/WAV files or drop them here. Double-click or press Enter on a track to play. × removes a track. Space toggles playback.',
   );
+const playerRoot = document.querySelector('.player');
+const closeMenus = () =>
+  playerRoot
+    .querySelectorAll('.historical-menubar details[open]')
+    .forEach((menu) => {
+      menu.open = false;
+    });
+const commands = {
+  open: openFiles,
+  play: togglePlay,
+  stop: () => $('stop').click(),
+  previous: () => $('previous').click(),
+  next: () => $('next').click(),
+  clear: () => $('clear').click(),
+  rewind: () => engine.seek(engine.audio.currentTime - 5),
+  forward: () => engine.seek(engine.audio.currentTime + 5),
+  mute: () => {
+    engine.audio.muted = !engine.audio.muted;
+    syncMute();
+  },
+  fullscreen: () => {
+    showView('now');
+    $('fullscreen').click();
+  },
+  settings: () => {
+    showView('now');
+    $('visual-settings').open = true;
+  },
+  help: () =>
+    status(
+      'Open local MP3/WAV music. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations will follow in a later milestone.',
+    ),
+};
+function syncMute() {
+  for (const button of playerRoot.querySelectorAll('[data-command="mute"]')) {
+    button.setAttribute('aria-pressed', String(engine.audio.muted));
+    button.textContent = engine.audio.muted ? 'Unmute' : 'Mute';
+  }
+}
+playerRoot.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  if (button.dataset.view) {
+    showView(button.dataset.view);
+    closeMenus();
+  }
+  if (button.dataset.libraryGroup) {
+    libraryGroup = button.dataset.libraryGroup;
+    renderLibrary();
+  }
+  if (
+    button.dataset.command &&
+    Object.hasOwn(commands, button.dataset.command)
+  ) {
+    commands[button.dataset.command]();
+    closeMenus();
+  }
+});
+playerRoot.addEventListener('change', (event) => {
+  if (
+    event.target.matches('[data-quickaccess]') &&
+    playlist.select(Number(event.target.value))
+  )
+    loadCurrent();
+});
+playerRoot.addEventListener('input', (event) => {
+  if (event.target.matches('[data-library-search]')) {
+    libraryQuery = event.target.value;
+    renderLibrary();
+  }
+});
+const dismissMenus = (event) => {
+  if (!event.target.closest('.historical-menubar')) closeMenus();
+};
+document.addEventListener('click', dismissMenus);
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMenus();
   if (
     event.code === 'Space' &&
     !['INPUT', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName)
@@ -287,9 +456,13 @@ document.addEventListener('drop', (event) => {
 window.addEventListener('beforeunload', () => {
   unsubscribeOpen();
   interfaces.destroy();
+  document.removeEventListener('click', dismissMenus);
   cleanupVisualControls();
   visuals.destroy();
   engine.destroy();
   for (const track of playlist.tracks) URL.revokeObjectURL(track.url);
 });
+interfaces.activate(generation, false);
+generation = interfaces.current;
+showView(activeView);
 render();

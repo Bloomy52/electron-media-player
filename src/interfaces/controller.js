@@ -39,6 +39,11 @@ export class InterfaceController {
     label.append(this.select);
     this.shared.generation = label;
     this.shared.header.append(label);
+    this.shared.libraryHeading = root.querySelector(
+      '#library-view > .section-title',
+    );
+    this.shared.libraryIntro = root.querySelector('.library-intro');
+    this.shared.libraryList = root.querySelector('#library-list');
     this.shared.transport = root.querySelector('.transport');
     this.shared.volume = root.querySelector('.volume');
     this.shared.wordmark = root.querySelector('.wordmark');
@@ -68,6 +73,18 @@ export class InterfaceController {
         throw new Error(`Unknown interface component: ${slot.dataset.slot}`);
       slot.replaceWith(component);
     }
+    if (presentation.libraryTemplate) {
+      const library = document.createElement('template');
+      library.innerHTML = presentation.libraryTemplate;
+      for (const slot of library.content.querySelectorAll('[data-slot]'))
+        slot.replaceWith(this.shared[slot.dataset.slot]);
+      this.shared.library.replaceChildren(library.content);
+    } else
+      this.shared.library.replaceChildren(
+        this.shared.libraryHeading,
+        this.shared.libraryIntro,
+        this.shared.libraryList,
+      );
     this.root.replaceChildren(template.content);
     this.root.dataset.generation = presentation.id;
     this.current = presentation.id;

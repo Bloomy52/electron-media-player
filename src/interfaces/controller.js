@@ -55,6 +55,7 @@ export class InterfaceController {
     this.select.onchange = () => this.activate(this.select.value);
   }
   activate(id, notify = true) {
+    const retainFocus = document.activeElement === this.select;
     const presentation = getPresentation(id);
     // Reconstitute the WMP 8 footer/header when returning from split console layouts.
     if (presentation.id === '8') {
@@ -89,6 +90,7 @@ export class InterfaceController {
     this.root.dataset.generation = presentation.id;
     this.current = presentation.id;
     this.select.value = presentation.id;
+    if (retainFocus) this.select.focus({ preventScroll: true });
     if (notify) this.onChange(presentation.id);
   }
   destroy() {

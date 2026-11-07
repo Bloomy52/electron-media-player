@@ -138,3 +138,138 @@ test('particle reset and destruction discard emitted particles', () => {
   instance.render(frame);
   assert.equal(calls.length, 0);
 });
+test('animation lifecycle keeps one loop, suspends on pause/hidden views and removes resources', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { pathToFileURL } = require('node:url');
+  const frames = new Map();
+  let frameId = 0;
+  let disconnected = false;
+  global.document = new EventTarget();
+  document.hidden = false;
+  global.devicePixelRatio = 2;
+  global.requestAnimationFrame = (callback) => {
+    frames.set(++frameId, callback);
+    return frameId;
+  };
+  global.cancelAnimationFrame = (id) => frames.delete(id);
+  global.ResizeObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe() {}
+    disconnect() {
+      disconnected = true;
+    }
+  };
+  const { ctx } = drawingContext();
+  let width = 800;
+  let reads = 0;
+  const canvas = {
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ width, height: 450 }),
+  };
+  const audio = new EventTarget();
+  audio.paused = false;
+  audio.ended = false;
+  const engine = {
+    audio,
+    analyser: {
+      frequencyBinCount: 1024,
+      fftSize: 2048,
+      getByteFrequencyData(a) {
+        a.fill(120);
+        reads++;
+      },
+      getByteTimeDomainData(a) {
+        a.fill(160);
+      },
+    },
+  };
+  const source = fs
+    .readFileSync('src/visualizations/engine.js', 'utf8')
+    .replace(
+      /from '(\.\/[^']+)'/g,
+      (_, file) =>
+        `from '${pathToFileURL(path.resolve('src/visualizations', file)).href}'`,
+    );
+  const { Visualizations, registry } = await import(
+    `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+  );
+  const step = (time) => {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback(time);
+  };
+  const visuals = new Visualizations(canvas, engine);
+  assert.equal(frames.size, 1);
+  step(100);
+  assert.equal(reads, 1);
+  assert.equal(frames.size, 1);
+  for (const mode of registry.list()) {
+    visuals.mode = mode.id;
+    assert.equal(frames.size, 1);
+  }
+  audio.paused = true;
+  audio.dispatchEvent(new Event('pause'));
+  step(120);
+  assert.equal(reads, 1);
+  assert.equal(frames.size, 0);
+  assert.equal(visuals.analysis.energy, 0);
+  audio.paused = false;
+  audio.dispatchEvent(new Event('playing'));
+  step(140);
+  assert.equal(reads, 2);
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 1);
+  width = 0;
+  visuals.resize();
+  assert.equal(frames.size, 0);
+  width = 5000;
+  visuals.resize();
+  assert.ok(canvas.width * canvas.height <= 2_110_000);
+  assert.equal(frames.size, 1);
+  visuals.restore({
+    mode: 'bad',
+    sensitivity: Infinity,
+    palette: '__proto__',
+    settings: { bars: { count: -999 } },
+  });
+  assert.equal(visuals.mode, 'bars');
+  assert.equal(visuals.palette, 'ice');
+  assert.equal(visuals.sensitivity, 1);
+  assert.equal(visuals.settings.bars.count, 16);
+  visuals.destroy();
+  visuals.destroy();
+  assert.equal(disconnected, true);
+  assert.equal(frames.size, 0);
+  audio.dispatchEvent(new Event('play'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  for (const key of [
+    'document',
+    'devicePixelRatio',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+    'ResizeObserver',
+  ])
+    delete global[key];
+});
+test('flowing spectrum interpolation is bounded and continuous at sample boundaries', () => {
+  const { spectrumAt } = require('../src/visualizations/effects/spectrum.cjs');
+  const bands = new Float32Array(64);
+  bands[32] = 1;
+  const center = 32 / 63;
+  assert.ok(spectrumAt(bands, center) < 1);
+  assert.ok(
+    Math.abs(
+      spectrumAt(bands, center - 0.00001) - spectrumAt(bands, center + 0.00001),
+    ) < 0.001,
+  );
+  assert.equal(spectrumAt(bands, -1), 0);
+  assert.equal(spectrumAt(bands, 2), 0);
+});

@@ -29,7 +29,7 @@ const tunnel = {
         ctx.beginPath();
         for (let side = 0; side <= sides; side++) {
           const angle = (side / sides) * Math.PI * 2 + twist;
-          const band = data.bands[(side * 5 + ring) % 64];
+          const band = data.bands[((side % sides) * 5 + ring) % 64];
           const r = radius * (1 + band * 0.15);
           const x = Math.cos(angle) * r;
           const y = Math.sin(angle) * r;

@@ -1,3 +1,4 @@
+const { spectrumAt } = require('./spectrum.cjs');
 // Original layered flow fields, inspired by the fluid feel of early visualizers.
 const flow = {
   id: 'flow',
@@ -30,7 +31,12 @@ const flow = {
         ctx.beginPath();
         for (let i = 0; i <= 128; i++) {
           const u = i / 128;
-          const band = data.bands[Math.min(63, Math.floor(u * 64))];
+          const band = spectrumAt(
+            data.bands,
+            settings.preset === 'bloom'
+              ? (1 + Math.cos(u * Math.PI * 2)) / 2
+              : u,
+          );
           let x;
           let y;
           if (settings.preset === 'bloom') {

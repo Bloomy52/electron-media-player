@@ -1,3 +1,4 @@
+const { spectrumAt } = require('./spectrum.cjs');
 const geometry = {
   id: 'geometry',
   label: 'Geometry',
@@ -29,7 +30,7 @@ const geometry = {
         ctx.beginPath();
         for (let i = 0; i <= 256; i++) {
           const angle = (i / 256) * Math.PI * 2;
-          const band = data.bands[Math.min(63, Math.floor((i / 257) * 64))];
+          const band = spectrumAt(data.bands, (1 + Math.cos(angle)) / 2);
           const base = size * (1 - echo * 0.08);
           let x;
           let y;

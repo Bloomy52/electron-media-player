@@ -451,3 +451,308 @@
     min-height: 34px;
   }
 }
+.player[data-generation='9'] {
+  padding: 4px;
+  background: linear-gradient(100deg, #727e91, #e9edf3 20%, #bcc7d6 90%);
+  border: 2px outset #eef3fa;
+  color: #1b2a42;
+}
+.wmp9-title {
+  height: 29px;
+  color: #e3edf8;
+  background: linear-gradient(#7789a2, #344962);
+  font-size: 11px;
+}
+.wmp9-title strong > span {
+  display: inline-block;
+  background: #7b983a;
+  border: 1px solid #dce2d3;
+  border-radius: 50%;
+  font-size: 9px;
+  width: 15px;
+  height: 15px;
+  text-align: center;
+}
+.wmp9-title small {
+  font-size: 10px;
+  font-weight: normal;
+  margin-left: 5px;
+  color: #d3deef;
+}
+.wmp9-frame {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  border: 2px inset #bbc9dc;
+  border-radius: 18px 4px 8px 36px;
+  background: linear-gradient(110deg, #74869f, #e1e8f2 15%, #9bacc6);
+  padding: 0 5px 0 0;
+  margin-top: 3px;
+  box-shadow: inset 0 0 3px #34445f;
+}
+.wmp9-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 37px;
+  padding: 0 8px 0 15px;
+  border-bottom: 2px solid #8798ae;
+  flex-shrink: 0;
+  background: linear-gradient(#f7f9fc, #b3c0d2);
+  border-radius: 16px 0 0 0;
+}
+.wmp9-quickbar button {
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.wmp9-quickbar button.selected {
+  background: #e7edf7;
+  border: 1px inset #acb9cc;
+}
+.wmp9-quickbar label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+.wmp9-quickbar select {
+  width: 200px;
+  font-size: 11px;
+  border: 2px inset #d8e1ef;
+}
+.wmp9-client {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 5px;
+}
+.wmp9-tasks {
+  width: 89px;
+  padding-top: 7px;
+  background: linear-gradient(90deg, #9aabc1, #ccd6e4);
+  border-radius: 0 0 0 23px;
+}
+.wmp9-tasks button {
+  text-align: left;
+  padding: 6px 6px 6px 16px;
+  min-height: 38px;
+  border: 0;
+  border-bottom: 1px solid #a0afc2;
+  background: linear-gradient(90deg, #dee6f1, #a5b6cd);
+  font-size: 11px;
+  color: #263b59;
+}
+.wmp9-tasks button span {
+  font-size: 12px;
+  opacity: 0.5;
+  left: 3px;
+  top: 9px;
+}
+.wmp9-tasks button.selected {
+  background: linear-gradient(90deg, #203c63, #446694);
+  box-shadow: inset 3px 0 #c4e5ff;
+  color: #fff;
+}
+.wmp9-tasks button.selected b {
+  font-weight: bold;
+}
+.wmp9-tasks button:disabled {
+  color: #657389;
+  background: linear-gradient(90deg, #b5c3d6, #bccadb);
+}
+.player[data-generation='9'] main {
+  gap: 5px;
+  padding-top: 5px;
+}
+.player[data-generation='9'] section {
+  background: #374255;
+  border: 1px solid #7387a4;
+  color: #e0e8f6;
+}
+.player[data-generation='9'] .section-title {
+  height: 27px;
+  background: linear-gradient(#5a6e8c, #283f60);
+  border-bottom: 1px solid #7b91af;
+  color: #e3ebf8;
+  flex-shrink: 0;
+}
+.player[data-generation='9'] .visual-stage {
+  border: 1px solid #7586a2;
+  margin: 5px;
+}
+.player[data-generation='9'] .visual-toolbar {
+  background: linear-gradient(#c6d2e4, #97a9c4);
+  color: #1d3454;
+}
+.player[data-generation='9'] aside {
+  width: 215px;
+  background: #e6edf7;
+  border: 1px solid #8195b1;
+}
+.player[data-generation='9'] aside .section-title {
+  background: linear-gradient(#ebf1fa, #bdcce2);
+  color: #213c65;
+}
+.player[data-generation='9'] .library-commandbar {
+  background: #8295ae;
+  color: #101d30;
+}
+.player[data-generation='9'] .library-commandbar label {
+  margin-left: auto;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+}
+.player[data-generation='9'] .library-commandbar input {
+  font-size: 11px;
+  width: 180px;
+}
+.player[data-generation='9'] .library-tree {
+  background: #354459;
+  color: #e9eef8;
+  width: 140px;
+  border-color: #7d8ba2;
+}
+.player[data-generation='9'] .library-tree button {
+  color: #e1e9f5;
+}
+.player[data-generation='9'] .library-tree button.selected {
+  background: #e1e9f4;
+  color: #233956;
+}
+.player[data-generation='9'] #library-list {
+  padding: 0;
+  background: #283548;
+}
+.player[data-generation='9'] .library-columns {
+  background: #8b9cb3;
+  color: #102037;
+}
+.player[data-generation='9'] .library-track {
+  border-bottom: 1px solid #435268;
+  color: #d4e1f3;
+}
+.player[data-generation='9'] .library-track.current {
+  background: #4c6d98;
+  color: #fff;
+}
+.player[data-generation='9'] .library-track .remove {
+  color: #ccdbef;
+}
+.player[data-generation='9'] .library-group-heading {
+  background: #455a77;
+  color: #e2ecfb;
+}
+.wmp9-console {
+  padding: 4px 9px 6px 92px;
+  flex-shrink: 0;
+  background: linear-gradient(#c7d2e3, #eef3fb 35%, #9eacc3 75%, #d3deed);
+  border-top: 1px solid #778aa7;
+  border-radius: 0 0 6px 33px;
+}
+.wmp9-console .seek-row {
+  padding: 0 1px;
+  gap: 6px;
+}
+.wmp9-console .seek-row input {
+  height: 13px;
+}
+.wmp9-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+.wmp9-controls .transport {
+  gap: 5px;
+}
+.wmp9-controls .transport button {
+  padding: 0;
+  background: linear-gradient(#fff, #9cacc4);
+  height: 25px;
+  width: 25px;
+  color: #314763;
+  white-space: nowrap;
+}
+.wmp9-controls .transport #play {
+  order: -1;
+  height: 37px;
+  width: 37px;
+  background: radial-gradient(at 30% 20%, #f0ffde, #8fb04f 55%, #4b7027);
+  color: #254414;
+  font-size: 16px;
+}
+.wmp9-controls .transport #stop {
+  order: 0;
+}
+.wmp9-controls .volume {
+  gap: 5px;
+}
+.wmp9-controls .volume input {
+  width: 78px;
+}
+.wmp9-controls .track-info {
+  margin-left: auto;
+  display: block;
+  padding: 3px 7px;
+  text-align: right;
+  min-height: 0;
+  min-width: 0;
+  max-width: 220px;
+  font-size: 10px;
+  background: #d9e3f2;
+  border: 1px inset #e7edf6;
+}
+.wmp9-controls .track-info strong {
+  display: block;
+  font-weight: normal;
+}
+.wmp9-controls .track-info #details {
+  font-size: 9px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wmp9-controls .scan-controls {
+  gap: 3px;
+}
+@media (max-width: 850px) {
+  .player[data-generation='9'] aside {
+    width: 175px;
+  }
+  .wmp9-quickbar {
+    gap: 1px;
+    padding-left: 6px;
+  }
+  .wmp9-quickbar button {
+    font-size: 10px;
+    padding: 5px;
+  }
+  .wmp9-quickbar select {
+    width: 155px;
+  }
+  .wmp9-controls {
+    gap: 7px;
+  }
+  .wmp9-controls .track-info {
+    max-width: 150px;
+  }
+  .player[data-generation='9'] .library-tree {
+    width: 105px;
+  }
+}
+@media (max-height: 620px) {
+  .wmp9-tasks button {
+    min-height: 29px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .wmp9-tasks {
+    padding-top: 3px;
+  }
+}

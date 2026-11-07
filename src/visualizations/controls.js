@@ -90,13 +90,23 @@ export function setupVisualizationControls(visuals, onChange, onError) {
     );
   };
   let destroyed = false;
+  let fullscreenPending = false;
   async function toggleFullscreen() {
+    if (fullscreenPending || destroyed) return;
+    fullscreenPending = true;
+    $('fullscreen').disabled = true;
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await stage.requestFullscreen();
     } catch (error) {
       if (!destroyed)
         onError(`Full screen could not be changed: ${error.message}`);
+    } finally {
+      fullscreenPending = false;
+      if (!destroyed) {
+        $('fullscreen').disabled = false;
+        $('fullscreen').focus({ preventScroll: true });
+      }
     }
   }
   function fullscreenChanged() {

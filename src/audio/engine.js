@@ -1,9 +1,26 @@
-export class AudioEngine {
+import { DecoderClient } from './decoder/client';
+import { nativeMime } from './formats.cjs';
+
+export class AudioEngine extends EventTarget {
   constructor(onChange, onError, onEnded) {
-    this.audio = new Audio();
-    this.audio.preload = 'metadata';
+    super();
+    this.element = new Audio();
+    this.element.preload = 'metadata';
+    this.audio = this;
+    this.decoder = new DecoderClient();
     this.onError = onError;
-    for (const event of [
+    this.epoch = 0;
+    this._volume = 0.75;
+    this._muted = false;
+    this._paused = true;
+    this._duration = NaN;
+    this._position = 0;
+    this.ended = false;
+    this.backend = 'none';
+    this.subscribers = new Set();
+    this.bufferedFrames = 0;
+    this.src = '';
+    for (const name of [
       'play',
       'pause',
       'timeupdate',
@@ -11,63 +28,328 @@ export class AudioEngine {
       'durationchange',
       'volumechange',
       'emptied',
+      'waiting',
+      'playing',
+      'seeked',
     ])
-      this.audio.addEventListener(event, onChange);
-    this.audio.addEventListener('error', () =>
-      onError(
-        'This track could not be decoded. Choose a valid MP3 or WAV file.',
-      ),
-    );
-    this.audio.addEventListener('ended', onEnded);
+      this.addEventListener(name, onChange);
+    this.addEventListener('ended', onEnded);
+    for (const name of [
+      'play',
+      'pause',
+      'timeupdate',
+      'loadedmetadata',
+      'durationchange',
+      'waiting',
+      'playing',
+      'seeked',
+      'ended',
+    ])
+      this.element.addEventListener(name, () => {
+        if (this.backend !== 'native') return;
+        if (name === 'play') this._paused = false;
+        if (name === 'pause') this._paused = true;
+        if (name === 'ended') {
+          this.ended = true;
+          this._paused = true;
+        }
+        this.emit(name);
+      });
+    this.element.addEventListener('error', () => {
+      if (this.backend === 'native') void this.fallback(this.epoch);
+    });
   }
-  async play() {
-    if (this.destroyed || !this.audio.src) return;
-    try {
-      if (!this.context) {
+  emit(name) {
+    this.dispatchEvent(new Event(name));
+  }
+  get paused() {
+    return this._paused;
+  }
+  get duration() {
+    return this.backend === 'native' && Number.isFinite(this.element.duration)
+      ? this.element.duration
+      : this._duration;
+  }
+  get currentTime() {
+    return this.backend === 'native'
+      ? this.element.currentTime
+      : this._position;
+  }
+  set currentTime(value) {
+    this.seek(value);
+  }
+  get volume() {
+    return this._volume;
+  }
+  set volume(value) {
+    if (!Number.isFinite(value)) return;
+    this._volume = Math.min(1, Math.max(0, value));
+    this.applyGain();
+    this.emit('volumechange');
+  }
+  get muted() {
+    return this._muted;
+  }
+  set muted(value) {
+    this._muted = !!value;
+    this.applyGain();
+    this.emit('volumechange');
+  }
+  applyGain() {
+    if (this.gain) this.gain.gain.value = this._muted ? 0 : this._volume;
+  }
+  async ensureGraph() {
+    if (!this.graphPromise)
+      this.graphPromise = (async () => {
         this.context = new AudioContext();
         this.analyser = this.context.createAnalyser();
         this.analyser.fftSize = 2048;
-        this.source = this.context.createMediaElementSource(this.audio);
-        this.source.connect(this.analyser);
+        this.gain = this.context.createGain();
+        this.applyGain();
+        this.gain.connect(this.analyser);
         this.analyser.connect(this.context.destination);
-      }
+        await this.context.audioWorklet.addModule(
+          new URL('./pcm-worklet.js', import.meta.url),
+        );
+        if (this.destroyed) return;
+        this.output = new AudioWorkletNode(this.context, 'wmp-pcm-output', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+        });
+        this.output.connect(this.gain);
+        this.source = this.context.createMediaElementSource(this.element);
+        this.source.connect(this.output);
+        this.output.port.onmessage = ({ data }) => {
+          if (data.type === 'pcm') {
+            try {
+              for (const callback of this.subscribers) callback(data);
+            } finally {
+              this.output?.port.postMessage({ type: 'tap-ack' });
+            }
+            return;
+          }
+          if (data.epoch !== this.epoch || this.backend !== 'pcm') return;
+          if (data.type === 'position') {
+            this._position = Math.min(
+              Number.isFinite(this.duration) ? this.duration : Infinity,
+              data.frames / this.context.sampleRate,
+            );
+            this.bufferedFrames = data.buffered;
+            this.emit('timeupdate');
+          }
+          if (data.type === 'waiting') {
+            this.waitingSince ||= performance.now();
+            this.emit('waiting');
+          }
+          if (data.type === 'playing') {
+            this.waitingSince = 0;
+            this.emit('playing');
+          }
+          if (data.type === 'ended') {
+            this._position = data.frames / this.context.sampleRate;
+            this._paused = true;
+            this.ended = true;
+            this.emit('ended');
+          }
+        };
+        this.output.port.postMessage({
+          type: 'tap',
+          value: this.subscribers.size > 0,
+        });
+        this.watchdog = setInterval(() => {
+          if (
+            !this.paused &&
+            this.backend === 'pcm' &&
+            this.waitingSince &&
+            performance.now() - this.waitingSince > 15000
+          )
+            this.decoder.fail(
+              new Error(
+                'Audio decoder stalled. Try another file or seek position.',
+              ),
+            );
+        }, 1000);
+      })();
+    return this.graphPromise;
+  }
+  async play() {
+    if (this.destroyed || !this.track) return;
+    this.wantPlay = true;
+    const epoch = this.epoch;
+    try {
+      await this.ensureGraph();
+      if (this.destroyed || epoch !== this.epoch || !this.wantPlay) return;
       await this.context.resume();
-      await this.audio.play();
+      if (this.destroyed || epoch !== this.epoch || !this.wantPlay) return;
+      if (this.ended) this.seek(0);
+      this._paused = false;
+      this.ended = false;
+      if (this.backend === 'native') await this.element.play();
+      else if (this.backend === 'pcm')
+        this.output.port.postMessage({ type: 'play', value: true });
+      else return;
+      this.emit('play');
     } catch (error) {
-      if (error.name !== 'AbortError')
-        this.onError(`Playback failed: ${error.message}`);
+      if (error.name !== 'AbortError') this.report(error);
     }
   }
-  load(track, autoplay = true) {
-    this.audio.pause();
-    this.audio.src = track.url;
-    this.audio.load();
-    if (autoplay) void this.play();
-  }
   pause() {
-    this.audio.pause();
+    this.wantPlay = false;
+    const wasPaused = this._paused;
+    this._paused = true;
+    this.element.pause();
+    this.output?.port.postMessage({ type: 'play', value: false });
+    if (!wasPaused) this.emit('pause');
   }
   stop() {
     this.pause();
     this.seek(0);
   }
+  load(track, autoplay = true) {
+    this.clear();
+    this.track = track;
+    this.wantPlay = autoplay;
+    this.src = track.url;
+    this._duration = track.duration;
+    this.ended = false;
+    const mime = nativeMime(track);
+    this.backend =
+      mime && this.element.canPlayType(mime) && !track.forceWasm
+        ? 'native'
+        : 'pcm';
+    if (this.backend === 'native') {
+      this.output?.port.postMessage({
+        type: 'source',
+        mode: 'native',
+        epoch: this.epoch,
+      });
+      this.element.src = track.url;
+      this.element.load();
+      this.emit('loadedmetadata');
+      if (autoplay) void this.play();
+    } else {
+      const epoch = this.epoch;
+      void this.preparePCM(epoch, 0, autoplay);
+    }
+  }
+  async fallback(epoch) {
+    if (epoch !== this.epoch || this.backend !== 'native') return;
+    const position = this.currentTime;
+    const autoplay = !this.paused;
+    this.backend = 'pcm';
+    this.element.pause();
+    await this.preparePCM(epoch, position, autoplay);
+  }
+  async preparePCM(epoch, position, autoplay) {
+    try {
+      await this.ensureGraph();
+      if (epoch !== this.epoch || this.destroyed) return;
+      if (
+        !globalThis.crossOriginIsolated ||
+        typeof SharedArrayBuffer === 'undefined'
+      )
+        throw new Error(
+          'Isolated PCM decoding is unavailable. Restart the application.',
+        );
+      const rate = this.context.sampleRate;
+      const buffer = new SharedArrayBuffer(32 + rate * 8 * 2 * 4);
+      this.buffer = buffer;
+      this._position = position;
+      this.bufferedFrames = 0;
+      this.waitingSince = performance.now();
+      this.output.port.postMessage({
+        type: 'source',
+        mode: 'pcm',
+        buffer,
+        positionFrames: Math.round(position * rate),
+        epoch,
+      });
+      this.output.port.postMessage({ type: 'play', value: !this.paused });
+      this.emit('loadedmetadata');
+      this.emit('waiting');
+      this.decoder
+        .request('stream', { file: this.track.file, buffer, rate, position })
+        .catch((error) => {
+          if (epoch === this.epoch && error.name !== 'AbortError')
+            this.report(error);
+        });
+      if (this.wantPlay) await this.play();
+    } catch (error) {
+      if (epoch === this.epoch) this.report(error);
+    }
+  }
   seek(time) {
-    if (Number.isFinite(this.audio.duration))
-      this.audio.currentTime = Math.max(0, Math.min(time, this.audio.duration));
+    if (!this.track || !Number.isFinite(time)) return;
+    const position = Math.max(
+      0,
+      Math.min(time, Number.isFinite(this.duration) ? this.duration : Infinity),
+    );
+    this.ended = false;
+    if (this.backend === 'native') {
+      if (Number.isFinite(this.element.duration))
+        this.element.currentTime = position;
+    } else {
+      const autoplay = !this.paused;
+      ++this.epoch;
+      this.decoder.cancel();
+      this._position = position;
+      this.output?.port.postMessage({ type: 'play', value: false });
+      void this.preparePCM(this.epoch, position, autoplay);
+    }
+    this.emit('seeked');
+    this.emit('timeupdate');
+  }
+  clear() {
+    this.pause();
+    ++this.epoch;
+    this.decoder.cancel();
+    this.backend = 'none';
+    this.track = null;
+    this.src = '';
+    this._position = 0;
+    this._duration = NaN;
+    this.buffer = null;
+    this.bufferedFrames = 0;
+    this.waitingSince = 0;
+    this.element.removeAttribute('src');
+    this.element.load();
+    this.output?.port.postMessage({
+      type: 'source',
+      mode: 'native',
+      epoch: this.epoch,
+    });
+    this.emit('emptied');
+  }
+  report(error) {
+    this.pause();
+    this.decoder.cancel();
+    this.onError(error.message || String(error));
+  }
+  subscribePCM(callback) {
+    this.subscribers.add(callback);
+    this.output?.port.postMessage({ type: 'tap', value: true });
+    return () => {
+      this.subscribers.delete(callback);
+      this.output?.port.postMessage({
+        type: 'tap',
+        value: !!this.subscribers.size,
+      });
+    };
   }
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.audio.pause();
-    this.audio.removeAttribute('src');
-    this.audio.load();
+    this.clear();
+    clearInterval(this.watchdog);
+    this.decoder.destroy();
+    this.subscribers.clear();
+    this.output?.port.postMessage({ type: 'close' });
+    this.output?.disconnect();
     this.source?.disconnect();
+    this.gain?.disconnect();
     this.analyser?.disconnect();
     if (this.context && this.context.state !== 'closed')
-      void this.context
-        .close()
-        .catch((error) =>
-          this.onError(`Audio cleanup failed: ${error.message}`),
-        );
+      void this.context.close().catch((error) => this.onError(error.message));
   }
 }

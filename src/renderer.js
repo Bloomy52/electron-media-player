@@ -5,10 +5,17 @@ import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/engine';
 import { setupVisualizationControls } from './visualizations/controls';
 import { Playlist, formatTime } from './library/playlist.cjs';
-import { readMetadata } from './audio/metadata.cjs';
+import { DecoderClient } from './audio/decoder/client';
+import { acceptsFile, nativeMime } from './audio/formats.cjs';
 
 const $ = (id) => document.getElementById(id);
 const playlist = new Playlist();
+const metadataDecoder = new DecoderClient();
+const artworkImage = document.createElement('img');
+artworkImage.id = 'track-artwork';
+artworkImage.alt = 'Album artwork';
+artworkImage.hidden = true;
+document.getElementById('title').before(artworkImage);
 let loadedTrack = null;
 let opening = false;
 let generation = '8';
@@ -79,6 +86,20 @@ const interfaces = new InterfaceController(
 );
 function update() {
   const audio = engine.audio;
+  artworkImage.hidden = !loadedTrack?.artworkURL;
+  if (loadedTrack?.artworkURL) artworkImage.src = loadedTrack.artworkURL;
+  else artworkImage.removeAttribute('src');
+  $('title').title = loadedTrack
+    ? [
+        loadedTrack.codec,
+        loadedTrack.container,
+        `${loadedTrack.sampleRate} Hz`,
+        `${loadedTrack.channels} channels`,
+        loadedTrack.trackNumber ? `Track ${loadedTrack.trackNumber}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
   if (loadedTrack && duration && loadedTrack.duration !== duration) {
     loadedTrack.duration = duration;
@@ -151,11 +172,11 @@ function trackRow(track, index, library = false) {
       loadedTrack = null;
       if (playlist.current) loadCurrent(playing);
       else {
-        engine.audio.removeAttribute('src');
-        engine.audio.load();
+        engine.clear();
       }
     }
     URL.revokeObjectURL(track.url);
+    if (track.artworkURL) URL.revokeObjectURL(track.artworkURL);
     render();
   });
   row.append(button, remove);
@@ -268,22 +289,33 @@ async function addFiles(files) {
   for (const file of files) {
     try {
       if (file.error) throw new Error(file.error);
-      if (!/\.(mp3|wav)$/i.test(file.name))
-        throw new Error('Only MP3 and WAV files are supported.');
+      if (!acceptsFile(file.name))
+        throw new Error('Choose a supported audio format.');
       if ((file.size ?? file.bytes?.byteLength ?? 0) > 200 * 1024 * 1024)
         throw new Error('Files must be smaller than 200 MB.');
-      const bytes =
-        file.bytes instanceof Uint8Array
-          ? file.bytes
-          : new Uint8Array(await file.arrayBuffer());
-      if (!bytes.length) throw new Error('The file is empty.');
-      const metadata = readMetadata(file.name, bytes);
+      const source =
+        file instanceof File ? file : new File([file.bytes], file.name);
+      if (!source.size) throw new Error('The file is empty.');
+      status(`Reading audio metadata: ${file.name}`);
+      const { artwork, ...metadata } = await metadataDecoder.request('probe', {
+        file: source,
+      });
       const url = URL.createObjectURL(
-        new Blob([bytes], {
-          type: /\.mp3$/i.test(file.name) ? 'audio/mpeg' : 'audio/wav',
+        new Blob([source], {
+          type:
+            nativeMime(metadata).split(';')[0] || 'application/octet-stream',
         }),
       );
-      tracks.push({ name: file.name, url, ...metadata });
+      const artworkURL = artwork
+        ? URL.createObjectURL(new Blob([artwork.bytes], { type: artwork.mime }))
+        : null;
+      tracks.push({
+        name: file.name,
+        file: source,
+        url,
+        artworkURL,
+        ...metadata,
+      });
     } catch (error) {
       errors.push(`${file.name}: ${error.message}`);
     }
@@ -332,10 +364,12 @@ $('volume').oninput = () => {
 };
 $('clear').onclick = () => {
   engine.stop();
-  engine.audio.removeAttribute('src');
-  engine.audio.load();
+  engine.clear();
   loadedTrack = null;
-  for (const track of playlist.tracks) URL.revokeObjectURL(track.url);
+  for (const track of playlist.tracks) {
+    URL.revokeObjectURL(track.url);
+    if (track.artworkURL) URL.revokeObjectURL(track.artworkURL);
+  }
   playlist.tracks = [];
   playlist.index = -1;
   render();
@@ -354,7 +388,7 @@ $('view-menu').onclick = () =>
   showView($('library-view').hidden ? 'library' : 'now');
 $('help').onclick = () =>
   status(
-    'Open MP3/WAV files or drop them here. Double-click or press Enter on a track to play. × removes a track. Space toggles playback.',
+    'Open audio files or drop them here. Double-click or press Enter on a track to play. × removes a track. Space toggles playback.',
   );
 const playerRoot = document.querySelector('.player');
 const closeMenus = () =>
@@ -386,7 +420,7 @@ const commands = {
   },
   help: () =>
     status(
-      'Open local MP3/WAV music. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations will follow in a later milestone.',
+      'Open local audio files. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations will follow in a later milestone.',
     ),
 };
 function syncMute() {
@@ -460,7 +494,11 @@ window.addEventListener('beforeunload', () => {
   cleanupVisualControls();
   visuals.destroy();
   engine.destroy();
-  for (const track of playlist.tracks) URL.revokeObjectURL(track.url);
+  metadataDecoder.destroy();
+  for (const track of playlist.tracks) {
+    URL.revokeObjectURL(track.url);
+    if (track.artworkURL) URL.revokeObjectURL(track.artworkURL);
+  }
 });
 interfaces.activate(generation, false);
 generation = interfaces.current;

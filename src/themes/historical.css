@@ -761,3 +761,11 @@
   border: 0;
   border-radius: 0;
 }
+.wmp9-controls #track-artwork {
+  float: left;
+  margin-right: 5px;
+}
+.wmp7-readout #track-artwork {
+  width: 18px;
+  height: 18px;
+}

@@ -1,4 +1,27 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  protocol,
+  net,
+} from 'electron';
+import { pathToFileURL } from 'node:url';
+import { rendererAsset } from './security.cjs';
+import { extensions, acceptsFile } from './audio/formats.cjs';
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'wmp',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -22,21 +45,27 @@ const createWindow = () => {
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
-  mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
+  mainWindow.loadURL(
+    app.isPackaged
+      ? 'wmp://app/main_window/index.html'
+      : MAIN_WINDOW_WEBPACK_ENTRY,
+  );
 };
 ipcMain.handle('audio:open', async (event) => {
-  if (event.sender !== mainWindow?.webContents)
+  if (
+    event.sender !== mainWindow?.webContents ||
+    event.senderFrame !== event.sender.mainFrame
+  )
     throw new Error('Invalid sender');
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'MP3 and WAV audio', extensions: ['mp3', 'wav'] }],
+    filters: [{ name: 'Audio files', extensions }],
   });
   const files = [];
   for (const filePath of result.filePaths) {
     const name = path.basename(filePath);
     try {
-      if (!/\.(mp3|wav)$/i.test(name))
-        throw new Error('Choose an MP3 or WAV file.');
+      if (!acceptsFile(name)) throw new Error('Choose a supported audio file.');
       if ((await stat(filePath)).size > 200 * 1024 * 1024)
         throw new Error('Files must be smaller than 200 MB.');
       files.push({ name, bytes: new Uint8Array(await readFile(filePath)) });
@@ -47,6 +76,21 @@ ipcMain.handle('audio:open', async (event) => {
   return files;
 });
 app.whenReady().then(() => {
+  protocol.handle('wmp', async (request) => {
+    try {
+      const file = rendererAsset(
+        path.resolve(__dirname, '../renderer'),
+        request.url,
+      );
+      const response = await net.fetch(pathToFileURL(file).href);
+      const headers = new Headers(response.headers);
+      headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+      headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+      return new Response(response.body, { status: response.status, headers });
+    } catch {
+      return new Response('Application asset not found', { status: 404 });
+    }
+  });
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),

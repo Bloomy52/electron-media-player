@@ -1,11 +1,16 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-test('audio engine shares one analyser, clamps seeks, handles failures and cleans up', async () => {
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+test('shared audio engine handles native state, gain, seeks, clear and idempotent cleanup', async () => {
   class FakeAudio extends EventTarget {
     paused = true;
     duration = 10;
     currentTime = 0;
+    canPlayType() {
+      return 'probably';
+    }
     async play() {
       this.paused = false;
       this.dispatchEvent(new Event('play'));
@@ -15,10 +20,11 @@ test('audio engine shares one analyser, clamps seeks, handles failures and clean
       this.dispatchEvent(new Event('pause'));
     }
     load() {}
-    removeAttribute() {}
+    removeAttribute() {
+      this.src = '';
+    }
   }
   let contexts = 0;
-  let resumed = 0;
   let closed = 0;
   let disconnected = 0;
   const node = () => ({
@@ -32,57 +38,86 @@ test('audio engine shares one analyser, clamps seeks, handles failures and clean
     constructor() {
       contexts++;
     }
+    sampleRate = 48000;
+    audioWorklet = { async addModule() {} };
     createAnalyser() {
       return node();
+    }
+    createGain() {
+      return { ...node(), gain: { value: 1 } };
     }
     createMediaElementSource() {
       return node();
     }
-    async resume() {
-      resumed++;
-    }
+    async resume() {}
     async close() {
       closed++;
     }
   };
+  global.AudioWorkletNode = class {
+    constructor() {
+      this.port = { postMessage() {} };
+    }
+    connect() {}
+    disconnect() {
+      disconnected++;
+    }
+  };
+  const fake =
+    'data:text/javascript,' +
+    encodeURIComponent('export class DecoderClient { cancel(){} destroy(){} }');
+  const source = fs
+    .readFileSync('src/audio/engine.js', 'utf8')
+    .replace("'./decoder/client'", JSON.stringify(fake))
+    .replace(
+      "'./formats.cjs'",
+      JSON.stringify(pathToFileURL(path.resolve('src/audio/formats.cjs')).href),
+    )
+    .replace("new URL('./pcm-worklet.js', import.meta.url)", "'test-worklet'");
   const { AudioEngine } = await import(
-    `data:text/javascript;base64,${fs.readFileSync('src/audio/engine.js').toString('base64')}`
+    'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
   );
-  const errors = [];
-  let changes = 0;
   let ended = 0;
+  const errors = [];
   const engine = new AudioEngine(
-    () => changes++,
-    (error) => errors.push(error),
+    () => {},
+    (e) => errors.push(e),
     () => ended++,
   );
-  engine.load({ url: 'blob:first' }, false);
+  const track = {
+    url: 'blob:first',
+    codec: 'mp3',
+    container: 'mp3',
+    duration: 10,
+  };
+  engine.load(track, false);
   await engine.play();
-  engine.load({ url: 'blob:second' }, false);
+  assert.equal(engine.paused, false);
+  assert.equal(contexts, 1);
+  engine.volume = 0.3;
+  assert.equal(engine.gain.gain.value, 0.3);
+  engine.muted = true;
+  assert.equal(engine.gain.gain.value, 0);
+  engine.muted = false;
+  engine.seek(99);
+  assert.equal(engine.currentTime, 10);
+  engine.seek(-5);
+  assert.equal(engine.currentTime, 0);
+  engine.load({ ...track, url: 'blob:second' }, false);
   await engine.play();
   assert.equal(contexts, 1);
-  assert.equal(resumed, 2);
-  assert.equal(engine.audio.src, 'blob:second');
-  engine.seek(99);
-  assert.equal(engine.audio.currentTime, 10);
-  engine.seek(-1);
-  assert.equal(engine.audio.currentTime, 0);
-  engine.stop();
-  assert.equal(engine.audio.paused, true);
-  engine.audio.dispatchEvent(new Event('ended'));
+  assert.equal(engine.src, 'blob:second');
+  engine.element.dispatchEvent(new Event('ended'));
   assert.equal(ended, 1);
-  engine.audio.dispatchEvent(new Event('error'));
-  assert.match(errors[0], /decoded/);
-  engine.audio.play = async () => {
-    throw new Error('blocked');
-  };
-  await engine.play();
-  assert.match(errors[1], /blocked/);
+  engine.stop();
+  assert.equal(engine.paused, true);
+  engine.clear();
+  assert.equal(engine.src, '');
   engine.destroy();
   engine.destroy();
   assert.equal(closed, 1);
-  assert.equal(disconnected, 2);
-  assert.ok(changes > 0);
-  delete global.Audio;
-  delete global.AudioContext;
+  assert.equal(disconnected, 4);
+  assert.deepEqual(errors, []);
+  for (const key of ['Audio', 'AudioContext', 'AudioWorkletNode'])
+    delete global[key];
 });

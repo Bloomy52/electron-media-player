@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data:; connect-src 'self' ws://localhost:*"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data:; connect-src 'self' ws://localhost:*"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Windows Media Player Reimagined</title>
@@ -30,7 +30,7 @@
           <button class="selected" data-view="now">Now Playing</button
           ><button data-view="library">Media Library</button>
           <div class="nav-decoration">♫</div>
-          <small>Local music<br />MP3 · WAV</small>
+          <small>Local music<br />Local audio</small>
         </nav>
         <main>
           <section id="now-view">
@@ -93,8 +93,8 @@
             <div class="library-intro">
               <h2>Your music collection</h2>
               <p>
-                Add local MP3 and WAV files using Open or drag them into the
-                player. Double-click a track to play it.
+                Add local audio files using Open or drag them into the player.
+                Double-click a track to play it.
               </p>
               <button id="library-open">Add music…</button>
             </div>

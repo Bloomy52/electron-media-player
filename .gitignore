@@ -176,5 +176,6 @@ Temporary Items
 ### Project Files
 plans/
 AGENTS.md
+test_music
 # Electron Forge generated bundles
 .webpack/

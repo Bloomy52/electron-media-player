@@ -21,7 +21,7 @@ export class AudioEngine {
     this.audio.addEventListener('ended', onEnded);
   }
   async play() {
-    if (!this.audio.src) return;
+    if (this.destroyed || !this.audio.src) return;
     try {
       if (!this.context) {
         this.context = new AudioContext();
@@ -56,11 +56,18 @@ export class AudioEngine {
       this.audio.currentTime = Math.max(0, Math.min(time, this.audio.duration));
   }
   destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.audio.pause();
     this.audio.removeAttribute('src');
     this.audio.load();
     this.source?.disconnect();
     this.analyser?.disconnect();
-    void this.context?.close();
+    if (this.context && this.context.state !== 'closed')
+      void this.context
+        .close()
+        .catch((error) =>
+          this.onError(`Audio cleanup failed: ${error.message}`),
+        );
   }
 }

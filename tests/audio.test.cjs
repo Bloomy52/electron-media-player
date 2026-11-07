@@ -79,6 +79,7 @@ test('audio engine shares one analyser, clamps seeks, handles failures and clean
   await engine.play();
   assert.match(errors[1], /blocked/);
   engine.destroy();
+  engine.destroy();
   assert.equal(closed, 1);
   assert.equal(disconnected, 2);
   assert.ok(changes > 0);

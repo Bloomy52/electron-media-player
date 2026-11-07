@@ -45,3 +45,96 @@ test('registry rejects duplicate effects and settings reject malformed persisted
   assert.equal(normalizeSettings(waves, { amplitude: NaN }).amplitude, 1);
   assert.equal(normalizeSettings(bars, null).count, 48);
 });
+const advanced = ['flow', 'particles', 'geometry', 'tunnel'].map(
+  (name) => require(`../src/visualizations/effects/${name}.cjs`)[name],
+);
+const { palettes } = require('../src/visualizations/registry.cjs');
+function drawingContext() {
+  const calls = [];
+  const ctx = new Proxy(
+    {},
+    {
+      get(target, key) {
+        if (key in target) return target[key];
+        if (key === 'createLinearGradient')
+          return () => ({ addColorStop() {} });
+        return (...args) => {
+          for (const arg of args)
+            if (typeof arg === 'number')
+              assert.ok(Number.isFinite(arg), `${key} received ${arg}`);
+          calls.push([key, ...args]);
+        };
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    },
+  );
+  return { ctx, calls };
+}
+test('every preset renders finite, bounded geometry and reacts to actual analysis values', () => {
+  for (const definition of [bars, waves, ...advanced]) {
+    for (const preset of definition.presets) {
+      const traces = [];
+      for (const level of [0, 0.8]) {
+        const { ctx, calls } = drawingContext();
+        const instance = definition.create();
+        const data = new AudioAnalysis();
+        data.bands.fill(level);
+        data.wave.fill(128 + Math.round(level * 80));
+        data.energy = level;
+        data.bass = level;
+        data.treble = level;
+        const frame = {
+          ctx,
+          width: 800,
+          height: 450,
+          data,
+          palette: palettes.ice,
+          time: 1,
+          dt: 1 / 60,
+          active: true,
+          sensitivity: 1,
+          settings: normalizeSettings(definition, { preset: preset.id }),
+        };
+        for (let i = 0; i < 10; i++) instance.render(frame);
+        assert.ok(calls.length < 100_000, `${definition.id}: work is bounded`);
+        traces.push(calls);
+        instance.reset?.();
+        instance.destroy?.();
+      }
+      assert.notDeepEqual(
+        traces[0],
+        traces[1],
+        `${definition.id}/${preset.id} must react to analysis`,
+      );
+    }
+  }
+});
+test('particle reset and destruction discard emitted particles', () => {
+  const { ctx, calls } = drawingContext();
+  const instance = advanced[1].create();
+  const data = new AudioAnalysis();
+  data.energy = 1;
+  const frame = {
+    ctx,
+    width: 800,
+    height: 450,
+    data,
+    palette: palettes.ice,
+    dt: 0.05,
+    active: true,
+    settings: normalizeSettings(advanced[1]),
+  };
+  instance.render(frame);
+  assert.ok(calls.some((call) => call[0] === 'arc'));
+  instance.reset();
+  calls.length = 0;
+  frame.active = false;
+  instance.render(frame);
+  assert.equal(calls.length, 0);
+  instance.destroy();
+  instance.render(frame);
+  assert.equal(calls.length, 0);
+});

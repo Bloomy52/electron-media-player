@@ -5,10 +5,18 @@ import {
   palettes,
 } from './registry.cjs';
 import { bars, waves } from './effects/classic.cjs';
+import { flow } from './effects/flow.cjs';
+import { particles } from './effects/particles.cjs';
+import { geometry } from './effects/geometry.cjs';
+import { tunnel } from './effects/tunnel.cjs';
 
 export const registry = new VisualizationRegistry()
   .register(bars)
-  .register(waves);
+  .register(waves)
+  .register(flow)
+  .register(particles)
+  .register(geometry)
+  .register(tunnel);
 export class Visualizations {
   constructor(canvas, engine) {
     this.canvas = canvas;

@@ -1,4 +1,5 @@
 import './index.css';
+import { InterfaceController } from './interfaces/controller';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/engine';
 import { setupVisualizationControls } from './visualizations/controls';
@@ -9,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 const playlist = new Playlist();
 let loadedTrack = null;
 let opening = false;
+let generation = '8';
 const status = (message, error = false) => {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
@@ -32,6 +34,7 @@ function saveSettings() {
     localStorage.setItem(
       'wmp8-settings',
       JSON.stringify({
+        generation,
         volume: engine.audio.volume,
         mode: visuals.mode,
         visualization: visuals.serialize(),
@@ -50,6 +53,7 @@ try {
       ? settings.volume
       : 0.75;
   visuals.restore(settings.visualization || { mode: settings.mode });
+  generation = settings.generation || '8';
 } catch {
   engine.audio.volume = 0.75;
   status('Saved settings were unreadable; defaults restored.');
@@ -60,6 +64,15 @@ const cleanupVisualControls = setupVisualizationControls(
   saveSettings,
   (message) => status(message, true),
 );
+const interfaces = new InterfaceController(
+  document.querySelector('.player'),
+  (id) => {
+    generation = id;
+    saveSettings();
+  },
+);
+interfaces.activate(generation, false);
+generation = interfaces.current;
 function update() {
   const audio = engine.audio;
   const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -273,6 +286,7 @@ document.addEventListener('drop', (event) => {
 });
 window.addEventListener('beforeunload', () => {
   unsubscribeOpen();
+  interfaces.destroy();
   cleanupVisualControls();
   visuals.destroy();
   engine.destroy();

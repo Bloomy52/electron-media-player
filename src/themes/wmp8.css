@@ -488,3 +488,19 @@ body.dragging .player {
   left: 24px;
   font-size: 15px;
 }
+.generation-selector {
+  display: grid;
+  gap: 3px;
+  font-size: 10px;
+  margin-left: auto;
+  color: #e0eaff;
+  text-shadow: none;
+}
+.generation-selector select {
+  max-width: 180px;
+  color: #152447;
+  font-size: 11px;
+}
+header .version {
+  margin-left: 8px;
+}

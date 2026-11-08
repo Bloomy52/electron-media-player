@@ -3,5 +3,5 @@
   "categories": {
     "correctness": "warn"
   },
-  "ignorePatterns": ["ffmpeg/ffmpeg-core.js"]
+  "ignorePatterns": ["ffmpeg/ffmpeg-core.js", "vendor/**"]
 }

@@ -14,6 +14,7 @@ const config = {
       './ffmpeg/NOTICE.md',
       './ffmpeg/AUDIT.md',
       './ffmpeg/licenses',
+      './vendor/wmp-legacy-visualizers',
     ],
   },
   rebuildConfig: {},

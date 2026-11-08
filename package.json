@@ -36,7 +36,8 @@
     "node-loader": "^2.1.0",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.92.0",
-    "style-loader": "^3.3.4"
+    "style-loader": "^3.3.4",
+    "typescript": "5.9.3"
   },
   "dependencies": {
     "electron-squirrel-startup": "^1.0.1"

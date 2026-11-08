@@ -1,0 +1,2 @@
+# Preserve upstream source/artwork byte-for-byte, including its original line endings.
+vendor/** -text

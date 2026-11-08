@@ -17,7 +17,7 @@ Open music with File → Open or drag files onto the player. Play/pause, stop, p
 
 WMP 7/7.1 uses a sculpted silver housing, a broad task strip, a separate console/readout, and a category-based library. WMP 9 uses a compact task strip, a Quick Access toolbar, an inline transport deck, and a searchable library with artist/album grouping. WMP 8 retains its existing XP-inspired layout. These are approximations built with original HTML/CSS and symbols, rather than copies of proprietary skins.
 
-Choose a historical visualization and preset below the canvas. Settings exposes compatibility, sensitivity, rendering scale and backend; custom effects also have palettes and effect controls. Full screen has an exit button and Escape support. The default catalog follows each selected WMP generation.
+Choose a historical family/preset below the canvas or from the Visualizations flyout/right-click menu. Arrows and Alt+Left/Right change families; Alt+Up/Down changes presets. F11 toggles fullscreen, Escape exits. Fullscreen has navigation/settings and idle controls. Settings exposes compatibility, sensitivity, layout, resolution, renderer and pacing; custom effects also have palettes and effect controls. The default catalog follows each selected WMP generation.
 
 Renderer changes require View → Reload (native application menu); restart after main/preload/config changes. Do not run Forge development and packaging concurrently because both manage `.webpack/`.
 
@@ -84,17 +84,17 @@ Settings offers optional packs and an unrestricted **All visualizations** catalo
 add-ons labeled separately. Existing custom effects remain available there.
 
 The engine uses actual native/WASM PCM through the upstream WMP spectrum analyzer, sharing the existing
-audio context. Original rendering dimensions and historical palettes are the defaults; optional scaling
-and Canvas 2D selection are available. See [visualization architecture, catalog and licensing](docs/VISUALIZATIONS.md).
+audio context. Original rendering dimensions, historical palettes and the adaptive WMP timer are the defaults. Native-pixel, aspect-preserving and stretched output, optional resolution/frame limits and Canvas 2D selection are available. Hidden views/minimized windows suspend visualization work while music continues. See [visualization architecture, catalog and licensing](docs/VISUALIZATIONS.md).
 The pinned source and MIT/LGPL notices are bundled locally; no remote assets or upstream player UI are used.
 
 ```sh
 # With a dedicated player running on debugging port 9223:
+node scripts/visualization-refinement-smoke.cjs
 node scripts/legacy-visualizations-smoke.cjs
 ```
 
 This checks live native/WMA rendering, presets, compatibility, fullscreen, resizing and cleanup, and writes
-screenshots/performance results to a temporary folder. Windows and prolonged/perceptual testing remain manual.
+screenshots/performance results to a temporary folder. Windows, actual OS minimize/restore and hours-long/perceptual testing remain manual.
 
 ## Historical references and limits
 

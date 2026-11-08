@@ -61,7 +61,14 @@ export class Visualizations extends EventTarget {
     for (const event of this.events)
       audio.addEventListener(event, this.onMedia);
     this.unsubscribe = audio.subscribePCM((packet) => {
-      if (!this.legacy || !this.active || document.hidden) return;
+      if (
+        !this.legacy ||
+        !this.active ||
+        document.hidden ||
+        !this.width ||
+        !this.height
+      )
+        return;
       if (packet.discontinuity || packet.sampleRate !== this.rate)
         this.resetPCM(packet.sampleRate);
       this.pcm.push(packet.data, this.sensitivity);
@@ -169,7 +176,7 @@ export class Visualizations extends EventTarget {
         ? versionsOf(
             this.definition.vis,
             Number(this.settings[this.mode]?.preset),
-          )[0]
+          )[1]
         : this.generation;
     this.pcm.setBuild(
       buildVersion <= 8
@@ -179,19 +186,7 @@ export class Visualizations extends EventTarget {
           : buildVersion === 11
             ? 'wmp11'
             : 'wmp12',
-      this.definition?.vis === 'musical' ||
-        [
-          'blazing',
-          'colorcubes',
-          'pulsing',
-          'trilogy1',
-          'trilogy2',
-          'trilogy3',
-          'dungeon',
-          'snowtime',
-          'startime',
-          'eclectic',
-        ].includes(this.definition?.vis),
+      this.definition?.vis === 'musical',
     );
     this.level = makeLevel();
   }
@@ -202,6 +197,11 @@ export class Visualizations extends EventTarget {
       (p) => p.id === this.settings[this.mode]?.preset,
     )?.label;
     this.generation = version;
+    if (this.scope === 'all') {
+      // An unrestricted selection is independent of the interface; preserve its live engine state.
+      this.dispatchEvent(new Event('catalogchange'));
+      return;
+    }
     if (!this.registry.get(this.mode)) this._mode = 'legacy:bars';
     const definition = this.definition;
     if (this.scope !== 'all') {

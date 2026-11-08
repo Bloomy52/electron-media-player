@@ -1,0 +1,84 @@
+# Audio playback and decoder architecture
+
+## One playback contract
+
+`AudioEngine` is the shared EventTarget used by the renderer and all WMP presentations. Its `audio` property is a compatibility alias to the engine, **not** an HTMLAudioElement. Consumers use `load(track)`, `play()`, `pause()`, `stop()`, `seek(seconds)`, `clear()`, `volume`, `muted`, `duration`, `currentTime`, `paused`, `ended`, events and `destroy()`. The engine alone owns its internal `element`. A track contains a local `File`, its blob URL and separately probed metadata.
+
+There is one AudioContext, one gain stage and one AnalyserNode. Native and WASM playback both pass through the same AudioWorklet:
+
+```text
+Local File → bounded FFprobe worker → detected container/codec + metadata
+                                      ↓
+                  Chromium native decoder OR FFmpeg streaming worker
+                         ↓                         ↓
+                  MediaElementSource       shared PCM ring
+                         └────────────┬────────────┘
+                               PCM AudioWorklet
+                                      ↓
+                                  GainNode
+                                      ↓
+                                AnalyserNode → visualizations
+                                      ↓
+                               audio destination
+```
+
+Chromium is selected using detected codec/container, `canPlayType`, and actual playback. An actual native decoding rejection switches that same track to WASM; extensions alone never decide its codec. AIFF, ALAC and WMA deliberately use the verified WASM route. The supported codec allowlist excludes the unavailable Windows Media variants and unsupported future formats.
+
+## Continuous decoding with the supplied command API
+
+The core is unchanged. Its JS filesystem has WORKERFS and custom output devices. WORKERFS reads slices of the local File through FileReaderSync in the dedicated decoder worker, so compressed input is not copied into WASM MEMFS.
+
+A single synchronous FFmpeg command runs continuously for the current play/seek interval. Output is a **non-seekable filesystem device**, not a temporary whole-track WAV file. It emits float32 WAV headers followed by PCM bytes. A small incremental header parser strips the header, preserves partial stereo frames and writes samples into an eight-second shared ring. It does not retain a converted file. Only a small write fragment is retained while the producer is blocked.
+
+The core has a float32 encoder but no raw float32 muxer, which is why the device uses the WAV framing protocol. This framing never becomes an on-disk or full-track in-memory WAV. No segment concatenation or cross-segment timing repair is needed.
+
+The worker sleeps with `Atomics.wait` when the ring is full. The worklet never blocks: it copies available PCM, advances a consumed-sample counter and notifies the producer of free space. When empty, it outputs silence and freezes the media sample clock until data returns. Pausing stops consumption while allowing bounded prefetch. End-of-track occurs only after FFmpeg reaches EOF **and the ring has been consumed**.
+
+Seek/track changes invalidate an epoch, signal cancellation in shared memory, and discard obsolete queues. The custom output device returns an I/O error on cancellation, allowing FFmpeg to exit and free its C resources rather than throwing through WASM or decoding the obsolete whole track. Only the latest queued stream request is retained. Normal seeks keep the worker/module; it seeks before the input with up to two seconds of decoder preroll and trims to the requested time. Codec/container seek granularity and priming still apply; this is not a claim of sample-exact seeking for every codec.
+
+A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. There are at most two decoder/probe workers. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling between commands after 128 calls or a reported heap above 128 MB. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
+
+## PCM representation and timing
+
+- Wire/ring format: **interleaved little-endian IEEE float32 stereo**, two samples per frame (`L, R, L, R, …`).
+- Output sample rate: the AudioContext's actual sample rate. FFmpeg/libswresample handles conversion and mono/stereo conversion; multichannel inputs are downmixed to stereo.
+- Ring layout: eight Int32 control words (read index, write index, available frame count, reserved, cancel flag, EOF flag, underrun count, reserved), then interleaved Float32 samples. Indices wrap within capacity; the worklet's double-precision consumed-frame count tracks media position.
+- At 48 kHz, the eight-second ring is 3,072,032 bytes including control words. No PCM is queued without this fixed capacity.
+- Float headroom is preserved through the worklet and gain stage; invalid non-finite samples become silence. The adapter does not hard-clip before volume is applied.
+- An otherwise successful decode producing no PCM is a playback error (except a legitimate seek to the end), not a pretend completed track. Retrying a failed PCM stream starts a fresh decode at its position.
+- Current time comes from frames actually consumed, not decoding progress, elapsed wall time or the ring's write position. FFprobe supplies initial duration; native playback refines it from the media element, and WASM refines it when decoded EOF/frame count is known. Raw AAC duration can initially be an estimate.
+
+## Metadata and artwork
+
+FFprobe extracts container, codec, duration, bitrate, sample rate, channel count, title, artist, album and track number without decoding an entire track. Tags are case-normalized and rendered with textContent. Missing tags fall back to the filename. A separate bounded packet probe extracts attached JPEG/PNG artwork without enabling video decoding. Artwork is limited to 2 MB; metadata JSON output is capped at 12 MB through another filesystem device. Unreadable artwork can be omitted while retaining valid audio metadata.
+
+The current native-picker IPC retains its 200 MB per-file limit and passes selected bytes only. Drag-and-drop keeps file-backed browser Files; picker input creates a File from the bounded byte response. Very large collections can still consume compressed-input/blob storage; the bounded PCM ring is not a general persistent-library storage system.
+
+## Electron asset loading and isolation
+
+All decoder/worklet assets are emitted locally by webpack. Development uses COOP `same-origin` and COEP `require-corp`. Packaged builds use the secure standard `wmp://app/` protocol with the same headers. Its handler confines reads to the packaged renderer directory, validates the host/path and exposes no filesystem API to the renderer. This makes SharedArrayBuffer available without enabling Node, disabling the sandbox, or introducing FFmpeg pthreads.
+
+Packaged preferences now belong to the `wmp://app/` origin. Settings from an older `file://` packaged build are not automatically migrated; choose them once after upgrading. The development origin is unchanged.
+
+The CSP permits same-origin workers and the narrow `wasm-unsafe-eval` capability required for WebAssembly; arbitrary `unsafe-eval`, remote decoder CDNs and unrestricted renderer filesystem/command access remain disabled. Context isolation, sandboxing, window-navigation restrictions and Electron integrity fuses remain enabled. The FFmpeg C protocol list is file-only; its virtual file input is the supplied File.
+
+## PCM integration boundary for the next milestone
+
+`engine.subscribePCM(callback)` returns an unsubscribe function. It receives the common worklet output before the volume gain, for native and WASM paths alike:
+
+```js
+const unsubscribe = engine.subscribePCM(
+  ({ data, sampleRate, channels, position, discontinuity }) => {
+    // data: interleaved Float32Array, 2048 stereo frames per normal block
+    // A later consumer may feed its own audio-analysis front end here.
+  },
+);
+```
+
+The tap is disabled by default, allows only one outstanding transferred message, and marks discontinuities if the renderer cannot keep up. A consumer must reset its analysis history on seek/discontinuity. Position is provided from the shared playback clock. The existing visualization AnalyserNode measures the post-gain output; the optional PCM tap intentionally preserves pre-gain samples.
+
+This matches the interleaved stereo float32 input shape documented by [WMP Legacy Visualizers' PCM producer](https://github.com/ryancircelli/wmp-legacy-visualizers/blob/master/visualizers/README.md). That library is **not installed or integrated** in this milestone.
+
+## Core provenance
+
+See [the supplied notice](../ffmpeg/NOTICE.md), [the core audit](../ffmpeg/AUDIT.md), and [upstream license texts](../ffmpeg/licenses). The adapter uses FFmpeg 5.1.4/Emscripten 3.1.61 unchanged, with no native FFmpeg playback dependency. The separate Audio Lab repository is untouched. Public redistribution still requires the exact original core/dependency source and build materials identified in the audit.

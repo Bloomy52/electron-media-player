@@ -33,6 +33,8 @@ export class Visualizations {
     this.frame = null;
     this.destroyed = false;
     this.waiting = false;
+    this.suspended = false;
+    this.fps = 60;
     this.draw = this.draw.bind(this);
     this.onMedia = (event) => {
       this.waiting =
@@ -137,20 +139,29 @@ export class Visualizations {
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.frame = null;
     this.lastTime = null;
-    if (!document.hidden && this.width > 0 && this.height > 0)
+    if (
+      !this.suspended &&
+      !document.hidden &&
+      this.width > 0 &&
+      this.height > 0
+    )
       this.frame = requestAnimationFrame(this.draw);
   }
   draw(timestamp) {
     this.frame = null;
     if (
       this.destroyed ||
+      this.suspended ||
       document.hidden ||
       this.width <= 0 ||
       this.height <= 0
     )
       return;
     // Cap work at 60 fps on high-refresh displays; retain elapsed time for smoothing.
-    if (this.lastTime !== null && timestamp - this.lastTime < 1000 / 60 - 1) {
+    if (
+      this.lastTime !== null &&
+      timestamp - this.lastTime < 1000 / this.fps - 1
+    ) {
       this.frame = requestAnimationFrame(this.draw);
       return;
     }

@@ -380,6 +380,7 @@ $('clear').onclick = () => {
 function showView(view) {
   activeView = view;
   $('now-view').hidden = view !== 'now';
+  visuals.setViewVisible(view === 'now');
   $('library-view').hidden = view !== 'library';
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.classList.toggle('selected', button.dataset.view === view);

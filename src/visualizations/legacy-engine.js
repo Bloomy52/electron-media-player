@@ -2,6 +2,7 @@ import {
   createEngine,
   makeLevel,
   PRESETS,
+  nativeSize,
 } from '../../vendor/wmp-legacy-visualizers/src/index.ts';
 import {
   CATALOG,
@@ -13,6 +14,7 @@ import {
   Visualizations as CustomVisualizations,
   registry as customRegistry,
 } from './engine';
+import { wmpDelay, presentationRect, nextSelection } from './presentation.cjs';
 import { normalizeSettings } from './registry.cjs';
 
 export class Visualizations extends EventTarget {
@@ -24,6 +26,12 @@ export class Visualizations extends EventTarget {
     this.scope = 'period';
     this.scale = 'original';
     this.backend = 'auto';
+    this.presentation = 'stretch';
+    this.pacing = 'wmp';
+    this.viewVisible = true;
+    this.windowVisible = true;
+    this.history = [];
+    this.timer = null;
     this.sensitivity = 1;
     this.palette = 'ice';
     this.settings = {};
@@ -43,9 +51,18 @@ export class Visualizations extends EventTarget {
             ? false
             : this.waiting;
       if (
-        ['emptied', 'seeked', 'pause', 'waiting', 'ended'].includes(event.type)
+        [
+          'emptied',
+          'seeked',
+          'pause',
+          'waiting',
+          'ended',
+          'loadedmetadata',
+        ].includes(event.type)
       )
         this.resetPCM();
+      if (event.type === 'emptied' || event.type === 'loadedmetadata')
+        this.waiting = false;
       this.invalidate();
     };
     this.events = [
@@ -56,23 +73,17 @@ export class Visualizations extends EventTarget {
       'emptied',
       'waiting',
       'loadeddata',
+      'loadedmetadata',
       'seeked',
     ];
     for (const event of this.events)
       audio.addEventListener(event, this.onMedia);
-    this.unsubscribe = audio.subscribePCM((packet) => {
-      if (
-        !this.legacy ||
-        !this.active ||
-        document.hidden ||
-        !this.width ||
-        !this.height
-      )
-        return;
+    this.receivePCM = (packet) => {
+      if (!this.legacy || !this.active || !this.canDraw) return;
       if (packet.discontinuity || packet.sampleRate !== this.rate)
         this.resetPCM(packet.sampleRate);
       this.pcm.push(packet.data, this.sensitivity);
-    });
+    };
     this.visibility = () => {
       this.resetPCM();
       this.invalidate();
@@ -81,6 +92,25 @@ export class Visualizations extends EventTarget {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas.parentElement);
     this.mode = 'legacy:bars';
+    this.removeWindowVisibility =
+      window.playerFiles?.onVisualizationVisibility?.((visible) =>
+        this.setWindowVisible(visible),
+      );
+    const visibilityRevision = this.visibilityRevision || 0;
+    window.playerFiles
+      ?.visualizationVisible?.()
+      .then((visible) => {
+        if (
+          !this.destroyed &&
+          (this.visibilityRevision || 0) === visibilityRevision
+        )
+          this.setWindowVisible(visible);
+      })
+      .catch((error) =>
+        this.dispatchEvent(
+          new CustomEvent('visualizationerror', { detail: error.message }),
+        ),
+      );
   }
   createCanvas() {
     this.legacyCanvas = document.createElement('canvas');
@@ -124,6 +154,68 @@ export class Visualizations extends EventTarget {
   get definition() {
     return this.registry.get(this.mode);
   }
+  get canDraw() {
+    return (
+      this.viewVisible &&
+      this.windowVisible &&
+      !document.hidden &&
+      this.width > 0 &&
+      this.height > 0
+    );
+  }
+  setWindowVisible(visible) {
+    this.visibilityRevision = (this.visibilityRevision || 0) + 1;
+    this.windowVisible = visible === true;
+    this.resetPCM();
+    this.invalidate();
+  }
+  setViewVisible(visible) {
+    if (this.viewVisible === visible) return;
+    this.viewVisible = visible;
+    this.resize();
+  }
+  syncPCM() {
+    const needed =
+      !!this.legacy && this.active && this.canDraw && !this.destroyed;
+    if (needed && !this.unsubscribe)
+      this.unsubscribe = this.engine.subscribePCM(this.receivePCM);
+    if (!needed && this.unsubscribe) {
+      this.unsubscribe();
+      this.unsubscribe = null;
+      this.resetPCM();
+    }
+  }
+  navigate(direction, family = false) {
+    const selection = nextSelection(
+      this.definitions(),
+      this.mode,
+      this.settings[this.mode]?.preset,
+      direction,
+      family,
+    );
+    if (!selection) return;
+    if (selection.mode !== this.mode) this.mode = selection.mode;
+    if (selection.preset !== undefined)
+      this.configure({ preset: selection.preset });
+    this.dispatchEvent(new Event('catalogchange'));
+  }
+  setPresentation(mode) {
+    if (!['native', 'aspect', 'stretch'].includes(mode)) return;
+    this.presentation = mode;
+    this.resize();
+  }
+  setScale(scale) {
+    if (!['original', 'auto', 0.5].includes(scale)) return;
+    this.scale = scale;
+    this.resize();
+  }
+  setPacing(pacing) {
+    if (!['wmp', 15, 30, 60].includes(pacing)) return;
+    this.pacing = pacing;
+    if (this.custom) this.custom.fps = pacing === 'wmp' ? 30 : pacing;
+    this.history.length = 0;
+    this.invalidate();
+  }
   get active() {
     return !this.engine.paused && !this.engine.ended && !this.waiting;
   }
@@ -133,6 +225,7 @@ export class Visualizations extends EventTarget {
   set mode(id) {
     const definition = this.registry.get(id);
     if (!definition || this.destroyed) return;
+    this.cancelFrame();
     this.custom?.destroy();
     this.custom = null;
     this.legacy = null; // Drop old raw engine/surface; upstream presenter is reused on this canvas.
@@ -147,7 +240,6 @@ export class Visualizations extends EventTarget {
         scale: this.scale,
         options: {
           intended: false,
-          fps: 30,
           foregroundColor: this.generation >= 9 ? 0x89e116 : null,
         },
       });
@@ -155,6 +247,8 @@ export class Visualizations extends EventTarget {
       this.resetPCM();
     } else {
       this.custom = new CustomVisualizations(this.canvas, this.engine);
+      this.custom.fps = this.pacing === 'wmp' ? 30 : this.pacing;
+      this.custom.suspended = !this.canDraw;
       this.custom.restore({
         mode: id.slice(7),
         sensitivity: this.sensitivity,
@@ -166,6 +260,7 @@ export class Visualizations extends EventTarget {
         ),
       });
     }
+    this.history.length = 0;
     this.resize();
   }
   resetPCM(rate = this.engine.context?.sampleRate || 48000) {
@@ -193,6 +288,8 @@ export class Visualizations extends EventTarget {
   setGeneration(id) {
     const version = Number(id);
     if (![7, 8, 9].includes(version)) return;
+    const oldMode = this.mode;
+    const oldPreset = this.settings[this.mode]?.preset;
     const previous = this.definition?.presets.find(
       (p) => p.id === this.settings[this.mode]?.preset,
     )?.label;
@@ -208,7 +305,16 @@ export class Visualizations extends EventTarget {
       const same = definition.presets.find((p) => p.label === previous);
       if (same) this.settings[this.mode] = { preset: same.id };
     }
-    this.mode = this._mode;
+    if (
+      oldMode === this.mode &&
+      oldPreset === this.settings[this.mode]?.preset &&
+      this.legacy
+    ) {
+      if (this.definition.vis === 'spikes')
+        this.legacy.options.foregroundColor = version >= 9 ? 0x89e116 : null;
+      this.resetPCM();
+      this.resize();
+    } else this.mode = this._mode;
     this.dispatchEvent(new Event('catalogchange'));
   }
   setScope(scope) {
@@ -245,12 +351,16 @@ export class Visualizations extends EventTarget {
       this.legacy.setPreset(Number(this.settings[this.mode].preset));
     if (this.legacy) this.resetPCM();
     this.custom?.configure(values);
-    this.invalidate();
+    this.history.length = 0;
+    this.resize();
   }
   restore(saved) {
     if (!saved || typeof saved !== 'object') return;
     if (['period', 'extended', 'all'].includes(saved.scope))
       this.scope = saved.scope;
+    if (['native', 'aspect', 'stretch'].includes(saved.presentation))
+      this.presentation = saved.presentation;
+    if (['wmp', 15, 30, 60].includes(saved.pacing)) this.pacing = saved.pacing;
     if (['original', 'auto', 0.5].includes(saved.scale))
       this.scale = saved.scale;
     this.sensitivity = Number.isFinite(saved.sensitivity)
@@ -271,6 +381,8 @@ export class Visualizations extends EventTarget {
       mode: this.mode,
       scope: this.scope,
       scale: this.scale,
+      presentation: this.presentation,
+      pacing: this.pacing,
       backend: this.backend,
       sensitivity: this.sensitivity,
       palette: this.palette,
@@ -280,50 +392,83 @@ export class Visualizations extends EventTarget {
   resize() {
     if (this.destroyed) return;
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.width = rect.width;
-    this.height = rect.height;
-    this.legacy?.resize(
-      Math.max(16, Math.round(rect.width)),
-      Math.max(16, Math.round(rect.height)),
-    );
+    this.width = Math.floor(rect.width);
+    this.height = Math.floor(rect.height);
+    if (this.legacy && this.canDraw) {
+      const width = Math.max(16, this.width),
+        height = Math.max(16, this.height);
+      const preset = Number(this.settings[this.mode].preset);
+      const native = nativeSize(
+        this.definition.vis,
+        width,
+        height,
+        preset,
+        this.legacy.options,
+      );
+      const box = presentationRect(
+        native[0],
+        native[1],
+        width,
+        height,
+        this.presentation,
+      );
+      this.legacy.setScale(
+        this.presentation === 'native' ? 'original' : this.scale,
+      );
+      this.legacy.resize(box.width, box.height);
+      Object.assign(this.legacyCanvas.style, {
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+        left: `${box.left}px`,
+        top: `${box.top}px`,
+      });
+    }
     this.custom?.resize();
     this.invalidate();
   }
+  cancelFrame() {
+    if (this.frame !== null) cancelAnimationFrame(this.frame);
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.frame = this.timer = null;
+  }
   invalidate() {
     if (this.destroyed) return;
-    if (this.frame !== null) cancelAnimationFrame(this.frame);
-    this.frame = null;
-    this.lastTime = null;
+    this.cancelFrame();
+    this.syncPCM();
+    this.due = 0;
     if (this.custom) {
       this.custom.sensitivity = this.sensitivity;
       this.custom.palette = this.palette;
+      this.custom.suspended = !this.canDraw;
       this.custom.invalidate();
       return;
     }
-    if (!document.hidden && this.width > 0 && this.height > 0)
-      this.frame = requestAnimationFrame(this.draw);
+    if (this.canDraw) this.frame = requestAnimationFrame(this.draw);
+  }
+  schedule() {
+    this.timer = setTimeout(
+      () => {
+        this.timer = null;
+        if (!this.destroyed && this.canDraw)
+          this.frame = requestAnimationFrame(this.draw);
+      },
+      Math.max(0, this.due - performance.now() - 16),
+    );
   }
   draw(timestamp) {
     this.frame = null;
-    if (
-      this.destroyed ||
-      document.hidden ||
-      !this.legacy ||
-      !this.width ||
-      !this.height
-    )
-      return;
-    if (this.lastTime !== null && timestamp - this.lastTime < 1000 / 30 - 1) {
-      this.frame = requestAnimationFrame(this.draw);
+    if (this.destroyed || !this.canDraw || !this.legacy) return;
+    if (timestamp < this.due - 2) {
+      this.schedule();
       return;
     }
-    this.lastTime = timestamp;
     this.pcm.fill(this.level);
     this.level.state = this.active
       ? 2
       : this.engine.ended || !this.engine.track
         ? 0
         : 1;
+    const start = performance.now();
     try {
       this.legacy.render(this.level);
       this.legacy.present();
@@ -333,14 +478,30 @@ export class Visualizations extends EventTarget {
       );
       return;
     }
-    if (this.active) this.frame = requestAnimationFrame(this.draw);
+    const elapsed = performance.now() - start;
+    // WMP arms its timer after Render; no busy rAF loop and no catch-up after stalls/occlusion.
+    const step = this.pacing === 'wmp' ? 1000 / 30 : 1000 / this.pacing;
+    const anchor = timestamp - this.due < step ? this.due : timestamp;
+    this.due =
+      this.pacing === 'wmp'
+        ? anchor + elapsed + wmpDelay(this.history, elapsed)
+        : anchor + step;
+    this.lastTime = timestamp;
+    const pausedParticle =
+      this.pacing === 'wmp' &&
+      this.definition.vis === 'particle' &&
+      this.engine.track &&
+      this.engine.paused &&
+      !this.engine.ended;
+    if (this.active || pausedParticle) this.schedule();
   }
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
-    if (this.frame !== null) cancelAnimationFrame(this.frame);
-    this.frame = null;
-    this.unsubscribe();
+    this.cancelFrame();
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.removeWindowVisibility?.();
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.visibility);
     for (const event of this.events)

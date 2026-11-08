@@ -43,6 +43,15 @@ const createWindow = () => {
       sandbox: true,
     },
   });
+  const notifyVisibility = () => {
+    if (!mainWindow?.isDestroyed())
+      mainWindow.webContents.send(
+        'visualization:visibility',
+        mainWindow.isVisible() && !mainWindow.isMinimized(),
+      );
+  };
+  for (const event of ['minimize', 'restore', 'show', 'hide'])
+    mainWindow.on(event, notifyVisibility);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   mainWindow.loadURL(
@@ -51,6 +60,14 @@ const createWindow = () => {
       : MAIN_WINDOW_WEBPACK_ENTRY,
   );
 };
+ipcMain.handle('visualization:visible', (event) => {
+  if (
+    event.sender !== mainWindow?.webContents ||
+    event.senderFrame !== event.sender.mainFrame
+  )
+    throw new Error('Invalid sender');
+  return mainWindow.isVisible() && !mainWindow.isMinimized();
+});
 ipcMain.handle('audio:open', async (event) => {
   if (
     event.sender !== mainWindow?.webContents ||

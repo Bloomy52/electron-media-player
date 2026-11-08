@@ -44,6 +44,8 @@ export function setupVisualizationMenu(visuals, select, wake) {
           visuals.settings[visuals.mode]?.preset === preset.id;
         button.setAttribute('aria-checked', String(checked));
         button.textContent = `${checked ? '✓ ' : '  '}${preset.label}`;
+        if (preset.implementation)
+          button.title = `Upstream implementation group: ${preset.implementation}`;
         button.dataset.preset = preset.id;
         button.onclick = () => {
           select(definition.id, preset.id);

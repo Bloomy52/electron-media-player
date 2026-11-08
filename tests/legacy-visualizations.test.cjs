@@ -18,6 +18,21 @@ test('historical catalog selects actual version variants, shared presets, menu o
   assert.equal(get(7, 'battery'), undefined);
   assert.equal(get(8, 'alchemy'), undefined);
   assert.equal(get(9, 'musical'), undefined);
+  assert.equal(
+    catalogFor(CATALOG, PRESETS, 7, 'all').find((f) => f.vis === 'alchemy')
+      .category,
+    'Bundled in other WMP generations',
+  );
+  assert.equal(
+    catalogFor(CATALOG, PRESETS, 9, 'all').find((f) => f.vis === 'musical')
+      .category,
+    'Bundled in other WMP generations',
+  );
+  assert.equal(
+    catalogFor(CATALOG, PRESETS, 7, 'all').find((f) => f.vis === 'alchemy')
+      .presets[0].implementation,
+    'WMP 12',
+  );
   assert.equal(get(7, 'bars').presets[0].id, '4');
   assert.deepEqual(
     get(9, 'bars').presets.map((p) => p.id),

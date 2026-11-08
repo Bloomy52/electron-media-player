@@ -74,6 +74,9 @@ function periodPresets(family, version) {
 function catalogFor(catalog, presets, version, scope = 'period') {
   return catalog.flatMap((family) => {
     const builtin = BUILTINS[version]?.includes(family.vis);
+    const bundledElsewhere = Object.values(BUILTINS).some((families) =>
+      families.includes(family.vis),
+    );
     const optionalPeriod = [family.current, ...family.older].some(
       (g) => g.versions[0] <= version && version <= g.versions[1],
     );
@@ -95,14 +98,25 @@ function catalogFor(catalog, presets, version, scope = 'period') {
         label: family.group,
         category: builtin
           ? 'Built-in'
-          : THIRD_PARTY.has(family.vis)
-            ? 'Third-party add-on'
-            : 'Optional pack',
+          : bundledElsewhere
+            ? 'Bundled in other WMP generations'
+            : THIRD_PARTY.has(family.vis)
+              ? 'Third-party add-on'
+              : 'Optional pack',
         caveat:
           family.vis === 'musical' && version === 7
             ? 'Distribution-dependent in WMP 7/7.1'
             : '',
-        presets: items.map((p) => ({ id: String(p.preset), label: p.name })),
+        presets: items.map((p) => {
+          const implementation = [family.current, ...family.older].find((g) =>
+            g.items.some((i) => i.preset === p.preset),
+          );
+          return {
+            id: String(p.preset),
+            label: p.name,
+            implementation: implementation?.label,
+          };
+        }),
       },
     ];
   });

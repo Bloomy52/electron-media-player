@@ -37,13 +37,24 @@ export function setupVisualizationControls(visuals, onChange, onError) {
       `${definition.category}${definition.caveat ? ' · ' + definition.caveat : ''}`;
     $('palette').disabled = visuals.mode.startsWith('legacy:');
     const settings = visuals.settings[visuals.mode];
+    const implementation = definition.presets.find(
+      (p) => p.id === settings.preset,
+    )?.implementation;
+    if (visuals.scope === 'all' && implementation)
+      $('visual-origin').textContent +=
+        ` · Preset implementation: ${implementation}`;
     $('mode').value = visuals.mode;
     $('visual-label').textContent =
       `${definition.label} · ${definition.presets.find((p) => p.id === settings.preset)?.label || ''}`;
     $('visual-label').title =
       `${definition.category}${definition.caveat ? ' · ' + definition.caveat : ''}`;
     $('preset').replaceChildren(
-      ...definition.presets.map((item) => option(item.id, item.label)),
+      ...definition.presets.map((item) => {
+        const element = option(item.id, item.label);
+        if (item.implementation)
+          element.title = `Upstream implementation group: ${item.implementation}`;
+        return element;
+      }),
     );
     $('preset').value = settings.preset;
     $('sensitivity').value = visuals.sensitivity;

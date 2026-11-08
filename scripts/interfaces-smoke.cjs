@@ -267,9 +267,14 @@ async function main() {
         1,
       );
       if (id !== '8') {
-        await evaluate(
-          'document.querySelector("[data-quickaccess]").value=2;document.querySelector("[data-quickaccess]").dispatchEvent(new Event("change",{bubbles:true}))',
-        );
+        if (id === '11')
+          await evaluate(
+            'document.querySelectorAll("#playlist .track-select")[2].dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))',
+          );
+        else
+          await evaluate(
+            'document.querySelector("[data-quickaccess]").value=2;document.querySelector("[data-quickaccess]").dispatchEvent(new Event("change",{bubbles:true}))',
+          );
         await until(
           'document.querySelectorAll("#playlist li")[2].querySelector(".current")!==null',
         );

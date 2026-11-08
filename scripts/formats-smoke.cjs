@@ -79,7 +79,7 @@ async function main() {
         ),
         'Pause',
       );
-      for (const generation of ['7', '8', '9'])
+      for (const generation of ['7', '8', '9', '10', '11'])
         await evaluate(
           `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'))`,
         );

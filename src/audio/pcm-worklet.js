@@ -25,7 +25,12 @@ class PCMOutput extends AudioWorkletProcessor {
         this.tapDiscontinuity = true;
       }
       if (data.type === 'play') this.playing = data.value;
-      if (data.type === 'tap') this.tapEnabled = data.value;
+      if (data.type === 'tap' && this.tapEnabled !== data.value) {
+        this.tapEnabled = data.value === true;
+        // A suspended observer must never join its old partial block to a later audio interval.
+        this.tapOffset = 0;
+        this.tapDiscontinuity = true;
+      }
       if (data.type === 'tap-ack') this.tapPending = false;
       if (data.type === 'close') this.closed = true;
     };

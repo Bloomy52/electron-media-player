@@ -241,4 +241,21 @@ test('optional PCM tap delivers contiguous stereo blocks and applies message bac
   for (let i = 0; i < 16; i++)
     node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
   assert.equal(messages.filter((m) => m.type === 'pcm')[1].discontinuity, true);
+  node.port.onmessage({ data: { type: 'tap-ack' } });
+  for (let i = 0; i < 8; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  node.port.onmessage({ data: { type: 'tap', value: false } });
+  for (let i = 0; i < 16; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  node.port.onmessage({ data: { type: 'tap', value: true } });
+  const fresh = [
+    [new Float32Array(128).fill(0.75), new Float32Array(128).fill(-0.75)],
+  ];
+  for (let i = 0; i < 16; i++)
+    node.process(fresh, [[new Float32Array(128), new Float32Array(128)]]);
+  const resumed = messages.filter((m) => m.type === 'pcm').at(-1);
+  assert.equal(resumed.discontinuity, true);
+  assert.ok(
+    resumed.data.every((value, index) => value === (index % 2 ? -0.75 : 0.75)),
+  );
 });

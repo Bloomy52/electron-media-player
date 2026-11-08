@@ -106,7 +106,7 @@ async function main() {
     await evaluate('document.getElementById("play").click()');
     await until('!__test.audio[0].paused && __test.audio[0].currentTime>.3');
     await evaluate(
-      '__test.audio[0].currentTime=30;document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("mode").value="flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
+      '__test.audio[0].currentTime=30;document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("visual-scope").value="all";document.getElementById("visual-scope").dispatchEvent(new Event("change"));document.getElementById("mode").value="custom:flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
     );
     await delay(300);
     assert.ok(
@@ -145,7 +145,7 @@ async function main() {
       );
       assert.equal(
         await evaluate('document.getElementById("mode").value'),
-        'flow',
+        'custom:flow',
       );
       assert.ok(await evaluate('__test.frames.size<=1'));
     };

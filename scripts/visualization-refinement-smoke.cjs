@@ -278,6 +278,11 @@ async function main() {
     await c.until(`__visual().level.freq[0].some(x=>x>0)`);
     // Check custom effects follow the same immediate visibility suspension.
     await change('visual-scope', 'all');
+    assert.ok(
+      await c.evaluate(
+        `[...document.getElementById('mode').options].find(o=>o.value==='legacy:musical').text.includes('Bundled in other WMP generations')`,
+      ),
+    );
     await change('mode', 'custom:flow');
     await c.evaluate(`document.querySelector('[data-view="library"]').click()`);
     assert.ok(

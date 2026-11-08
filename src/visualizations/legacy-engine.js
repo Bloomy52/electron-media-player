@@ -139,6 +139,8 @@ export class Visualizations extends EventTarget {
         : this.legacyCanvas;
   }
   definitions() {
+    const key = `${this.generation}:${this.scope}`;
+    if (this.catalogKey === key) return this.catalog;
     const legacy = catalogFor(CATALOG, PRESETS, this.generation, this.scope);
     if (this.scope === 'all')
       legacy.push(
@@ -149,6 +151,8 @@ export class Visualizations extends EventTarget {
           label: `${d.label} (custom)`,
         })),
       );
+    this.catalogKey = key;
+    this.catalog = legacy;
     return legacy;
   }
   get definition() {

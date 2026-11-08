@@ -28,6 +28,7 @@ async function initialize() {
 function run(args, probe = false) {
   logs = [];
   core.reset();
+  if (probe) core.setTimeout(10000);
   calls++;
   const code = (probe ? core.ffprobe : core.exec)(...args);
   return code;
@@ -252,7 +253,7 @@ self.onmessage = async ({ data }) => {
       Atomics.store(controls, 5, 1);
       self.postMessage({
         id,
-        result: { cancelled },
+        result: { cancelled, frames },
         metrics: {
           frames,
           waitMs,

@@ -49,9 +49,7 @@ class PCMOutput extends AudioWorkletProcessor {
       for (let i = 0; i < count; i++)
         for (let channel = 0; channel < output.length; channel++) {
           const value = this.samples[((read + i) % capacity) * 2 + channel];
-          output[channel][i] = Number.isFinite(value)
-            ? Math.max(-1, Math.min(1, value))
-            : 0;
+          output[channel][i] = Number.isFinite(value) ? value : 0;
         }
       if (count) {
         Atomics.store(this.control, 0, (read + count) % capacity);

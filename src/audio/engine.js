@@ -286,6 +286,12 @@ export class AudioEngine extends EventTarget {
       this.emit('waiting');
       this.decoder
         .request('stream', { file: this.track.file, buffer, rate, position })
+        .then((result) => {
+          if (epoch === this.epoch && !result.cancelled && result.frames > 0) {
+            this._duration = position + result.frames / rate;
+            this.emit('durationchange');
+          }
+        })
         .catch((error) => {
           if (epoch === this.epoch && error.name !== 'AbortError')
             this.report(error);

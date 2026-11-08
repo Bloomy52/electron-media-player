@@ -85,6 +85,8 @@ test('worklet consumes bounded PCM, freezes on pause, signals underruns/end and 
   const control = new Int32Array(buffer, 0, 8);
   const samples = new Float32Array(buffer, 32);
   samples.fill(0.5);
+  samples[0] = 1.5;
+  samples[1] = NaN;
   Atomics.store(control, 2, 16);
   const message = (data) => node.port.onmessage({ data });
   const output = () => [new Float32Array(8), new Float32Array(8)];
@@ -102,7 +104,8 @@ test('worklet consumes bounded PCM, freezes on pause, signals underruns/end and 
   node.process([], [out]);
   assert.equal(control[2], 8);
   assert.equal(node.frames, 108);
-  assert.equal(out[0][0], 0.5);
+  assert.equal(out[0][0], 1.5);
+  assert.equal(out[1][0], 0);
   message({ type: 'play', value: false });
   node.process([], [output()]);
   assert.equal(node.frames, 108);

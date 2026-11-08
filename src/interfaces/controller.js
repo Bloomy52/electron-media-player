@@ -88,6 +88,8 @@ export class InterfaceController {
       );
     this.root.replaceChildren(template.content);
     this.root.dataset.generation = presentation.id;
+    this.root.dataset.listHidden = 'false';
+    this.root.dataset.nowDisplay = 'visualization';
     this.current = presentation.id;
     this.select.value = presentation.id;
     if (retainFocus) this.select.focus({ preventScroll: true });

@@ -1,5 +1,6 @@
 import './index.css';
 import { InterfaceController } from './interfaces/controller';
+import { renderAlbums } from './library/album-view';
 import { libraryEntries } from './library/presentation.cjs';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/legacy-engine';
@@ -22,6 +23,18 @@ let generation = '8';
 let activeView = 'now';
 let libraryQuery = '';
 let libraryGroup = 'title';
+const libraryGroups = {
+  7: 'title',
+  8: 'title',
+  9: 'title',
+  10: 'title',
+  11: 'album',
+};
+let albumFilter = null;
+let nowDisplay = 'visualization';
+let listHidden = false;
+let viewHistory = [];
+let historyIndex = -1;
 const status = (message, error = false) => {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
@@ -40,6 +53,18 @@ const engine = new AudioEngine(
   },
 );
 const visuals = new Visualizations($('visual'), engine);
+const nowArtwork = document.createElement('div');
+nowArtwork.id = 'now-artwork';
+nowArtwork.className = 'now-artwork';
+nowArtwork.hidden = true;
+const nowCover = document.createElement('div');
+nowCover.className = 'album-cover';
+nowCover.dataset.currentCover = '';
+const nowDescription = document.createElement('p');
+nowDescription.dataset.currentDescription = '';
+nowArtwork.append(nowCover, nowDescription);
+$('visual-stage').append(nowArtwork);
+let lastVisualization;
 function saveSettings() {
   try {
     localStorage.setItem(
@@ -49,6 +74,7 @@ function saveSettings() {
         volume: engine.audio.volume,
         mode: visuals.mode,
         visualization: visuals.serialize(),
+        presentation: { libraryGroups, nowDisplay, listHidden },
       }),
     );
   } catch {
@@ -64,6 +90,16 @@ try {
       ? settings.volume
       : 0.75;
   generation = settings.generation || '8';
+  for (const id of Object.keys(libraryGroups)) {
+    const group = settings.presentation?.libraryGroups?.[id];
+    if (['title', 'artist', 'album'].includes(group)) libraryGroups[id] = group;
+  }
+  libraryGroup = libraryGroups[generation] || 'title';
+  nowDisplay =
+    settings.presentation?.nowDisplay === 'artwork'
+      ? 'artwork'
+      : 'visualization';
+  listHidden = settings.presentation?.listHidden === true;
   visuals.setGeneration(generation);
   visuals.restore(settings.visualization || { mode: settings.mode });
 } catch {
@@ -73,14 +109,31 @@ try {
 $('volume').value = engine.audio.volume * 100;
 const cleanupVisualControls = setupVisualizationControls(
   visuals,
-  saveSettings,
+  () => {
+    const selected = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;
+    if (nowDisplay === 'artwork' && selected !== lastVisualization)
+      setNowDisplay('visualization');
+    lastVisualization = selected;
+    syncPresentation();
+    saveSettings();
+  },
   (message) => status(message, true),
 );
+const onVisualizationSelection = () => {
+  if (generation === '11' && nowDisplay === 'artwork')
+    setNowDisplay('visualization');
+};
+visuals.addEventListener('selectionchange', onVisualizationSelection);
 const interfaces = new InterfaceController(
   document.querySelector('.player'),
   (id) => {
+    libraryGroups[generation] = libraryGroup;
     generation = id;
+    libraryGroup = libraryGroups[id] || 'title';
     visuals.setGeneration(id);
+    lastVisualization = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;
+    viewHistory = [];
+    historyIndex = -1;
     render();
     showView(activeView);
     saveSettings();
@@ -88,6 +141,7 @@ const interfaces = new InterfaceController(
 );
 function update() {
   const audio = engine.audio;
+  updateArtwork();
   artworkImage.hidden = !loadedTrack?.artworkURL;
   if (loadedTrack?.artworkURL) artworkImage.src = loadedTrack.artworkURL;
   else artworkImage.removeAttribute('src');
@@ -103,7 +157,12 @@ function update() {
         .join(' · ')
     : '';
   const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-  if (loadedTrack && duration && loadedTrack.duration !== duration) {
+  if (
+    loadedTrack &&
+    engine.track === loadedTrack &&
+    duration &&
+    loadedTrack.duration !== duration
+  ) {
     loadedTrack.duration = duration;
     renderLibrary();
   }
@@ -126,8 +185,118 @@ function update() {
   $('caption').textContent = loadedTrack
     ? loadedTrack.title
     : 'Open music to begin';
+  for (const button of document.querySelectorAll(
+    '.wmp11-transport-well > [data-command="stop"]',
+  ))
+    button.disabled = !playlist.current;
   for (const id of ['play', 'stop', 'previous', 'next'])
     $(id).disabled = !playlist.current;
+}
+function updateArtwork() {
+  const url = loadedTrack?.artworkURL || '';
+  for (const container of document.querySelectorAll('[data-current-cover]')) {
+    if (container.dataset.url !== url) {
+      container.dataset.url = url;
+      if (url) {
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = loadedTrack?.album || 'Album artwork';
+        container.replaceChildren(image);
+      } else {
+        container.replaceChildren();
+        if (container.classList.contains('album-cover'))
+          container.textContent = '♫';
+      }
+    } else if (
+      !url &&
+      container.classList.contains('album-cover') &&
+      !container.textContent
+    )
+      container.textContent = '♫';
+  }
+  for (const node of document.querySelectorAll('[data-current-description]'))
+    node.textContent = loadedTrack
+      ? [
+          loadedTrack.title,
+          loadedTrack.artist,
+          loadedTrack.artworkURL ? '' : 'Album art unavailable',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : 'Open music to see album art';
+}
+function setNowDisplay(value) {
+  nowDisplay = value === 'artwork' ? 'artwork' : 'visualization';
+  syncPresentation();
+  saveSettings();
+}
+function syncPresentation() {
+  const root = document.querySelector('.player');
+  const art = generation === '11' && nowDisplay === 'artwork';
+  root.dataset.nowDisplay = art ? 'artwork' : 'visualization';
+  root.dataset.listHidden = String(
+    ['10', '11'].includes(generation) && listHidden,
+  );
+  nowArtwork.hidden = !art;
+  const definition = visuals.definition;
+  const preset =
+    definition.presets.find(
+      (p) => p.id === visuals.settings[visuals.mode]?.preset,
+    )?.label || '';
+  $('visual-label').textContent = art
+    ? 'Album Art'
+    : `${definition.label} · ${preset}`;
+  $('visual-label').title = art
+    ? 'Static album artwork display'
+    : definition.category;
+  visuals.setViewVisible(activeView === 'now' && !art);
+  for (const button of document.querySelectorAll('[data-now-display]'))
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.nowDisplay === nowDisplay),
+    );
+  for (const button of document.querySelectorAll(
+    '[data-command="toggle-list"]',
+  ))
+    button.setAttribute('aria-pressed', String(!listHidden));
+  updateArtwork();
+}
+function rememberView() {
+  const state = { view: activeView, group: libraryGroup, album: albumFilter };
+  if (JSON.stringify(viewHistory[historyIndex]) !== JSON.stringify(state)) {
+    viewHistory.splice(historyIndex + 1);
+    viewHistory.push(state);
+    historyIndex = viewHistory.length - 1;
+  }
+  syncHistory();
+}
+function syncHistory() {
+  for (const button of document.querySelectorAll('[data-command="view-back"]'))
+    button.disabled = historyIndex <= 0;
+  for (const button of document.querySelectorAll(
+    '[data-command="view-forward"]',
+  ))
+    button.disabled = historyIndex >= viewHistory.length - 1;
+}
+function traverseView(direction) {
+  const index = historyIndex + direction;
+  if (index < 0 || index >= viewHistory.length) return;
+  historyIndex = index;
+  const state = viewHistory[index];
+  libraryGroup = state.group;
+  albumFilter = state.album;
+  showView(state.view, false);
+  renderLibrary();
+  syncHistory();
+}
+function selectLibraryGroup(group) {
+  if (!['title', 'artist', 'album'].includes(group)) return;
+  libraryGroup = group;
+  libraryGroups[generation] = group;
+  albumFilter = null;
+  showView('library');
+  renderLibrary();
+  saveSettings();
 }
 function trackRow(track, index, library = false) {
   const row = document.createElement('div');
@@ -185,6 +354,7 @@ function trackRow(track, index, library = false) {
   return row;
 }
 function renderLibrary() {
+  $('library-list').classList.remove('album-grid');
   if (generation === '8') {
     $('library-list').replaceChildren(
       ...playlist.tracks.map((track, index) => trackRow(track, index)),
@@ -193,9 +363,26 @@ function renderLibrary() {
   }
   const entries = libraryEntries(
     playlist.tracks,
-    generation === '9' ? libraryQuery : '',
+    ['9', '10', '11'].includes(generation) ? libraryQuery : '',
     libraryGroup,
   );
+  if (generation === '11' && libraryGroup === 'album') {
+    const selected = renderAlbums($('library-list'), entries, albumFilter, {
+      open: (key) => {
+        albumFilter = key;
+        showView('library');
+        renderLibrary();
+      },
+      play: (index) => {
+        playlist.select(index);
+        loadCurrent();
+      },
+      row: trackRow,
+    });
+    if (!selected) albumFilter = null;
+    syncLibraryControls(selected?.album);
+    return;
+  }
   const heading = document.createElement('div');
   heading.className = 'library-columns';
   for (const label of ['Title', 'Artist', 'Album', 'Length']) {
@@ -227,6 +414,9 @@ function renderLibrary() {
     rows.push(empty);
   }
   $('library-list').replaceChildren(heading, ...rows);
+  syncLibraryControls();
+}
+function syncLibraryControls(album) {
   for (const button of document.querySelectorAll('[data-library-group]')) {
     button.classList.toggle(
       'selected',
@@ -237,6 +427,13 @@ function renderLibrary() {
       String(button.dataset.libraryGroup === libraryGroup),
     );
   }
+  const title =
+    album ||
+    { title: 'Songs', artist: 'Artists', album: 'Albums' }[libraryGroup];
+  for (const node of document.querySelectorAll(
+    '[data-library-heading],[data-library-breadcrumb]',
+  ))
+    node.textContent = title;
   const search = document.querySelector('[data-library-search]');
   if (search && search.value !== libraryQuery) search.value = libraryQuery;
 }
@@ -377,15 +574,21 @@ $('clear').onclick = () => {
   render();
   status('Playlist cleared');
 };
-function showView(view) {
+function showView(view, remember = true) {
   activeView = view;
   $('now-view').hidden = view !== 'now';
-  visuals.setViewVisible(view === 'now');
+  syncPresentation();
   $('library-view').hidden = view !== 'library';
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.classList.toggle('selected', button.dataset.view === view);
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    if (button.getAttribute('role') === 'tab')
+      button.setAttribute(
+        'aria-selected',
+        String(button.dataset.view === view),
+      );
   });
+  if (remember) rememberView();
 }
 $('view-menu').onclick = () =>
   showView($('library-view').hidden ? 'library' : 'now');
@@ -396,11 +599,38 @@ $('help').onclick = () =>
 const playerRoot = document.querySelector('.player');
 const closeMenus = () =>
   playerRoot
-    .querySelectorAll('.historical-menubar details[open]')
+    .querySelectorAll(
+      '.historical-menubar details[open], .task-tabs details[open]',
+    )
     .forEach((menu) => {
       menu.open = false;
     });
 const commands = {
+  'view-back': () => traverseView(-1),
+  'view-forward': () => traverseView(1),
+  'toggle-list': () => {
+    listHidden = !listHidden;
+    syncPresentation();
+    saveSettings();
+  },
+  'show-list': () => {
+    listHidden = false;
+    syncPresentation();
+  },
+  'classic-menus': () => {
+    const menus = playerRoot.querySelector('.tabbed-classic-menus');
+    if (!menus) return;
+    menus.hidden = !menus.hidden;
+    for (const button of playerRoot.querySelectorAll(
+      '[data-command="classic-menus"]',
+    ))
+      button.setAttribute('aria-pressed', String(!menus.hidden));
+  },
+  visualizations: () => {
+    setNowDisplay('visualization');
+    showView('now');
+    $('visual-menu-toggle').click();
+  },
   open: openFiles,
   play: togglePlay,
   stop: () => $('stop').click(),
@@ -418,6 +648,7 @@ const commands = {
     $('fullscreen').click();
   },
   settings: () => {
+    setNowDisplay('visualization');
     showView('now');
     $('visual-settings').open = true;
   },
@@ -439,9 +670,11 @@ playerRoot.addEventListener('click', (event) => {
     showView(button.dataset.view);
     closeMenus();
   }
-  if (button.dataset.libraryGroup) {
-    libraryGroup = button.dataset.libraryGroup;
-    renderLibrary();
+  if (button.dataset.libraryGroup)
+    selectLibraryGroup(button.dataset.libraryGroup);
+  if (button.dataset.nowDisplay) {
+    setNowDisplay(button.dataset.nowDisplay);
+    showView('now');
   }
   if (
     button.dataset.command &&
@@ -461,15 +694,24 @@ playerRoot.addEventListener('change', (event) => {
 playerRoot.addEventListener('input', (event) => {
   if (event.target.matches('[data-library-search]')) {
     libraryQuery = event.target.value;
+    albumFilter = null;
     renderLibrary();
   }
 });
 const dismissMenus = (event) => {
-  if (!event.target.closest('.historical-menubar')) closeMenus();
+  if (!event.target.closest('.historical-menubar, .task-tabs')) closeMenus();
 };
 document.addEventListener('click', dismissMenus);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMenus();
+  if (
+    event.ctrlKey &&
+    event.key.toLowerCase() === 'm' &&
+    ['10', '11'].includes(generation)
+  ) {
+    event.preventDefault();
+    commands['classic-menus']();
+  }
   if (
     event.code === 'Space' &&
     !['INPUT', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName)
@@ -495,6 +737,7 @@ window.addEventListener('beforeunload', () => {
   interfaces.destroy();
   document.removeEventListener('click', dismissMenus);
   cleanupVisualControls();
+  visuals.removeEventListener('selectionchange', onVisualizationSelection);
   visuals.destroy();
   engine.destroy();
   metadataDecoder.destroy();
@@ -505,5 +748,7 @@ window.addEventListener('beforeunload', () => {
 });
 interfaces.activate(generation, false);
 generation = interfaces.current;
+libraryGroup = libraryGroups[generation];
+lastVisualization = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;
 showView(activeView);
 render();

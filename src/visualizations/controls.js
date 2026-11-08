@@ -86,6 +86,7 @@ export function setupVisualizationControls(visuals, onChange, onError) {
   const changeMode = (id, preset) => {
     visuals.mode = id;
     if (preset !== undefined) visuals.configure({ preset });
+    visuals.dispatchEvent(new Event('selectionchange'));
     refresh();
     onChange();
   };
@@ -120,6 +121,7 @@ export function setupVisualizationControls(visuals, onChange, onError) {
   $('mode').onchange = () => changeMode($('mode').value);
   $('preset').onchange = () => {
     visuals.configure({ preset: $('preset').value });
+    visuals.dispatchEvent(new Event('selectionchange'));
     refresh();
     onChange();
   };
@@ -145,6 +147,7 @@ export function setupVisualizationControls(visuals, onChange, onError) {
   };
   const navigate = (direction, family = false) => {
     visuals.navigate(direction, family);
+    visuals.dispatchEvent(new Event('selectionchange'));
     refresh();
     onChange();
   };
@@ -266,7 +269,9 @@ export function setupVisualizationControls(visuals, onChange, onError) {
       void toggleFullscreen();
       return;
     }
-    if (event.target.closest('input,textarea,select,[contenteditable="true"]'))
+    if (
+      event.target?.closest?.('input,textarea,select,[contenteditable="true"]')
+    )
       return;
     if (
       visuals.viewVisible &&

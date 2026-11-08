@@ -11,6 +11,16 @@ const BUILTINS = {
     'plenoptic',
     'spikes',
   ],
+  10: [
+    'alchemy',
+    'ambience',
+    'bars',
+    'battery',
+    'particle',
+    'plenoptic',
+    'spikes',
+  ],
+  11: ['alchemy', 'bars', 'battery'],
   9: [
     'alchemy',
     'ambience',

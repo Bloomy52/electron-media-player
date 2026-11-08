@@ -18,6 +18,28 @@ test('historical catalog selects actual version variants, shared presets, menu o
   assert.equal(get(7, 'battery'), undefined);
   assert.equal(get(8, 'alchemy'), undefined);
   assert.equal(get(9, 'musical'), undefined);
+  assert.deepEqual(
+    catalogFor(CATALOG, PRESETS, 11).map((f) => f.vis),
+    ['alchemy', 'bars', 'battery'],
+  );
+  assert.equal(get(10, 'alchemy').presets[0].id, '2');
+  assert.equal(get(11, 'alchemy').presets[0].id, '3');
+  assert.deepEqual(
+    get(10, 'bars').presets.map((p) => p.id),
+    ['10', '5', '6', '11'],
+  );
+  assert.deepEqual(
+    get(11, 'bars').presets.map((p) => p.id),
+    ['0', '1', '2', '3'],
+  );
+  assert.equal(get(10, 'battery').presets.length, 26);
+  assert.equal(get(11, 'battery').presets.length, 26);
+  assert.ok(
+    catalogFor(CATALOG, PRESETS, 11, 'extended').some(
+      (f) => f.vis === 'bubbles' && f.category === 'Optional pack',
+    ),
+  );
+
   assert.equal(
     catalogFor(CATALOG, PRESETS, 7, 'all').find((f) => f.vis === 'alchemy')
       .category,

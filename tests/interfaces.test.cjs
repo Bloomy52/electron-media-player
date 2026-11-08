@@ -56,3 +56,36 @@ test('library presentation filters and groups without mutating playlist order or
   );
   assert.equal(libraryEntries(tracks, 'missing').length, 0);
 });
+
+test('album browser keeps original playlist indices, separates artists and chooses available artwork', () => {
+  const { albumEntries } = require('../src/library/presentation.cjs');
+  const entries = [
+    { index: 3, track: { title: 'B', artist: 'A', album: 'Same' } },
+    {
+      index: 8,
+      track: {
+        title: 'A',
+        artist: 'A',
+        album: 'Same',
+        artworkURL: 'blob:cover',
+      },
+    },
+    { index: 4, track: { title: 'C', artist: 'B', album: 'Same' } },
+    { index: 9, track: { title: 'No tags' } },
+  ];
+  const groups = albumEntries(entries);
+  assert.equal(groups.length, 3);
+  const first = groups.find((g) => g.artist === 'A');
+  assert.deepEqual(
+    first.entries.map((e) => e.index),
+    [3, 8],
+  );
+  assert.equal(first.artworkURL, 'blob:cover');
+  assert.notEqual(first.key, groups.find((g) => g.artist === 'B').key);
+  assert.ok(
+    groups.some(
+      (g) => g.album === 'Unknown album' && g.artist === 'Unknown artist',
+    ),
+  );
+  assert.equal(entries[0].index, 3);
+});

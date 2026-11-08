@@ -17,4 +17,22 @@ function libraryEntries(tracks, query = '', group = 'title') {
       ) || a.index - b.index,
   );
 }
-module.exports = { libraryEntries };
+// A composite key keeps albums with the same title but different artists distinct.
+function albumEntries(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const artist = entry.track.artist || 'Unknown artist';
+    const album = entry.track.album || 'Unknown album';
+    const key = JSON.stringify([artist, album]);
+    if (!groups.has(key))
+      groups.set(key, { key, artist, album, artworkURL: null, entries: [] });
+    const group = groups.get(key);
+    group.entries.push(entry);
+    group.artworkURL ||= entry.track.artworkURL || null;
+  }
+  return [...groups.values()].sort(
+    (a, b) =>
+      a.album.localeCompare(b.album) || a.artist.localeCompare(b.artist),
+  );
+}
+module.exports = { libraryEntries, albumEntries };

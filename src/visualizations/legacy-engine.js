@@ -244,7 +244,12 @@ export class Visualizations extends EventTarget {
         scale: this.scale,
         options: {
           intended: false,
-          foregroundColor: this.generation >= 9 ? 0x89e116 : null,
+          foregroundColor:
+            this.generation >= 10
+              ? 0xa4eb0c
+              : this.generation >= 9
+                ? 0x89e116
+                : null,
         },
       });
       this.presentKind = this.legacy.debug().present;
@@ -291,7 +296,7 @@ export class Visualizations extends EventTarget {
   }
   setGeneration(id) {
     const version = Number(id);
-    if (![7, 8, 9].includes(version)) return;
+    if (![7, 8, 9, 10, 11].includes(version)) return;
     const oldMode = this.mode;
     const oldPreset = this.settings[this.mode]?.preset;
     const previous = this.definition?.presets.find(
@@ -315,7 +320,8 @@ export class Visualizations extends EventTarget {
       this.legacy
     ) {
       if (this.definition.vis === 'spikes')
-        this.legacy.options.foregroundColor = version >= 9 ? 0x89e116 : null;
+        this.legacy.options.foregroundColor =
+          version >= 10 ? 0xa4eb0c : version >= 9 ? 0x89e116 : null;
       this.resetPCM();
       this.resize();
     } else this.mode = this._mode;

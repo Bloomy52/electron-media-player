@@ -58,6 +58,7 @@ async function connectPlayer() {
       `Timed out: ${expression}\n${await evaluate('document.getElementById("status").textContent')}`,
     );
   };
+  await send('Log.enable');
   await send('Runtime.enable');
   await send('Page.enable');
   return { send, evaluate, delay, until, errors, close: () => socket.close() };

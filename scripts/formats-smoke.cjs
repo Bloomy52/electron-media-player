@@ -46,6 +46,10 @@ async function main() {
       await delay(700);
       assert.ok(await evaluate('__test.tapBlocks > 0'));
       assert.equal(await evaluate('__test.tapLength'), 4096);
+      if (await evaluate('!document.getElementById("track-artwork").hidden'))
+        await until(
+          'document.getElementById("track-artwork").naturalWidth > 0',
+        );
       const pcm = await evaluate('__test.source?.mode==="pcm"');
       const state = await evaluate(
         `({backend:__test.source?.mode,signal:(()=>{const a=new Uint8Array(__test.analyser.frequencyBinCount);__test.analyser.getByteFrequencyData(a);return Math.max(...a)})(),position:__test.position?.frames,buffered:__test.source?.buffer?Atomics.load(new Int32Array(__test.source.buffer,0,8),2):0,rate:__test.contexts[0].sampleRate})`,

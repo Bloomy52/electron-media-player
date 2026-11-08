@@ -28,7 +28,7 @@ const config = {
     new WebpackPlugin({
       mainConfig: './webpack.main.config.mjs',
       devContentSecurityPolicy:
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data:; connect-src 'self'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data: blob:; connect-src 'self'",
       // Keep dev-server code out of sandboxed preload scripts. Reload with View → Reload.
       devServer: {
         headers: {

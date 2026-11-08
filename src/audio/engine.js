@@ -188,6 +188,13 @@ export class AudioEngine extends EventTarget {
   async play() {
     if (this.destroyed || !this.track) return;
     this.wantPlay = true;
+    if (this.failed && this.backend === 'pcm') {
+      this.failed = false;
+      ++this.epoch;
+      this.decoder.cancel();
+      return this.preparePCM(this.epoch, this.currentTime);
+    }
+    this.failed = false;
     const epoch = this.epoch;
     try {
       await this.ensureGraph();
@@ -285,7 +292,13 @@ export class AudioEngine extends EventTarget {
       this.emit('loadedmetadata');
       this.emit('waiting');
       this.decoder
-        .request('stream', { file: this.track.file, buffer, rate, position })
+        .request('stream', {
+          file: this.track.file,
+          buffer,
+          rate,
+          position,
+          duration: this.duration,
+        })
         .then((result) => {
           if (epoch === this.epoch && !result.cancelled && result.frames > 0) {
             this._duration = position + result.frames / rate;
@@ -322,6 +335,7 @@ export class AudioEngine extends EventTarget {
     this.emit('timeupdate');
   }
   clear() {
+    this.failed = false;
     this.pause();
     ++this.epoch;
     this.decoder.cancel();
@@ -343,6 +357,7 @@ export class AudioEngine extends EventTarget {
     this.emit('emptied');
   }
   report(error) {
+    this.failed = true;
     this.pause();
     this.decoder.cancel();
     this.onError(error.message || String(error));

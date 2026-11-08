@@ -84,6 +84,7 @@ function probeJSON(args) {
     );
   } finally {
     core.FS.unlink('/meta.json');
+    delete core.FS.devices[device];
   }
 }
 function artwork(probe) {
@@ -173,7 +174,15 @@ self.onmessage = async ({ data }) => {
         result.metadataWarning = 'Album artwork could not be read';
       }
       self.postMessage(
-        { id, result, metrics: { heap: core.HEAPU8.byteLength, calls } },
+        {
+          id,
+          result,
+          metrics: {
+            descriptors: core.FS.streams.filter(Boolean).length,
+            heap: core.HEAPU8.byteLength,
+            calls,
+          },
+        },
         result.artwork ? [result.artwork.bytes.buffer] : [],
       );
     } else if (op === 'stream') {
@@ -250,6 +259,18 @@ self.onmessage = async ({ data }) => {
       const cancelled = !!Atomics.load(controls, 4);
       if (!cancelled && code !== 0)
         throw new Error(logs.join('\n') || 'Audio decoding failed');
+      if (
+        !cancelled &&
+        frames === 0 &&
+        !(
+          data.position > 0 &&
+          Number.isFinite(data.duration) &&
+          data.position >= data.duration - 0.1
+        )
+      )
+        throw new Error(
+          'No audio samples could be decoded. The file may be corrupt or protected.',
+        );
       Atomics.store(controls, 5, 1);
       self.postMessage({
         id,
@@ -258,6 +279,7 @@ self.onmessage = async ({ data }) => {
           frames,
           waitMs,
           activeMs: performance.now() - started - waitMs,
+          descriptors: core.FS.streams.filter(Boolean).length,
           heap: core.HEAPU8.byteLength,
           calls,
         },
@@ -267,6 +289,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ id, error: error.message || String(error) });
   } finally {
     if (mounted) core.FS.unmount('/input');
+    if (core) delete core.FS.devices[core.FS.makedev(80, 0)];
     try {
       if (core?.FS.analyzePath('/pcm').exists) core.FS.unlink('/pcm');
     } catch {

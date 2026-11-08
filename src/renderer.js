@@ -2,7 +2,7 @@ import './index.css';
 import { InterfaceController } from './interfaces/controller';
 import { libraryEntries } from './library/presentation.cjs';
 import { AudioEngine } from './audio/engine';
-import { Visualizations } from './visualizations/engine';
+import { Visualizations } from './visualizations/legacy-engine';
 import { setupVisualizationControls } from './visualizations/controls';
 import { Playlist, formatTime } from './library/playlist.cjs';
 import { DecoderClient } from './audio/decoder/client';
@@ -63,8 +63,9 @@ try {
     settings.volume <= 1
       ? settings.volume
       : 0.75;
-  visuals.restore(settings.visualization || { mode: settings.mode });
   generation = settings.generation || '8';
+  visuals.setGeneration(generation);
+  visuals.restore(settings.visualization || { mode: settings.mode });
 } catch {
   engine.audio.volume = 0.75;
   status('Saved settings were unreadable; defaults restored.');
@@ -79,6 +80,7 @@ const interfaces = new InterfaceController(
   document.querySelector('.player'),
   (id) => {
     generation = id;
+    visuals.setGeneration(id);
     render();
     showView(activeView);
     saveSettings();
@@ -420,7 +422,7 @@ const commands = {
   },
   help: () =>
     status(
-      'Open local audio files. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations will follow in a later milestone.',
+      'Open local audio files. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations follow the selected player version. Settings offers optional packs and an unrestricted catalog.',
     ),
 };
 function syncMute() {

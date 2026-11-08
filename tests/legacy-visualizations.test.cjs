@@ -1,0 +1,150 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('./upstream-loader.cjs');
+const { CATALOG } = require('../vendor/wmp-legacy-visualizers/src/catalog.ts');
+const {
+  PRESETS,
+  createEngine,
+  makeLevel,
+} = require('../vendor/wmp-legacy-visualizers/src/index.ts');
+const {
+  createPcmSource,
+} = require('../vendor/wmp-legacy-visualizers/src/audio/pcm.ts');
+const { catalogFor } = require('../src/visualizations/compatibility.cjs');
+
+test('historical catalog selects actual version variants, shared presets, menu ordering and optional labels', () => {
+  const get = (version, vis) =>
+    catalogFor(CATALOG, PRESETS, version).find((f) => f.vis === vis);
+  assert.equal(get(7, 'battery'), undefined);
+  assert.equal(get(8, 'alchemy'), undefined);
+  assert.equal(get(9, 'musical'), undefined);
+  assert.equal(get(7, 'bars').presets[0].id, '4');
+  assert.deepEqual(
+    get(9, 'bars').presets.map((p) => p.id),
+    ['8', '5', '6', '9'],
+  );
+  assert.equal(get(9, 'alchemy').presets[0].id, '1');
+  assert.equal(get(8, 'battery').presets.length, 26);
+  assert.equal(get(9, 'battery').presets.length, 26);
+  assert.equal(get(7, 'musical').presets.length, 20);
+  assert.equal(get(7, 'musical').presets.at(-1).label, 'WinMe 3D');
+  assert.equal(get(8, 'musical').presets.at(-1).label, 'Ice Crystals');
+  assert.equal(get(7, 'ambience').presets.length, 13);
+  assert.equal(get(8, 'ambience').presets.length, 14);
+  assert.equal(get(8, 'plenoptic').presets.length, 7);
+  assert.equal(
+    get(8, 'plenoptic').presets.find((p) => p.label === 'Spyro').id,
+    '8',
+  );
+  const extended = catalogFor(CATALOG, PRESETS, 9, 'extended');
+  assert.equal(
+    extended.find((f) => f.vis === 'goom').category,
+    'Third-party add-on',
+  );
+  assert.equal(
+    extended.find((f) => f.vis === 'alchemy3d').category,
+    'Optional pack',
+  );
+  assert.ok(!extended.some((f) => f.vis === 'wm10'));
+  assert.equal(catalogFor(CATALOG, PRESETS, 7, 'all').length, CATALOG.length);
+});
+
+test('upstream WMP PCM analyzer produces real historical spectrum/wave bytes at arbitrary chunk boundaries', () => {
+  for (const build of ['wmp7', 'wmp9']) {
+    const source = createPcmSource(48000);
+    source.setBuild(build);
+    const level = makeLevel();
+    source.fill(level);
+    assert.ok(level.freq[0].every((x) => x === 0));
+    const pcm = new Float32Array(48000 * 2);
+    for (let i = 0; i < 48000; i++)
+      pcm[i * 2] = pcm[i * 2 + 1] =
+        0.6 * Math.sin((i * 2 * Math.PI * 440) / 48000);
+    for (let offset = 0; offset < pcm.length; offset += 4096)
+      source.push(pcm.subarray(offset, offset + 4096));
+    source.fill(level);
+    assert.ok(Math.max(...level.freq[0]) > 150);
+    assert.ok(level.wave[0].some((x) => x !== 128));
+    assert.ok(level.timeStamp > 0);
+    assert.deepEqual(level.freq[0], level.freq[1]);
+  }
+});
+
+function canvas() {
+  return {
+    width: 160,
+    height: 120,
+    clientWidth: 160,
+    clientHeight: 120,
+    getContext(type) {
+      return type === '2d'
+        ? {
+            createImageData: (w, h) => ({
+              data: new Uint8ClampedArray(w * h * 4),
+            }),
+            putImageData() {},
+            drawImage() {},
+            clearRect() {},
+          }
+        : null;
+    },
+  };
+}
+test('all six initial families render real PCM differently from silence through upstream Canvas fallback', () => {
+  global.document = { createElement: () => canvas() };
+  const pcm = createPcmSource(48000);
+  pcm.setBuild('wmp9');
+  const samples = Float32Array.from(
+    { length: 96000 },
+    (_, i) => 0.8 * Math.sin(((i >> 1) * 2 * Math.PI * 330) / 48000),
+  );
+  pcm.push(samples);
+  const sound = makeLevel();
+  pcm.fill(sound);
+  sound.state = 2;
+  const quiet = makeLevel();
+  quiet.state = 2;
+  for (const vis of [
+    'alchemy',
+    'bars',
+    'battery',
+    'musical',
+    'particle',
+    'spikes',
+  ]) {
+    const family = catalogFor(
+      CATALOG,
+      PRESETS,
+      vis === 'musical' ? 8 : 9,
+      'all',
+    ).find((f) => f.vis === vis);
+    const preset =
+      vis === 'bars'
+        ? 8
+        : vis === 'particle'
+          ? 2
+          : vis === 'alchemy'
+            ? 1
+            : Number(family.presets[0].id);
+    const render = (level) => {
+      const engine = createEngine(vis, canvas(), {
+        preset,
+        scale: 'original',
+        options: { foregroundColor: null },
+      });
+      engine.seed(123);
+      let hash = 0;
+      for (let i = 0; i < 12; i++) {
+        level.timeStamp += 333333;
+        const s = engine.render(level);
+        for (let p = 0; p < s.px.length; p++)
+          hash = (Math.imul(hash, 31) + s.px[p]) | 0;
+        engine.present();
+      }
+      assert.equal(engine.debug().present, '2d');
+      return hash;
+    };
+    assert.notEqual(render(sound), render(quiet), vis + ' must respond to PCM');
+  }
+  delete global.document;
+});

@@ -65,6 +65,38 @@
                 <div class="settings-panel">
                   <div class="settings-grid">
                     <label
+                      >Catalog<select
+                        id="visual-scope"
+                        aria-label="Visualization compatibility"
+                      >
+                        <option value="period">Period built-ins</option>
+                        <option value="extended">
+                          Period + optional packs
+                        </option>
+                        <option value="all">All visualizations</option>
+                      </select></label
+                    >
+                    <label
+                      >Rendering scale<select
+                        id="visual-scale"
+                        aria-label="Visualization rendering scale"
+                      >
+                        <option value="original">Original dimensions</option>
+                        <option value="auto">Fit (bounded)</option>
+                        <option value="0.5">Half resolution</option>
+                      </select></label
+                    >
+                    <label
+                      >Renderer<select
+                        id="visual-backend"
+                        aria-label="Visualization renderer"
+                      >
+                        <option value="auto">Automatic (WebGL / Canvas)</option>
+                        <option value="2d">Canvas 2D</option>
+                      </select></label
+                    >
+                    <small id="visual-origin"></small>
+                    <label
                       >Sensitivity<output id="sensitivity-value">1.00×</output
                       ><input
                         id="sensitivity"

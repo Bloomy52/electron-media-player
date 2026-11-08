@@ -1,7 +1,7 @@
-import { registry } from './engine';
 import { palettes } from './registry.cjs';
 
 export function setupVisualizationControls(visuals, onChange, onError) {
+  const registry = visuals.registry;
   const $ = (id) => document.getElementById(id);
   const stage = $('visual-stage');
   const option = (value, label) => {
@@ -17,7 +17,18 @@ export function setupVisualizationControls(visuals, onChange, onError) {
     ...Object.entries(palettes).map(([id, item]) => option(id, item.label)),
   );
   function refresh() {
+    $('mode').replaceChildren(
+      ...registry
+        .list()
+        .map((item) => option(item.id, `${item.label} — ${item.category}`)),
+    );
     const definition = registry.get(visuals.mode);
+    $('visual-scope').value = visuals.scope;
+    $('visual-scale').value = String(visuals.scale);
+    $('visual-backend').value = visuals.backend;
+    $('visual-origin').textContent =
+      `${definition.category}${definition.caveat ? ' · ' + definition.caveat : ''}`;
+    $('palette').disabled = visuals.mode.startsWith('legacy:');
     const settings = visuals.settings[visuals.mode];
     $('mode').value = visuals.mode;
     $('visual-label').textContent = definition.label;
@@ -56,6 +67,25 @@ export function setupVisualizationControls(visuals, onChange, onError) {
     refresh();
     onChange();
   };
+  $('visual-scope').onchange = () => {
+    visuals.setScope($('visual-scope').value);
+    onChange();
+  };
+  $('visual-scale').onchange = () => {
+    visuals.scale =
+      $('visual-scale').value === '0.5' ? 0.5 : $('visual-scale').value;
+    visuals.legacy?.setScale(visuals.scale);
+    visuals.invalidate();
+    onChange();
+  };
+  $('visual-backend').onchange = () => {
+    visuals.setBackend($('visual-backend').value);
+    onChange();
+  };
+  visuals.addEventListener('catalogchange', refresh);
+  const visualError = (event) =>
+    onError(`Visualization failed: ${event.detail}`);
+  visuals.addEventListener('visualizationerror', visualError);
   $('mode').onchange = () => changeMode($('mode').value);
   $('preset').onchange = () => {
     visuals.configure({ preset: $('preset').value });
@@ -133,9 +163,14 @@ export function setupVisualizationControls(visuals, onChange, onError) {
   refresh();
   return () => {
     destroyed = true;
+    visuals.removeEventListener('catalogchange', refresh);
+    visuals.removeEventListener('visualizationerror', visualError);
     document.removeEventListener('fullscreenchange', fullscreenChanged);
     document.removeEventListener('keydown', onKey);
     for (const id of [
+      'visual-scope',
+      'visual-scale',
+      'visual-backend',
       'mode',
       'preset',
       'palette',

@@ -510,3 +510,7 @@ header .version {
   object-fit: contain;
   flex-shrink: 0;
 }
+
+canvas[hidden] {
+  display: none;
+}

@@ -104,6 +104,11 @@ test('worklet consumes bounded PCM, freezes on pause, signals underruns/end and 
   node.process([], [out]);
   assert.equal(control[2], 8);
   assert.equal(node.frames, 108);
+  assert.ok(
+    messages.some((m) => m.type === 'playing' && m.epoch === 3),
+    'prefilled PCM starts playing without a prior underrun',
+  );
+  assert.ok(!messages.some((m) => m.type === 'waiting'));
   assert.equal(out[0][0], 1.5);
   assert.equal(out[1][0], 0);
   message({ type: 'play', value: false });
@@ -116,6 +121,11 @@ test('worklet consumes bounded PCM, freezes on pause, signals underruns/end and 
   Atomics.store(control, 5, 1);
   node.process([], [output()]);
   assert.ok(messages.some((m) => m.type === 'ended' && m.frames === 116));
+  assert.equal(
+    messages.filter((m) => m.type === 'playing').length,
+    1,
+    'EOF does not announce another playing transition',
+  );
   message({ type: 'close' });
   assert.equal(node.process([], [output()]), false);
 });

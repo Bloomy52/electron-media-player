@@ -31,8 +31,15 @@ async function main() {
     const baselineFrames = await evaluate('__test.position.frames');
     const wall = Date.now();
     const seconds = Number(process.env.WMP_STRESS_SECONDS || 120);
+    let previousFrames = baselineFrames;
     for (let second = 0; second < seconds; second++) {
       await delay(1000);
+      const currentFrames = await evaluate('__test.position.frames');
+      assert.ok(
+        currentFrames > previousFrames,
+        `Playback stopped progressing at ${second}s: ${await evaluate('document.getElementById("status").textContent')}`,
+      );
+      previousFrames = currentFrames;
       assert.ok(
         await evaluate(
           'Atomics.load(new Int32Array(__test.source.buffer,0,8),2)<=__test.contexts[0].sampleRate*8',

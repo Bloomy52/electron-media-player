@@ -19,7 +19,8 @@ class PCMOutput extends AudioWorkletProcessor {
         this.samples = data.buffer ? new Float32Array(data.buffer, 32) : null;
         this.frames = data.positionFrames || 0;
         this.epoch = data.epoch;
-        this.waiting = false;
+        // Unknown until the first PCM callback: even a prefilled ring must announce playing.
+        this.waiting = null;
         this.finished = false;
         this.tapOffset = 0;
         this.tapDiscontinuity = true;
@@ -77,10 +78,11 @@ class PCMOutput extends AudioWorkletProcessor {
       if (waiting !== this.waiting) {
         this.waiting = waiting;
         if (waiting) Atomics.add(this.control, 6, 1);
-        this.port.postMessage({
-          type: waiting ? 'waiting' : 'playing',
-          epoch: this.epoch,
-        });
+        if (!eof)
+          this.port.postMessage({
+            type: waiting ? 'waiting' : 'playing',
+            epoch: this.epoch,
+          });
       }
     }
     if (++this.tick % 20 === 0 && this.mode === 'pcm')

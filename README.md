@@ -1,6 +1,6 @@
 # Windows Media Player Reimagined
 
-An Electron desktop music player with original interfaces inspired by Windows Media Player **7/7.1**, **8**, and **9 Series**. It plays local MP3, WAV, WMA 1/2, ASF audio, FLAC, Vorbis, AAC, ALAC, AIFF and Opus files and shares one playback engine, session music collection, playlist, and audio-reactive visualization system across all three presentations.
+An Electron desktop music player with original interfaces inspired by Windows Media Player **7/7.1**, **8**, **9 Series**, **10**, and **11**. It plays local MP3, WAV, WMA 1/2, ASF audio, FLAC, Vorbis, AAC, ALAC, AIFF and Opus files and shares one playback engine, session music collection, playlist, and audio-reactive visualization system across all five presentations.
 
 Use **Player version** to switch while music plays. The track, playback position, volume and playlist remain intact. The period catalog adapts to the selected generation; All visualizations preserves the selected effect across generations. The selected generation, volume and visualization settings persist between launches. Music files and playlists are session-only.
 
@@ -13,9 +13,9 @@ npm ci
 npm start
 ```
 
-Open music with File → Open or drag files onto the player. Play/pause, stop, previous/next, seeking and volume are available in every interface. Double-click a playlist/library track, or focus it and press Enter, to play. The 7/7.1 and 9 interfaces also expose playlist/Quick Access selection, five-second seek buttons, mute, and functional File/View/Play/Tools menus.
+Open music with File → Open or drag files onto the player. Play/pause, stop, previous/next, seeking and volume are available in every interface. Double-click a playlist/library track, or focus it and press Enter, to play. The historical interfaces also expose playlist/Quick Access selection, five-second seek buttons, mute, and functional File/View/Play/Tools menus.
 
-WMP 7/7.1 uses a sculpted silver housing, a broad task strip, a separate console/readout, and a category-based library. WMP 9 uses a compact task strip, a Quick Access toolbar, an inline transport deck, and a searchable library with artist/album grouping. WMP 8 retains its existing XP-inspired layout. These are approximations built with original HTML/CSS and symbols, rather than copies of proprietary skins.
+WMP 7/7.1 uses a sculpted silver housing, a broad task strip, a separate console/readout, and a category-based library. WMP 9 uses a compact task strip, a Quick Access toolbar, an inline transport deck, and a searchable library with artist/album grouping. WMP 8 retains its existing XP-inspired layout. WMP 10 adds metallic-blue task tabs and a tree/detail library. WMP 11 has glossy dark chrome, album tiles/details, Music navigation, tab menus and static Album Art display. See [historical interfaces](docs/HISTORICAL-INTERFACES.md) for controls, references and approximations. These are approximations built with original HTML/CSS and symbols, rather than copies of proprietary skins.
 
 Choose a historical family/preset below the canvas or from the Visualizations flyout/right-click menu. Arrows and Alt+Left/Right change families; Alt+Up/Down changes presets. F11 toggles fullscreen, Escape exits. Fullscreen has navigation/settings and idle controls. Settings exposes compatibility, sensitivity, layout, resolution, renderer and pacing; custom effects also have palettes and effect controls. The default catalog follows each selected WMP generation.
 
@@ -38,6 +38,8 @@ For the interface integration check, use a **dedicated player session**:
 npm start -- -- --remote-debugging-port=9223
 # In another terminal:
 node scripts/interfaces-smoke.cjs
+node scripts/generations-smoke.cjs
+node scripts/generation-presets-smoke.cjs
 ```
 
 The check uses `test_music/Electrodrome.wav`. That folder is a local, ignored fixture and is not included in the app. Set `WMP_TEST_MUSIC` to another local WAV path if needed, and `WMP_TEST_PORT` to change the debugging port. The check reloads the dedicated player, populates its playlist, checks playing/paused switching and shared state, exercises interface controls, and saves screenshots in a temporary directory. It restores saved preferences afterward. It does not preserve an existing session playlist.
@@ -56,7 +58,7 @@ No new frameworks or dependencies were added for historical interfaces. Detailed
 
 ## Expanded audio decoding
 
-Chromium remains the first choice for reliable native formats. The supplied audio-only FFmpeg 5.1.4 WASM core handles fallback decoding in a worker, with continuous PCM sent to an eight-second shared ring and a common AudioWorklet. No whole-track temporary WAV is created and no native decoder executable is required. The core's JS/WASM pair is unchanged. All three interfaces use the same controls, analysis and playback state.
+Chromium remains the first choice for reliable native formats. The supplied audio-only FFmpeg 5.1.4 WASM core handles fallback decoding in a worker, with continuous PCM sent to an eight-second shared ring and a common AudioWorklet. No whole-track temporary WAV is created and no native decoder executable is required. The core's JS/WASM pair is unchanged. All five interfaces use the same controls, analysis and playback state.
 
 See [audio architecture](docs/AUDIO-ARCHITECTURE.md), the [format matrix](docs/SUPPORTED-FORMATS.md), and [core provenance/licensing](ffmpeg/AUDIT.md). `npm run package` includes local decoder assets and license notices. Development and production use cross-origin isolation for the bounded shared buffer; packaged playback is served from the confined `wmp://app/` origin. Preferences from an older `file://` package are not migrated to this new origin; reselect them once after upgrading. Development preferences retain their existing origin.
 
@@ -79,7 +81,7 @@ The format check reads local `test_music/` fixtures. `WMP_TEST_MUSIC_DIR` select
 
 The pinned standalone WMP Legacy Visualizers engine now supplies Alchemy, Ambience, Bars and Waves,
 Battery, Musical Colors, Particle, Plenoptic and Spikes. The default catalog selects the built-in families
-and preset variants appropriate to WMP 7/7.1, 8 or 9. Musical Colors in 7/7.1 is distribution-dependent.
+and preset variants appropriate to WMP 7/7.1, 8, 9, 10 or 11. Musical Colors in 7/7.1 is distribution-dependent.
 Settings offers optional packs and an unrestricted **All visualizations** catalog, with third-party
 add-ons labeled separately. Existing custom effects remain available there.
 
@@ -104,7 +106,7 @@ The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdeb
 - Media Guide, radio, CD/device copying, premium services and skins are visible but disabled in the new task strips. No remote services are simulated.
 - The library and Now Playing list currently share the session collection. Metadata is probed separately with FFprobe, including technical fields, tags and bounded JPEG/PNG artwork. Missing tags fall back to filenames.
 - Audio is held in memory as local blobs; each file is limited to 200 MB. See the [supported-format matrix](docs/SUPPORTED-FORMATS.md) for verified codecs and unsupported variants.
-- WMP 10, 11 and 12 are not implemented. Saved libraries/playlists and other future features require separate direction.
+- WMP 12 is not implemented. Saved libraries/playlists and other future features require separate direction.
 - macOS arm64 is the locally verified platform. Windows testing, native file-picker interaction and human listening checks remain manual verification items.
 
 See [LICENSE](LICENSE) for the project's MIT license. The bundled FFmpeg core and its libraries retain their own [notices and license obligations](ffmpeg/AUDIT.md).

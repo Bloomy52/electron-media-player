@@ -4,6 +4,20 @@ export function setupVisualizationMenu(visuals, select, wake) {
   const menu = $('visual-menu'),
     toggle = $('visual-menu-toggle');
   let familyId;
+  const stage = $('visual-stage');
+  function place() {
+    const bar = toggle.parentElement;
+    const top = bar.offsetTop + bar.offsetHeight + 8;
+    const available = Math.max(60, stage.clientHeight - top - 8);
+    menu.style.top = `${top}px`;
+    menu.style.maxHeight = `${available}px`;
+    for (const column of menu.querySelectorAll('[role="menu"]'))
+      column.style.maxHeight = `${Math.max(24, available - 64)}px`;
+  }
+  const resize = new ResizeObserver(() => {
+    if (!menu.hidden) place();
+  });
+  resize.observe(stage);
   const close = (focus = false) => {
     menu.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
@@ -82,6 +96,7 @@ export function setupVisualizationMenu(visuals, select, wake) {
   function open() {
     refresh();
     menu.hidden = false;
+    place();
     toggle.setAttribute('aria-expanded', 'true');
     wake();
     $('visual-families')
@@ -138,6 +153,7 @@ export function setupVisualizationMenu(visuals, select, wake) {
     },
     destroy() {
       close();
+      resize.disconnect();
       toggle.onclick = null;
       menu.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', outside);

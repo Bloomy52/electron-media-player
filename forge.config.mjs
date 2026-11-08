@@ -10,6 +10,11 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 const config = {
   packagerConfig: {
     asar: true,
+    extraResource: [
+      './ffmpeg/NOTICE.md',
+      './ffmpeg/AUDIT.md',
+      './ffmpeg/licenses',
+    ],
   },
   rebuildConfig: {},
   makers: [

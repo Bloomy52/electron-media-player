@@ -33,23 +33,56 @@ function run(args, probe = false) {
   return code;
 }
 function probeJSON(args) {
-  run(
-    ['-v', 'error', ...args, '-of', 'json', '-o', '/meta.json', '/input/media'],
-    true,
-  );
+  const chunks = [];
+  let size = 0;
+  let oversized = false;
+  const device = core.FS.makedev(80, 1);
+  core.FS.registerDevice(device, {
+    open(stream) {
+      stream.seekable = false;
+    },
+    write(_stream, buffer, offset, length) {
+      size += length;
+      if (size > 12 * 1024 * 1024) {
+        oversized = true;
+        throw new core.FS.ErrnoError(22);
+      }
+      chunks.push(buffer.slice(offset, offset + length));
+      return length;
+    },
+  });
+  core.FS.mkdev('/meta.json', device);
   try {
-    return JSON.parse(core.FS.readFile('/meta.json', { encoding: 'utf8' }));
-  } catch {
+    run(
+      [
+        '-v',
+        'error',
+        ...args,
+        '-of',
+        'json',
+        '-o',
+        '/meta.json',
+        '/input/media',
+      ],
+      true,
+    );
+    if (oversized) throw new Error('Metadata exceeds the 12 MB safety limit');
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (error) {
     throw new Error(
-      logs.join('\n') ||
-        'Cannot read audio metadata. The file may be corrupt, unsupported or DRM-protected.',
+      oversized
+        ? error.message
+        : logs.join('\n') ||
+            'Cannot read audio metadata. The file may be corrupt, unsupported or DRM-protected.',
     );
   } finally {
-    try {
-      core.FS.unlink('/meta.json');
-    } catch {
-      /* absent output after a failed probe */
-    }
+    core.FS.unlink('/meta.json');
   }
 }
 function artwork(probe) {
@@ -132,7 +165,12 @@ self.onmessage = async ({ data }) => {
       core.setTimeout(10000);
       const probe = probeJSON(['-show_format', '-show_streams']);
       const result = metadataFromProbe(probe, file.name);
-      result.artwork = artwork(probe);
+      try {
+        result.artwork = artwork(probe);
+      } catch {
+        result.artwork = null;
+        result.metadataWarning = 'Album artwork could not be read';
+      }
       self.postMessage(
         { id, result, metrics: { heap: core.HEAPU8.byteLength, calls } },
         result.artwork ? [result.artwork.bytes.buffer] : [],
@@ -218,7 +256,7 @@ self.onmessage = async ({ data }) => {
         metrics: {
           frames,
           waitMs,
-          cpuMs: performance.now() - started - waitMs,
+          activeMs: performance.now() - started - waitMs,
           heap: core.HEAPU8.byteLength,
           calls,
         },

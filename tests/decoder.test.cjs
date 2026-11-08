@@ -125,3 +125,79 @@ test('packaged application protocol confines reads to renderer assets', () => {
   assert.throws(() => rendererAsset('/tmp/app', 'wmp://app/%2e%2e%2fsecret'));
   assert.throws(() => rendererAsset('/tmp/app', 'wmp://app/%00'));
 });
+test('trusted file-picker reader reports missing/unsupported/oversized files without aborting a batch', async () => {
+  const os = require('node:os');
+  const path = require('node:path');
+  const { readSelectedAudio } = require('../src/audio/local-files.cjs');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-reader-'));
+  const good = path.join(folder, 'valid.wav');
+  const large = path.join(folder, 'large.wav');
+  fs.writeFileSync(good, 'RIFF');
+  fs.writeFileSync(large, '');
+  fs.truncateSync(large, 201 * 1024 * 1024);
+  try {
+    const files = await readSelectedAudio([
+      path.join(folder, 'missing.wma'),
+      path.join(folder, 'unsupported.wv'),
+      large,
+      good,
+    ]);
+    assert.match(files[0].error, /ENOENT/);
+    assert.match(files[1].error, /supported/);
+    assert.match(files[2].error, /200 MB/);
+    assert.equal(files[3].bytes.length, 4);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+test('decoder cancellation coalesces queued streams and marks in-flight work obsolete', async () => {
+  const source = fs
+    .readFileSync('src/audio/decoder/client.js', 'utf8')
+    .replace("new URL('./worker.js', import.meta.url)", "'test-worker'");
+  const workers = [];
+  global.Worker = class {
+    constructor() {
+      workers.push(this);
+    }
+    postMessage(message) {
+      this.last = message;
+    }
+    terminate() {
+      this.closed = true;
+    }
+  };
+  const { DecoderClient } = await import(
+    'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
+  );
+  const client = new DecoderClient();
+  const old = new SharedArrayBuffer(32 + 16);
+  const promises = [client.request('stream', { buffer: old }).catch(() => {})];
+  for (let i = 0; i < 100; i++)
+    promises.push(
+      client
+        .request('stream', { buffer: new SharedArrayBuffer(48), position: i })
+        .catch(() => {}),
+    );
+  assert.equal(Atomics.load(new Int32Array(old, 0, 8), 4), 1);
+  assert.equal(client.queue.length, 1);
+  assert.equal(client.queue[0].payload.position, 99);
+  assert.equal(workers.length, 1);
+  workers[0].onmessage({
+    data: { id: workers[0].last.id, result: { cancelled: true } },
+  });
+  assert.equal(workers[0].last.position, 99);
+  workers[0].onmessage({
+    data: {
+      id: workers[0].last.id,
+      result: { cancelled: true },
+      metrics: { calls: 128, heap: 33554432 },
+    },
+  });
+  assert.equal(client.worker, null);
+  promises.push(client.request('probe', {}).catch(() => {}));
+  assert.equal(workers.length, 2);
+  client.destroy();
+  await Promise.all(promises);
+  assert.equal(workers[0].closed, true);
+  delete global.Worker;
+});

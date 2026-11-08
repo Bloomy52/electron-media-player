@@ -24,7 +24,17 @@ export class DecoderClient {
         const job = this.current;
         clearTimeout(this.timer);
         this.current = null;
-        if (data.metrics) this.metrics = data.metrics;
+        if (data.metrics) {
+          this.metrics = data.metrics;
+          // The supplied CLI wrapper allocates argv strings; recycle only between commands.
+          if (
+            data.metrics.calls >= 128 ||
+            data.metrics.heap > 128 * 1024 * 1024
+          ) {
+            this.worker.terminate();
+            this.worker = null;
+          }
+        }
         if (data.error) job.reject(new Error(data.error));
         else job.resolve(data.result);
         this.pump();

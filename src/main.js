@@ -9,7 +9,7 @@ import {
 } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { rendererAsset } from './security.cjs';
-import { extensions, acceptsFile } from './audio/formats.cjs';
+import { extensions } from './audio/formats.cjs';
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'wmp',
@@ -22,7 +22,7 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
-import { readFile, stat } from 'node:fs/promises';
+import { readSelectedAudio } from './audio/local-files.cjs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 
@@ -61,19 +61,7 @@ ipcMain.handle('audio:open', async (event) => {
     properties: ['openFile', 'multiSelections'],
     filters: [{ name: 'Audio files', extensions }],
   });
-  const files = [];
-  for (const filePath of result.filePaths) {
-    const name = path.basename(filePath);
-    try {
-      if (!acceptsFile(name)) throw new Error('Choose a supported audio file.');
-      if ((await stat(filePath)).size > 200 * 1024 * 1024)
-        throw new Error('Files must be smaller than 200 MB.');
-      files.push({ name, bytes: new Uint8Array(await readFile(filePath)) });
-    } catch (error) {
-      files.push({ name, error: error.message });
-    }
-  }
-  return files;
+  return readSelectedAudio(result.filePaths);
 });
 app.whenReady().then(() => {
   protocol.handle('wmp', async (request) => {

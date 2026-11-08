@@ -391,9 +391,10 @@ export class Visualizations extends EventTarget {
   }
   resize() {
     if (this.destroyed) return;
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.width = Math.floor(rect.width);
-    this.height = Math.floor(rect.height);
+    const stage = this.canvas.parentElement;
+    // Canvas positioning uses the inner box; the classic inset border must not crop the picture.
+    this.width = stage.clientWidth;
+    this.height = stage.clientHeight;
     if (this.legacy && this.canDraw) {
       const width = Math.max(16, this.width),
         height = Math.max(16, this.height);

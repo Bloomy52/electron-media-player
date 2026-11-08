@@ -158,6 +158,11 @@ async function main() {
       ),
     );
     await change('visual-presentation', 'stretch');
+    assert.ok(
+      await c.evaluate(
+        `__visual().legacyCanvas.width===document.getElementById('visual-stage').clientWidth && __visual().legacyCanvas.height===document.getElementById('visual-stage').clientHeight`,
+      ),
+    );
     await change('mode', 'legacy:bars');
     await change('visual-scale', '0.5');
     assert.ok(
@@ -181,7 +186,10 @@ async function main() {
       ),
     );
     await c.evaluate(`document.getElementById('visual-stage').focus()`);
-    await c.delay(2800);
+    await c.until(
+      `document.getElementById('visual-stage').classList.contains('controls-idle')`,
+      8,
+    );
     assert.ok(
       await c.evaluate(
         `document.getElementById('visual-stage').classList.contains('controls-idle')`,

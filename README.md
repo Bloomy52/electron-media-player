@@ -2,11 +2,11 @@
 
 An Electron desktop music player with original interfaces inspired by Windows Media Player **7/7.1**, **8**, and **9 Series**. It plays local MP3, WAV, WMA 1/2, ASF audio, FLAC, Vorbis, AAC, ALAC, AIFF and Opus files and shares one playback engine, session music collection, playlist, and audio-reactive visualization system across all three presentations.
 
-Use **Player version** to switch while music plays. The track, playback position, volume, playlist, and selected visualization remain intact. The selected generation, volume and visualization settings persist between launches. Music files and playlists are session-only.
+Use **Player version** to switch while music plays. The track, playback position, volume and playlist remain intact. The period catalog adapts to the selected generation; All visualizations preserves the selected effect across generations. The selected generation, volume and visualization settings persist between launches. Music files and playlists are session-only.
 
 ## Run and develop
 
-Use Node.js compatible with Electron 45 / Forge 8 (Node 22.12 or later) and npm:
+Use Node.js 24 or later and npm (locally verified with Node 26):
 
 ```sh
 npm ci
@@ -17,7 +17,7 @@ Open music with File → Open or drag files onto the player. Play/pause, stop, p
 
 WMP 7/7.1 uses a sculpted silver housing, a broad task strip, a separate console/readout, and a category-based library. WMP 9 uses a compact task strip, a Quick Access toolbar, an inline transport deck, and a searchable library with artist/album grouping. WMP 8 retains its existing XP-inspired layout. These are approximations built with original HTML/CSS and symbols, rather than copies of proprietary skins.
 
-Choose a visualization and preset below the canvas; Settings exposes sensitivity, palettes and effect controls. Full screen has an exit button and Escape support. The existing effects are **original audio-reactive visualizations**, not a historically accurate collection for any WMP generation. Generation-specific historical visualizations are deferred.
+Choose a historical visualization and preset below the canvas. Settings exposes compatibility, sensitivity, rendering scale and backend; custom effects also have palettes and effect controls. Full screen has an exit button and Escape support. The default catalog follows each selected WMP generation.
 
 Renderer changes require View → Reload (native application menu); restart after main/preload/config changes. Do not run Forge development and packaging concurrently because both manage `.webpack/`.
 
@@ -75,6 +75,27 @@ The format check reads local `test_music/` fixtures. `WMP_TEST_MUSIC_DIR` select
 
 `node scripts/generate-format-fixtures.mjs` uses the supplied WASM encoders and `Electrodrome.wav` to create temporary coverage fixtures, including a 20-minute WMA and a 99 MB lossless WAV. It prints the output folder. WMA 1 encoding is absent in this core; its decoder was tested with a short WMA 1 fixture made using an already-installed development FFmpeg. That executable is neither an app dependency nor included in packages. `node scripts/audit-ffmpeg.mjs` reproduces the read-only core configuration/license audit.
 
+## Historical visualizations
+
+The pinned standalone WMP Legacy Visualizers engine now supplies Alchemy, Ambience, Bars and Waves,
+Battery, Musical Colors, Particle, Plenoptic and Spikes. The default catalog selects the built-in families
+and preset variants appropriate to WMP 7/7.1, 8 or 9. Musical Colors in 7/7.1 is distribution-dependent.
+Settings offers optional packs and an unrestricted **All visualizations** catalog, with third-party
+add-ons labeled separately. Existing custom effects remain available there.
+
+The engine uses actual native/WASM PCM through the upstream WMP spectrum analyzer, sharing the existing
+audio context. Original rendering dimensions and historical palettes are the defaults; optional scaling
+and Canvas 2D selection are available. See [visualization architecture, catalog and licensing](docs/VISUALIZATIONS.md).
+The pinned source and MIT/LGPL notices are bundled locally; no remote assets or upstream player UI are used.
+
+```sh
+# With a dedicated player running on debugging port 9223:
+node scripts/legacy-visualizations-smoke.cjs
+```
+
+This checks live native/WMA rendering, presets, compatibility, fullscreen, resizing and cleanup, and writes
+screenshots/performance results to a temporary folder. Windows and prolonged/perceptual testing remain manual.
+
 ## Historical references and limits
 
 The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdebook](https://guidebookgallery.org/screenshots/winme/) and [Microsoft's WMP 7 announcement](https://news.microsoft.com/source/2000/03/27/microsoft-unveils-windows-media-player-7/). WMP 9's task strip and Quick Access arrangement were checked against the annotated screenshot on printed page 137 of the [Olympus DS-50/40/30 manual](https://learnandsupport.getolympus.com/sites/default/files/media/files/2018/03/DS-50_DS-40_DS-30_Instructions_EN.pdf), alongside [Microsoft's WMP 9 announcement](https://news.microsoft.com/source/2002/09/03/microsoft-debuts-new-windows-media-player-9-series-redefining-digital-media-on-the-pc/). Reference images are not distributed with this project.
@@ -83,7 +104,7 @@ The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdeb
 - Media Guide, radio, CD/device copying, premium services and skins are visible but disabled in the new task strips. No remote services are simulated.
 - The library and Now Playing list currently share the session collection. Metadata is probed separately with FFprobe, including technical fields, tags and bounded JPEG/PNG artwork. Missing tags fall back to filenames.
 - Audio is held in memory as local blobs; each file is limited to 200 MB. See the [supported-format matrix](docs/SUPPORTED-FORMATS.md) for verified codecs and unsupported variants.
-- WMP 10, 11 and 12 are not implemented. Accurate historical visualizations, saved libraries/playlists and other future features require separate direction.
+- WMP 10, 11 and 12 are not implemented. Saved libraries/playlists and other future features require separate direction.
 - macOS arm64 is the locally verified platform. Windows testing, native file-picker interaction and human listening checks remain manual verification items.
 
 See [LICENSE](LICENSE) for the project's MIT license. The bundled FFmpeg core and its libraries retain their own [notices and license obligations](ffmpeg/AUDIT.md).

@@ -41,25 +41,111 @@
               <canvas id="visual" aria-label="Audio visualization"></canvas>
               <div class="visual-caption" id="caption">Open music to begin</div>
               <div class="visual-overlay">
-                <button id="visual-cycle" hidden>Next visualization</button
+                <button
+                  id="visual-menu-toggle"
+                  aria-haspopup="menu"
+                  aria-controls="visual-menu"
+                  aria-expanded="false"
+                >
+                  Visualizations ▾
+                </button>
+                <button
+                  id="visual-previous"
+                  class="fullscreen-only"
+                  title="Previous family (Alt+Left)"
+                >
+                  ◀ Family
+                </button>
+                <button
+                  id="preset-previous"
+                  class="fullscreen-only"
+                  title="Previous preset (Alt+Up)"
+                >
+                  ◀ Preset
+                </button>
+                <button
+                  id="preset-next"
+                  class="fullscreen-only"
+                  title="Next preset (Alt+Down)"
+                >
+                  Preset ▶
+                </button>
+                <button
+                  id="visual-cycle"
+                  class="fullscreen-only"
+                  title="Next family (Alt+Right)"
+                >
+                  Family ▶</button
                 ><button id="fullscreen" aria-pressed="false">
                   Full screen
                 </button>
               </div>
+              <div
+                id="visual-menu"
+                class="legacy-visual-menu"
+                hidden
+                aria-label="Visualizations"
+              >
+                <div class="visual-menu-heading">
+                  Visualizations <span id="visual-menu-era"></span>
+                </div>
+                <div class="visual-menu-columns">
+                  <div
+                    id="visual-families"
+                    role="menu"
+                    aria-label="Visualization families"
+                  ></div>
+                  <div
+                    id="visual-presets"
+                    role="menu"
+                    aria-label="Visualization presets"
+                  ></div>
+                </div>
+                <div class="visual-menu-help">
+                  Alt+←/→ family · Alt+↑/↓ preset · F11 full screen
+                </div>
+              </div>
             </div>
             <div class="visual-toolbar">
               <label
-                >Visualization<select
-                  id="mode"
-                  aria-label="Visualization"
-                ></select
-              ></label>
+                >Visualization<span class="visual-picker-row"
+                  ><button
+                    id="family-back"
+                    aria-label="Previous visualization family"
+                    title="Previous family (Alt+Left)"
+                  >
+                    ◀</button
+                  ><select id="mode" aria-label="Visualization"></select
+                  ><button
+                    id="family-forward"
+                    aria-label="Next visualization family"
+                    title="Next family (Alt+Right)"
+                  >
+                    ▶
+                  </button></span
+                ></label
+              >
               <label
-                >Preset<select
-                  id="preset"
-                  aria-label="Visualization preset"
-                ></select
-              ></label>
+                >Preset<span class="visual-picker-row"
+                  ><button
+                    id="preset-back"
+                    aria-label="Previous visualization preset"
+                    title="Previous preset (Alt+Up)"
+                  >
+                    ◀</button
+                  ><select
+                    id="preset"
+                    aria-label="Visualization preset"
+                  ></select
+                  ><button
+                    id="preset-forward"
+                    aria-label="Next visualization preset"
+                    title="Next preset (Alt+Down)"
+                  >
+                    ▶
+                  </button></span
+                ></label
+              >
               <details id="visual-settings">
                 <summary>Settings</summary>
                 <div class="settings-panel">
@@ -75,6 +161,34 @@
                         </option>
                         <option value="all">All visualizations</option>
                       </select></label
+                    >
+                    <label
+                      >Picture layout<select
+                        id="visual-presentation"
+                        aria-label="Visualization picture layout"
+                      >
+                        <option value="stretch">
+                          Stretch to window (historical)
+                        </option>
+                        <option value="aspect">Preserve aspect ratio</option>
+                        <option value="native">Native pixels (1:1)</option>
+                      </select></label
+                    >
+                    <label
+                      >Frame pacing<select
+                        id="visual-pacing"
+                        aria-label="Visualization frame pacing"
+                      >
+                        <option value="wmp">Historical WMP timer</option>
+                        <option value="15">Limit to 15 fps</option>
+                        <option value="30">Limit to 30 fps</option>
+                        <option value="60">Limit to 60 fps</option>
+                      </select></label
+                    >
+                    <small
+                      >Native pixels keeps the original surface. Other layouts
+                      can use a lower rendering resolution. Frame limits change
+                      animation timing.</small
                     >
                     <label
                       >Rendering scale<select

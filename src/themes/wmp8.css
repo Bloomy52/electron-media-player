@@ -514,3 +514,138 @@ header .version {
 canvas[hidden] {
   display: none;
 }
+/* WMP-style family/preset flyout. No original Microsoft assets. */
+.visual-stage {
+  overflow: hidden;
+}
+.visual-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.visual-picker-row select {
+  flex: 1;
+  width: 0;
+}
+.visual-picker-row button {
+  flex: none;
+  margin-top: 3px;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+.fullscreen-only {
+  display: none;
+}
+.visual-stage:fullscreen .fullscreen-only {
+  display: inline-block;
+}
+.visual-overlay {
+  flex-wrap: wrap;
+  max-width: calc(100% - 18px);
+  transition: opacity 180ms;
+}
+.visual-stage:fullscreen.controls-idle {
+  cursor: none;
+}
+.visual-stage:fullscreen.controls-idle .visual-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+.visual-stage:fullscreen .settings-panel {
+  top: 52px;
+  bottom: auto;
+  left: auto;
+  right: 0;
+  width: min(480px, 85vw);
+  max-height: 65vh;
+}
+.visual-stage:fullscreen #visual-settings summary {
+  color: #172a48;
+}
+.legacy-visual-menu {
+  position: absolute;
+  z-index: 8;
+  top: 45px;
+  right: 9px;
+  width: min(550px, calc(100% - 18px));
+  max-height: calc(100% - 58px);
+  background: #d4d0c8;
+  border: 2px outset #f9f7f0;
+  box-shadow: 3px 4px 8px #0007;
+  color: #111;
+  font:
+    12px Tahoma,
+    Arial,
+    sans-serif;
+}
+.legacy-visual-menu[hidden] {
+  display: none;
+}
+.visual-menu-heading {
+  background: linear-gradient(90deg, #0a246a, #a6caf0);
+  color: white;
+  font-weight: bold;
+  padding: 6px 8px;
+}
+.visual-menu-heading span {
+  float: right;
+  font-weight: normal;
+}
+.visual-menu-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.visual-menu-columns > div {
+  overflow: auto;
+  max-height: min(280px, 35vh);
+  padding: 3px;
+}
+.visual-menu-columns > div + div {
+  border-left: 1px solid #999;
+}
+.visual-menu-columns button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  color: #111;
+  background: transparent;
+  padding: 5px 8px;
+  font: inherit;
+}
+.visual-menu-columns button:hover,
+.visual-menu-columns button:focus-visible,
+.visual-menu-columns [aria-expanded='true'] {
+  background: #0a246a;
+  color: #fff;
+  outline: 1px dotted currentColor;
+  outline-offset: -3px;
+}
+.visual-menu-category {
+  padding: 5px 7px 2px;
+  border-top: 1px solid #aaa;
+  color: #505050;
+  font-size: 10px;
+}
+.visual-menu-help {
+  border-top: 1px solid #aaa;
+  padding: 5px;
+  font-size: 10px;
+}
+.visual-stage:fullscreen .legacy-visual-menu {
+  top: 76px;
+  right: 20px;
+}
+.visual-stage:fullscreen .visual-menu-columns > div {
+  max-height: 55vh;
+}
+.visual-stage:fullscreen #visual-settings summary {
+  color: #e2edff;
+  background: #172a48e8;
+  border: 1px solid #8baad0;
+  border-radius: 3px;
+  padding: 9px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}

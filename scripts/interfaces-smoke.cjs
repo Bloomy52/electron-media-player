@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 async function main() {
   const fixture = path.resolve(
-    process.env.WMP_TEST_MUSIC || 'test_music/1996 Internet Starter Kit - Velkommen - Original Mix.wav',
+    process.env.WMP_TEST_MUSIC || 'test_music/Electrodrome.wav',
   );
   assert.ok(fs.existsSync(fixture), `Missing local music fixture: ${fixture}`);
   const targets = await (
@@ -83,7 +83,7 @@ async function main() {
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     original = await evaluate('localStorage.getItem("wmp8-settings")');
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `window.__test = { audio: [], contexts: [], events: [], frames: new Set() }; const AudioOriginal = window.Audio; window.Audio = class extends AudioOriginal { constructor(...args) { super(...args); __test.audio.push(this); for (const name of ['pause','play','emptied','loadstart']) this.addEventListener(name,()=>__test.events.push(name)); } }; const ContextOriginal=window.AudioContext; window.AudioContext=class extends ContextOriginal { constructor(...args) { super(...args); __test.contexts.push(this); } createAnalyser() { const node=super.createAnalyser(); __test.analyser=node; return node; } }; const raf=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window); window.requestAnimationFrame=callback=>{const id=raf(t=>{__test.frames.delete(id);callback(t)});__test.frames.add(id);return id};window.cancelAnimationFrame=id=>{__test.frames.delete(id);cancel(id)};`,
+      source: `window.__test = { audio: [], contexts: [], events: [], frames: new Set() }; const AudioOriginal = window.Audio; window.Audio = class extends AudioOriginal { constructor(...args) { super(...args); __test.audio.push(this); for (const name of ['pause','play','emptied','loadstart']) this.addEventListener(name,()=>__test.events.push(name)); } }; const ContextOriginal=window.AudioContext; window.AudioContext=class extends ContextOriginal { constructor(...args) { super(...args); __test.contexts.push(this); } createGain() { const gain=super.createGain(); __test.gain=gain; return gain; } createAnalyser() { const node=super.createAnalyser(); __test.analyser=node; return node; } }; const raf=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window); window.requestAnimationFrame=callback=>{const id=raf(t=>{__test.frames.delete(id);callback(t)});__test.frames.add(id);return id};window.cancelAnimationFrame=id=>{__test.frames.delete(id);cancel(id)};`,
     });
     await send('Page.reload');
     await delay(400);
@@ -136,7 +136,9 @@ async function main() {
         true,
       );
       assert.equal(await evaluate('__test.audio[0].src===__test.source'), true);
-      assert.equal(await evaluate('__test.audio[0].volume'), 0.37);
+      assert.ok(
+        Math.abs((await evaluate('__test.gain.gain.value')) - 0.37) < 0.000001,
+      );
       assert.equal(
         await evaluate('document.querySelectorAll("#playlist li").length'),
         3,
@@ -200,7 +202,7 @@ async function main() {
           0,
         );
         await evaluate(
-          'document.querySelector("[data-library-search]").value="welcome";document.querySelector("[data-library-search]").dispatchEvent(new Event("input",{bubbles:true}))',
+          'document.querySelector("[data-library-search]").value=document.getElementById("title").textContent;document.querySelector("[data-library-search]").dispatchEvent(new Event("input",{bubbles:true}))',
         );
         assert.equal(
           await evaluate('document.querySelectorAll(".library-track").length'),
@@ -272,7 +274,7 @@ async function main() {
           'document.querySelectorAll("#playlist li")[2].querySelector(".current")!==null',
         );
         await evaluate('document.querySelector("[data-command=mute]").click()');
-        assert.equal(await evaluate('__test.audio[0].muted'), true);
+        assert.equal(await evaluate('__test.gain.gain.value === 0'), true);
         const other = id === '7' ? '9' : '7';
         await choose(other);
         assert.equal(
@@ -282,7 +284,7 @@ async function main() {
           'true',
         );
         await evaluate('document.querySelector("[data-command=mute]").click()');
-        assert.equal(await evaluate('__test.audio[0].muted'), false);
+        assert.equal(await evaluate('__test.gain.gain.value === 0'), false);
         await choose(id);
         await evaluate(
           'document.querySelector(".historical-menubar details:nth-child(2)").open=true;document.querySelector(".historical-menubar [data-view=library]").click()',

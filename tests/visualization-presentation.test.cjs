@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  wmpDelay,
+  presentationRect,
+  nextSelection,
+} = require('../src/visualizations/presentation.cjs');
+test('WMP adaptive timer keeps eight render costs and budgets slow renderers without changing pixels', () => {
+  const history = [];
+  for (let i = 0; i < 8; i++) assert.equal(wmpDelay(history, 5), 30);
+  assert.equal(wmpDelay(history, 5), 28);
+  assert.equal(history.length, 8);
+  const slow = Array(8).fill(120);
+  assert.equal(wmpDelay(slow, 120), 80);
+  assert.equal(wmpDelay(Array(8).fill(1500), 1500), 500);
+  assert.equal(wmpDelay(Array(8).fill(25), 25), 16);
+});
+test('native presentation keeps pixel dimensions while aspect layout letterboxes and stretch fills', () => {
+  assert.deepEqual(presentationRect(384, 288, 800, 450, 'native'), {
+    width: 384,
+    height: 288,
+    left: 208,
+    top: 81,
+  });
+  assert.deepEqual(presentationRect(384, 288, 800, 450, 'aspect'), {
+    width: 600,
+    height: 450,
+    left: 100,
+    top: 0,
+  });
+  assert.deepEqual(presentationRect(384, 288, 200, 150, 'native'), {
+    width: 384,
+    height: 288,
+    left: -92,
+    top: -69,
+  });
+  assert.deepEqual(presentationRect(384, 288, 800, 450, 'stretch'), {
+    width: 800,
+    height: 450,
+    left: 0,
+    top: 0,
+  });
+});
+test('family and preset navigation wraps in catalog order without inventing names or losing family presets', () => {
+  const defs = [
+    {
+      id: 'bars',
+      presets: [{ id: '4' }, { id: '5' }, { id: '6' }, { id: '7' }],
+    },
+    { id: 'battery', presets: [{ id: '26' }] },
+  ];
+  assert.deepEqual(nextSelection(defs, 'bars', '4', -1), {
+    mode: 'bars',
+    preset: '7',
+  });
+  assert.deepEqual(nextSelection(defs, 'bars', '7', 1), {
+    mode: 'bars',
+    preset: '4',
+  });
+  assert.deepEqual(nextSelection(defs, 'bars', '4', -1, true), {
+    mode: 'battery',
+  });
+  assert.deepEqual(nextSelection(defs, 'battery', '26', 1), {
+    mode: 'battery',
+    preset: '26',
+  });
+  assert.equal(nextSelection([], 'bars', '4', 1), null);
+});

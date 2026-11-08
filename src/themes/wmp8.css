@@ -42,7 +42,7 @@ button:disabled {
   border: 2px outset #e5eaf4;
 }
 header {
-  height: 65px;
+  height: 46px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -68,15 +68,15 @@ header small {
   place-items: center;
   border: 2px solid #c6ddff;
   border-radius: 50%;
-  height: 43px;
-  width: 43px;
-  font-size: 26px;
+  height: 32px;
+  width: 32px;
+  font-size: 18px;
   background: radial-gradient(at 30% 20%, #f5c96b, #dc7029 60%, #8b2b0e);
   box-shadow: 0 2px 5px #122b56;
 }
 .version {
   margin-left: auto;
-  font-size: 48px;
+  font-size: 18px;
   font-style: italic;
   color: #bbd0ef;
 }

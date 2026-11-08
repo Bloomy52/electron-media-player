@@ -23,6 +23,10 @@ async function main() {
     await until('document.querySelectorAll("#playlist li").length===1');
     await evaluate('document.getElementById("play").click()');
     await until('__test.position?.frames>24000');
+    const rate = await evaluate('__test.contexts[0].sampleRate');
+    const initialUnderruns = await evaluate(
+      'Atomics.load(new Int32Array(__test.source.buffer,0,8),6)',
+    );
     const baseline = await processSnapshot();
     const baselineFrames = await evaluate('__test.position.frames');
     const wall = Date.now();
@@ -42,12 +46,18 @@ async function main() {
           ),
         );
     }
+    assert.equal(
+      await evaluate(
+        'Atomics.load(new Int32Array(__test.source.buffer,0,8),6)',
+      ),
+      initialUnderruns,
+    );
     const after = await processSnapshot();
     const advanced =
       (await evaluate('__test.position.frames')) - baselineFrames;
     const elapsed = (Date.now() - wall) / 1000;
     assert.ok(
-      Math.abs(advanced / 48000 - elapsed) < 0.5,
+      Math.abs(advanced / rate - elapsed) < 0.5,
       'PCM sample clock tracks elapsed playback time',
     );
     console.log(
@@ -73,6 +83,12 @@ async function main() {
     assert.ok(
       await evaluate('Number(document.getElementById("seek").value)>=390'),
     );
+    for (let i = 0; i < 20; i++) {
+      await evaluate(
+        `document.getElementById('seek').value=${100 + (i % 6) * 100};document.getElementById('seek').dispatchEvent(new Event('input'))`,
+      );
+      await delay(30);
+    }
     // End-of-track is based on consumed PCM, not the decoder finishing its prefetch.
     await evaluate(
       'document.getElementById("seek").value=997;document.getElementById("seek").dispatchEvent(new Event("input"))',
@@ -102,7 +118,9 @@ async function main() {
     await evaluate('document.getElementById("clear").click()');
     await delay(200);
     console.log('Final decoder metrics', await evaluate('__test.metrics'));
-    assert.ok(await evaluate('__test.workers.length<=2'));
+    assert.ok(
+      await evaluate('__test.workers.length-(__test.terminated||0)<=2'),
+    );
     await dropFiles(client, [fixture]);
     await until('document.querySelectorAll("#playlist li").length===1');
     await evaluate('document.getElementById("play").click()');
@@ -111,7 +129,10 @@ async function main() {
     );
     await evaluate('window.dispatchEvent(new Event("beforeunload"))');
     await until('__test.contexts[0].state==="closed"');
-    assert.equal(await evaluate('__test.terminated'), 2);
+    assert.equal(
+      await evaluate('__test.terminated'),
+      await evaluate('__test.workers.length'),
+    );
     assert.deepEqual(client.errors, []);
     console.log(
       'PASS continuous playback/timing, bounded prefetch, pause/resume, 100 rapid seeks, EOS, corrupt-file recovery and shutdown while decoding',

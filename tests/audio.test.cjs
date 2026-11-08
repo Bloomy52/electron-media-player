@@ -111,6 +111,22 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   assert.equal(ended, 1);
   engine.stop();
   assert.equal(engine.paused, true);
+  engine.load(track, false);
+  let release;
+  engine.context.resume = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  const pendingPlay = engine.play();
+  await new Promise((resolve) => setImmediate(resolve));
+  engine.pause();
+  release();
+  await pendingPlay;
+  assert.equal(
+    engine.paused,
+    true,
+    'pause supersedes pending graph/resume work',
+  );
   engine.clear();
   assert.equal(engine.src, '');
   engine.destroy();

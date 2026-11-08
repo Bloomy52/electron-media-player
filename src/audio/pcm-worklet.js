@@ -7,7 +7,9 @@ class PCMOutput extends AudioWorkletProcessor {
     this.frames = 0;
     this.epoch = 0;
     this.tick = 0;
-    this.tapTick = 0;
+    this.tapBuffer = new Float32Array(4096);
+    this.tapOffset = 0;
+    this.tapDiscontinuity = false;
     this.tapEnabled = false;
     this.tapPending = false;
     this.port.onmessage = ({ data }) => {
@@ -19,6 +21,8 @@ class PCMOutput extends AudioWorkletProcessor {
         this.epoch = data.epoch;
         this.waiting = false;
         this.finished = false;
+        this.tapOffset = 0;
+        this.tapDiscontinuity = true;
       }
       if (data.type === 'play') this.playing = data.value;
       if (data.type === 'tap') this.tapEnabled = data.value;
@@ -83,16 +87,32 @@ class PCMOutput extends AudioWorkletProcessor {
         buffered: this.control ? Atomics.load(this.control, 2) : 0,
         epoch: this.epoch,
       });
-    if (this.tapEnabled && !this.tapPending && ++this.tapTick % 16 === 0) {
-      const data = new Float32Array(length * 2);
-      for (let i = 0; i < length; i++) {
-        data[i * 2] = output[0][i];
-        data[i * 2 + 1] = (output[1] || output[0])[i];
+    if (this.tapEnabled) {
+      if (this.tapPending) this.tapDiscontinuity = true;
+      else {
+        for (let i = 0; i < length; i++) {
+          this.tapBuffer[this.tapOffset++] = output[0][i];
+          this.tapBuffer[this.tapOffset++] = (output[1] || output[0])[i];
+        }
+        if (this.tapOffset === this.tapBuffer.length) {
+          const data = this.tapBuffer;
+          this.tapPending = true;
+          this.port.postMessage(
+            {
+              type: 'pcm',
+              epoch: this.epoch,
+              data,
+              sampleRate,
+              channels: 2,
+              discontinuity: this.tapDiscontinuity,
+            },
+            [data.buffer],
+          );
+          this.tapBuffer = new Float32Array(4096);
+          this.tapOffset = 0;
+          this.tapDiscontinuity = false;
+        }
       }
-      this.tapPending = true;
-      this.port.postMessage({ type: 'pcm', data, sampleRate, channels: 2 }, [
-        data.buffer,
-      ]);
     }
     return true;
   }

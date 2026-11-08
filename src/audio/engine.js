@@ -117,13 +117,25 @@ export class AudioEngine extends EventTarget {
           numberOfOutputs: 1,
           outputChannelCount: [2],
         });
+        this.output.port.postMessage({
+          type: 'source',
+          mode: 'native',
+          epoch: this.epoch,
+        });
         this.output.connect(this.gain);
         this.source = this.context.createMediaElementSource(this.element);
         this.source.connect(this.output);
         this.output.port.onmessage = ({ data }) => {
           if (data.type === 'pcm') {
             try {
-              for (const callback of this.subscribers) callback(data);
+              if (data.epoch === this.epoch)
+                for (const callback of this.subscribers) {
+                  try {
+                    callback({ ...data, position: this.currentTime });
+                  } catch (error) {
+                    this.onError(`PCM observer failed: ${error.message}`);
+                  }
+                }
             } finally {
               this.output?.port.postMessage({ type: 'tap-ack' });
             }
@@ -191,7 +203,12 @@ export class AudioEngine extends EventTarget {
       else return;
       this.emit('play');
     } catch (error) {
-      if (error.name !== 'AbortError') this.report(error);
+      if (epoch !== this.epoch || error.name === 'AbortError') return;
+      if (error.name === 'NotSupportedError' && this.track) {
+        if (this.backend === 'native') await this.fallback(epoch);
+        return;
+      }
+      this.report(error);
     }
   }
   pause() {
@@ -230,18 +247,17 @@ export class AudioEngine extends EventTarget {
       if (autoplay) void this.play();
     } else {
       const epoch = this.epoch;
-      void this.preparePCM(epoch, 0, autoplay);
+      void this.preparePCM(epoch, 0);
     }
   }
   async fallback(epoch) {
     if (epoch !== this.epoch || this.backend !== 'native') return;
     const position = this.currentTime;
-    const autoplay = !this.paused;
     this.backend = 'pcm';
     this.element.pause();
-    await this.preparePCM(epoch, position, autoplay);
+    await this.preparePCM(epoch, position);
   }
-  async preparePCM(epoch, position, autoplay) {
+  async preparePCM(epoch, position) {
     try {
       await this.ensureGraph();
       if (epoch !== this.epoch || this.destroyed) return;
@@ -290,12 +306,11 @@ export class AudioEngine extends EventTarget {
       if (Number.isFinite(this.element.duration))
         this.element.currentTime = position;
     } else {
-      const autoplay = !this.paused;
       ++this.epoch;
       this.decoder.cancel();
       this._position = position;
       this.output?.port.postMessage({ type: 'play', value: false });
-      void this.preparePCM(this.epoch, position, autoplay);
+      void this.preparePCM(this.epoch, position);
     }
     this.emit('seeked');
     this.emit('timeupdate');

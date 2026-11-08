@@ -201,3 +201,41 @@ test('decoder cancellation coalesces queued streams and marks in-flight work obs
   assert.equal(workers[0].closed, true);
   delete global.Worker;
 });
+test('optional PCM tap delivers contiguous stereo blocks and applies message backpressure', () => {
+  let Processor;
+  const messages = [];
+  vm.runInNewContext(fs.readFileSync('src/audio/pcm-worklet.js', 'utf8'), {
+    AudioWorkletProcessor: class {
+      port = { postMessage: (data) => messages.push(data) };
+    },
+    registerProcessor: (_n, klass) => {
+      Processor = klass;
+    },
+    sampleRate: 48000,
+    Float32Array,
+    Int32Array,
+    Atomics,
+    Number,
+    Math,
+  });
+  const node = new Processor();
+  node.port.onmessage({ data: { type: 'tap', value: true } });
+  const input = [
+    [new Float32Array(128).fill(0.25), new Float32Array(128).fill(-0.25)],
+  ];
+  for (let i = 0; i < 16; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  const pcm = messages.filter((m) => m.type === 'pcm');
+  assert.equal(pcm.length, 1);
+  assert.equal(pcm[0].data.length, 4096);
+  assert.equal(pcm[0].data[0], 0.25);
+  assert.equal(pcm[0].data[1], -0.25);
+  assert.equal(pcm[0].sampleRate, 48000);
+  for (let i = 0; i < 32; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  assert.equal(messages.filter((m) => m.type === 'pcm').length, 1);
+  node.port.onmessage({ data: { type: 'tap-ack' } });
+  for (let i = 0; i < 16; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  assert.equal(messages.filter((m) => m.type === 'pcm')[1].discontinuity, true);
+});

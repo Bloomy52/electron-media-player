@@ -9,6 +9,10 @@ test('presentation registry has unique IDs and safely falls back to WMP 8', () =
     new Set(presentations.map((item) => item.id)).size,
     presentations.length,
   );
+  assert.deepEqual(
+    presentations.map((p) => p.id),
+    ['7', '8', '9', '10', '11', '12'],
+  );
   assert.equal(getPresentation('unknown').id, '8');
   assert.equal(getPresentation('__proto__').id, '8');
   for (const definition of presentations) {
@@ -88,4 +92,15 @@ test('album browser keeps original playlist indices, separates artists and choos
     ),
   );
   assert.equal(entries[0].index, 3);
+});
+
+test('WMP 12 separates library commands and Now Playing from WMP 11 task tabs', () => {
+  const twelve = getPresentation('12');
+  assert.ok(twelve.template.includes('wmp12-library-tools'));
+  assert.ok(twelve.template.includes('Switch to Now Playing'));
+  assert.ok(twelve.template.includes('Switch to Library'));
+  assert.ok(twelve.template.includes('wmp12-now-options'));
+  assert.ok(!twelve.template.includes('class="task-tabs"'));
+  assert.ok(getPresentation('11').template.includes('class="task-tabs"'));
+  assert.ok(twelve.libraryTemplate.includes('Recorded TV'));
 });

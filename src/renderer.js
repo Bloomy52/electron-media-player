@@ -29,6 +29,7 @@ const libraryGroups = {
   9: 'title',
   10: 'title',
   11: 'album',
+  12: 'album',
 };
 let albumFilter = null;
 let nowDisplay = 'visualization';
@@ -120,7 +121,7 @@ const cleanupVisualControls = setupVisualizationControls(
   (message) => status(message, true),
 );
 const onVisualizationSelection = () => {
-  if (generation === '11' && nowDisplay === 'artwork')
+  if (['11', '12'].includes(generation) && nowDisplay === 'artwork')
     setNowDisplay('visualization');
 };
 visuals.addEventListener('selectionchange', onVisualizationSelection);
@@ -232,10 +233,11 @@ function setNowDisplay(value) {
 }
 function syncPresentation() {
   const root = document.querySelector('.player');
-  const art = generation === '11' && nowDisplay === 'artwork';
+  const art = ['11', '12'].includes(generation) && nowDisplay === 'artwork';
   root.dataset.nowDisplay = art ? 'artwork' : 'visualization';
+  root.dataset.view = activeView;
   root.dataset.listHidden = String(
-    ['10', '11'].includes(generation) && listHidden,
+    ['10', '11', '12'].includes(generation) && listHidden,
   );
   nowArtwork.hidden = !art;
   const definition = visuals.definition;
@@ -363,10 +365,10 @@ function renderLibrary() {
   }
   const entries = libraryEntries(
     playlist.tracks,
-    ['9', '10', '11'].includes(generation) ? libraryQuery : '',
+    ['9', '10', '11', '12'].includes(generation) ? libraryQuery : '',
     libraryGroup,
   );
-  if (generation === '11' && libraryGroup === 'album') {
+  if (['11', '12'].includes(generation) && libraryGroup === 'album') {
     const selected = renderAlbums($('library-list'), entries, albumFilter, {
       open: (key) => {
         albumFilter = key;
@@ -600,12 +602,13 @@ const playerRoot = document.querySelector('.player');
 const closeMenus = () =>
   playerRoot
     .querySelectorAll(
-      '.historical-menubar details[open], .task-tabs details[open]',
+      '.historical-menubar details[open], .task-tabs details[open], .wmp12-library-tools details[open], .wmp12-now-options details[open]',
     )
     .forEach((menu) => {
       menu.open = false;
     });
 const commands = {
+  'music-library': () => selectLibraryGroup('album'),
   'view-back': () => traverseView(-1),
   'view-forward': () => traverseView(1),
   'toggle-list': () => {
@@ -699,15 +702,39 @@ playerRoot.addEventListener('input', (event) => {
   }
 });
 const dismissMenus = (event) => {
-  if (!event.target.closest('.historical-menubar, .task-tabs')) closeMenus();
+  if (
+    !event.target.closest(
+      '.historical-menubar, .task-tabs, .wmp12-library-tools, .wmp12-now-options',
+    )
+  )
+    closeMenus();
 };
+playerRoot.addEventListener(
+  'contextmenu',
+  (event) => {
+    if (
+      generation !== '12' ||
+      activeView !== 'now' ||
+      !event.target.closest('#visual-stage')
+    )
+      return;
+    event.preventDefault();
+    // Handle this before the shared stage's visualization-only context menu.
+    event.stopPropagation();
+    closeMenus();
+    const menu = playerRoot.querySelector('.wmp12-now-options details');
+    menu.open = true;
+    menu.querySelector('button').focus();
+  },
+  true,
+);
 document.addEventListener('click', dismissMenus);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMenus();
   if (
     event.ctrlKey &&
     event.key.toLowerCase() === 'm' &&
-    ['10', '11'].includes(generation)
+    ['10', '11', '12'].includes(generation)
   ) {
     event.preventDefault();
     commands['classic-menus']();

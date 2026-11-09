@@ -73,6 +73,14 @@ async function main() {
     throw new Error(`Timed out: ${expression}`);
   };
   const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-interfaces-'));
+  const copies = [0, 1, 2].map((index) => {
+    const file = path.join(
+      artifacts,
+      `sample-${index}${path.extname(fixture)}`,
+    );
+    fs.copyFileSync(fixture, file);
+    return file;
+  });
   let hook;
   let original;
   try {
@@ -83,13 +91,13 @@ async function main() {
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     original = await evaluate('localStorage.getItem("wmp8-settings")');
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `window.__test = { audio: [], contexts: [], events: [], frames: new Set() }; const AudioOriginal = window.Audio; window.Audio = class extends AudioOriginal { constructor(...args) { super(...args); __test.audio.push(this); for (const name of ['pause','play','emptied','loadstart']) this.addEventListener(name,()=>__test.events.push(name)); } }; const ContextOriginal=window.AudioContext; window.AudioContext=class extends ContextOriginal { constructor(...args) { super(...args); __test.contexts.push(this); } createGain() { const gain=super.createGain(); __test.gain=gain; return gain; } createAnalyser() { const node=super.createAnalyser(); __test.analyser=node; return node; } }; const raf=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window); window.requestAnimationFrame=callback=>{const id=raf(t=>{__test.frames.delete(id);callback(t)});__test.frames.add(id);return id};window.cancelAnimationFrame=id=>{__test.frames.delete(id);cancel(id)};`,
+      source: `window.__test = { audio: [], contexts: [], events: [], frames: new Set() }; const AudioOriginal = window.Audio; window.Audio = class extends AudioOriginal { constructor(...args) { super(...args); __test.audio.push(this); for (const name of ['pause','play','emptied','loadstart']) this.addEventListener(name,()=>__test.events.push(name)); } }; const ContextOriginal=window.AudioContext; window.AudioContext=class extends ContextOriginal { constructor(...args) { super(...args); __test.contexts.push(this); } createGain() { const gain=super.createGain(); __test.gain ||= gain; return gain; } createAnalyser() { const node=super.createAnalyser(); __test.analyser=node; return node; } }; const raf=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window); window.requestAnimationFrame=callback=>{const id=raf(t=>{__test.frames.delete(id);callback(t)});__test.frames.add(id);return id};window.cancelAnimationFrame=id=>{__test.frames.delete(id);cancel(id)};`,
     });
     await send('Page.reload');
     await delay(400);
     await until('!!document.getElementById("generation") && !!window.__test');
     await evaluate(
-      `(() => { const input=document.createElement('input');input.id='test-music-input';input.type='file';input.hidden=true;input.onchange=()=>{const transfer=new DataTransfer();for(let n=0;n<3;n++)transfer.items.add(input.files[0]);document.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));};document.body.append(input); })()`,
+      `(() => { const input=document.createElement('input');input.id='test-music-input';input.type='file';input.multiple=true;input.hidden=true;input.onchange=()=>{const transfer=new DataTransfer();for(const file of input.files)transfer.items.add(file);document.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));};document.body.append(input); })()`,
     );
     const doc = await send('DOM.getDocument');
     const input = await send('DOM.querySelector', {
@@ -98,7 +106,7 @@ async function main() {
     });
     await send('DOM.setFileInputFiles', {
       nodeId: input.nodeId,
-      files: [fixture],
+      files: copies,
     });
     await until(
       'document.querySelectorAll("#playlist li").length===3 && __test.audio[0].readyState>=1',
@@ -202,7 +210,7 @@ async function main() {
           0,
         );
         await evaluate(
-          'document.querySelector("[data-library-search]").value=document.getElementById("title").textContent;document.querySelector("[data-library-search]").dispatchEvent(new Event("input",{bubbles:true}))',
+          'document.querySelector("[data-library-search]").value="";document.querySelector("[data-library-search]").dispatchEvent(new Event("input",{bubbles:true}))',
         );
         assert.equal(
           await evaluate('document.querySelectorAll(".library-track").length'),

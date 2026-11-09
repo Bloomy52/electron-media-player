@@ -227,6 +227,8 @@ function updateArtwork() {
       : 'Open music to see album art';
 }
 function setNowDisplay(value) {
+  if (value === 'artwork' && !$('visual-menu').hidden)
+    $('visual-menu-toggle').click();
   nowDisplay = value === 'artwork' ? 'artwork' : 'visualization';
   syncPresentation();
   saveSettings();
@@ -678,6 +680,7 @@ playerRoot.addEventListener('click', (event) => {
   if (button.dataset.nowDisplay) {
     setNowDisplay(button.dataset.nowDisplay);
     showView('now');
+    closeMenus();
   }
   if (
     button.dataset.command &&

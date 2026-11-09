@@ -774,3 +774,26 @@
   width: 18px;
   height: 18px;
 }
+
+
+/* WMP 7 / 7.1 — metallic classic */
+
+.player[data-generation='7'] {
+  --visual-menu-bg: #c6c8d0;
+  --visual-menu-text: #303543;
+  --visual-menu-border: 2px outset #e3e4e9;
+  --visual-menu-radius: 3px;
+  --visual-menu-item-radius: 1px;
+  --visual-menu-shadow: 3px 4px 7px #2226;
+  --visual-menu-font: Tahoma, Arial, sans-serif;
+
+  --visual-menu-heading: linear-gradient(#777c89, #343944);
+  --visual-menu-heading-text: #fff;
+
+  --visual-menu-active: #494f88;
+  --visual-menu-active-text: #fff;
+
+  --visual-menu-footer: #b7b9c3;
+  --visual-menu-divider: #9598a4;
+  --visual-menu-muted: #4c5060;
+}

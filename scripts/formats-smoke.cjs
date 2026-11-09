@@ -38,7 +38,7 @@ async function main() {
         `document.querySelectorAll('#playlist .track-select')[${index}].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`,
       );
       await until(
-        'document.getElementById("play").getAttribute("aria-label")==="Pause"',
+        `__test.engine?.track?.name===${JSON.stringify(path.basename(files[index]))} && !__test.engine.paused && __test.engine.currentTime>.1`,
       );
       await evaluate(
         '__test.tapBlocks=0;__test.outputs[0].port.postMessage({type:"tap",value:true})',

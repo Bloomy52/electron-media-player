@@ -69,7 +69,10 @@ async function main() {
       await c.evaluate(
         `document.querySelectorAll('#playlist .track-select')[${i}].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`,
       );
-      await c.until(`__ui().active && __ui().level.freq[0].some(x=>x>0)`);
+      const name = ['Electrodrome.wav', 'title.wma', 'Glf_result.ry.32.m4a'][i];
+      await c.until(
+        `__ui().engine.track?.name===${JSON.stringify(name)} && __ui().active && __ui().level.freq[0].some(x=>x>0)`,
+      );
     };
     await play(0);
     await c.evaluate(`__ui().engine.volume=.37`);

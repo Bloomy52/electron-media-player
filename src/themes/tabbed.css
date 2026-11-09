@@ -722,3 +722,26 @@
   padding: 0;
   font-size: 12px;
 }
+
+
+/* WMP 10 — silver-blue transition */
+
+.player[data-generation='10'] {
+  --visual-menu-bg: #e5edf6;
+  --visual-menu-text: #294b70;
+  --visual-menu-border: 1px solid #9caec4;
+  --visual-menu-radius: 5px;
+  --visual-menu-item-radius: 3px;
+  --visual-menu-shadow: 0 4px 13px #243d5b40;
+  --visual-menu-font: 'Segoe UI', Tahoma, sans-serif;
+
+  --visual-menu-heading: linear-gradient(#b7cee7, #6485ab);
+  --visual-menu-heading-text: #183a5f;
+
+  --visual-menu-active: #bfd7ef;
+  --visual-menu-active-text: #183d65;
+
+  --visual-menu-footer: #d6e3f1;
+  --visual-menu-divider: #b5c8db;
+  --visual-menu-muted: #607a94;
+}

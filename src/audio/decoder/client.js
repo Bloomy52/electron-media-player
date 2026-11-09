@@ -4,12 +4,18 @@ export class DecoderClient {
     this.sequence = 0;
     this.metrics = {};
   }
-  request(op, payload = {}) {
+  request(op, payload = {}, priority = false) {
     if (this.destroyed)
       return Promise.reject(new Error('Decoder has been closed'));
     if (op === 'stream') this.cancel();
     return new Promise((resolve, reject) => {
-      this.queue.push({ id: ++this.sequence, op, payload, resolve, reject });
+      this.queue[priority ? 'unshift' : 'push']({
+        id: ++this.sequence,
+        op,
+        payload,
+        resolve,
+        reject,
+      });
       this.pump();
     });
   }

@@ -663,3 +663,26 @@ canvas[hidden] {
   font-size: 13px;
   cursor: pointer;
 }
+
+
+/* WMP 8 — Windows XP blue */
+
+.player[data-generation='8'] {
+  --visual-menu-bg: #e6edf9;
+  --visual-menu-text: #24466e;
+  --visual-menu-border: 1px solid #829fc8;
+  --visual-menu-radius: 5px;
+  --visual-menu-item-radius: 3px;
+  --visual-menu-shadow: 0 4px 12px #173b7040;
+  --visual-menu-font: Tahoma, 'Segoe UI', sans-serif;
+
+  --visual-menu-heading: linear-gradient(90deg, #294b89, #7099d4);
+  --visual-menu-heading-text: #fff;
+
+  --visual-menu-active: #c5daf5;
+  --visual-menu-active-text: #193f76;
+
+  --visual-menu-footer: #d7e3f5;
+  --visual-menu-divider: #b3c7e3;
+  --visual-menu-muted: #607d9e;
+}

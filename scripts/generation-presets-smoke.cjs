@@ -1,4 +1,4 @@
-// Exercise every built-in WMP 10/11 preset with both native WAV and WASM WMA PCM.
+// Exercise every built-in WMP 10/11/12 preset with both native WAV and WASM WMA PCM.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
@@ -42,9 +42,9 @@ const { connectPlayer, dropFiles } = require('./cdp.cjs');
       assert.equal(await c.evaluate(`__visual().engine.backend`), backend);
       if (backend === 'native')
         await c.evaluate(`__visual().engine.element.loop=true`);
-      for (const generation of ['10', '11']) {
+      for (const generation of ['10', '11', '12']) {
         await change('generation', generation);
-        if (generation === '11')
+        if (['11', '12'].includes(generation))
           await c.evaluate(
             `document.querySelector('[data-now-display="visualization"]').click()`,
           );

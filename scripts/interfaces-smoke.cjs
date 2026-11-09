@@ -267,7 +267,7 @@ async function main() {
         1,
       );
       if (id !== '8') {
-        if (id === '11')
+        if (['11', '12'].includes(id))
           await evaluate(
             'document.querySelectorAll("#playlist .track-select")[2].dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))',
           );

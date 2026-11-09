@@ -53,7 +53,7 @@ async function main() {
       await c.evaluate(
         `[...document.getElementById('generation').options].map(x=>x.value)`,
       ),
-      ['7', '8', '9', '10', '11'],
+      ['7', '8', '9', '10', '11', '12'],
     );
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
@@ -83,7 +83,20 @@ async function main() {
       }
       const loads = await c.evaluate(`__generationTest.loads`);
       const position = await c.evaluate(`__ui().engine.currentTime`);
-      for (const id of ['7', '8', '9', '10', '11', '10', '8', '11', '7', '9']) {
+      for (const id of [
+        '7',
+        '8',
+        '9',
+        '10',
+        '11',
+        '12',
+        '10',
+        '8',
+        '12',
+        '11',
+        '7',
+        '9',
+      ]) {
         await select(id);
         await continuity(position, backend);
         await click('[data-view="library"]');
@@ -108,10 +121,18 @@ async function main() {
         await click('[data-view="now"]');
         await c.until(`__ui().level.freq[0].some(x=>x>0)`);
       }
+      // Cover every directed generation-to-generation transition with both backends.
+      for (const from of ['7', '8', '9', '10', '11', '12']) {
+        for (const to of ['7', '8', '9', '10', '11', '12']) {
+          await select(from);
+          await select(to);
+          await continuity(position, backend);
+        }
+      }
       assert.equal(await c.evaluate(`__generationTest.loads`), loads);
       await c.evaluate(`__ui().engine.pause()`);
       const paused = await c.evaluate(`__ui().engine.currentTime`);
-      for (const id of ['11', '10', '9', '8', '7']) {
+      for (const id of ['12', '11', '10', '9', '8', '7']) {
         await select(id);
         assert.ok(
           await c.evaluate(
@@ -122,7 +143,7 @@ async function main() {
       await c.evaluate(`__ui().engine.play()`);
       await c.until(`__ui().active`);
       report.checks.push(
-        `${backend}: five-generation playback, pause, library and continuity`,
+        `${backend}: six-generation playback, pause, library and continuity`,
       );
     }
     // Version-specific built-ins and actual engine preset selection.
@@ -236,22 +257,90 @@ async function main() {
       await c.evaluate(`document.getElementById('now-artwork').hidden`),
     );
     await c.until(`__ui().level.freq[0].some(x=>x>0)`);
+    await select('12');
+    await click('[data-view="library"]');
+    assert.equal(
+      await c.evaluate(
+        `getComputedStyle(document.querySelector('.wmp12-library-tools')).display`,
+      ),
+      'flex',
+    );
+    assert.equal(
+      await c.evaluate(`document.querySelector('.task-tabs')`),
+      null,
+    );
+    await click('[data-library-group="album"]');
+    assert.ok(
+      await c.evaluate(`document.querySelectorAll('.album-tile').length>=2`),
+    );
+    await click('.album-tile');
+    await click('[data-command="view-back"]');
+    assert.ok(await c.evaluate(`!!document.querySelector('.album-tile')`));
+    fs.writeFileSync(
+      path.join(artifacts, 'wmp12-albums.png'),
+      Buffer.from((await c.send('Page.captureScreenshot')).data, 'base64'),
+    );
+    await click('[aria-label="Switch to Now Playing"]');
+    assert.equal(
+      await c.evaluate(
+        `getComputedStyle(document.querySelector('.wmp12-library-tools')).display`,
+      ),
+      'none',
+    );
+    assert.equal(
+      await c.evaluate(
+        `getComputedStyle(document.querySelector('.tabbed-list')).display`,
+      ),
+      'none',
+    );
+    await c.evaluate(
+      `document.getElementById('visual-stage').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`,
+    );
+    assert.ok(
+      await c.evaluate(
+        `document.querySelector('.wmp12-now-options details').open`,
+      ),
+    );
+    await click('.wmp12-now-options [data-now-display="artwork"]');
+    assert.ok(
+      await c.evaluate(
+        `!document.querySelector('.wmp12-now-options details').open && document.getElementById('visual-menu').hidden && !document.getElementById('now-artwork').hidden && !__ui().canDraw && !__ui().unsubscribe && __ui().frame===null && __ui().timer===null`,
+      ),
+    );
+    fs.writeFileSync(
+      path.join(artifacts, 'wmp12-artwork.png'),
+      Buffer.from((await c.send('Page.captureScreenshot')).data, 'base64'),
+    );
+    await click('.wmp12-now-options [data-now-display="visualization"]');
+    await c.until(`__ui().active && __ui().level.freq[0].some(x=>x>0)`);
+    await click('.wmp12-now-options [data-command="settings"]');
+    assert.ok(
+      await c.evaluate(
+        `document.getElementById('visual-settings').open && getComputedStyle(document.querySelector('.visual-toolbar')).display!=='none'`,
+      ),
+    );
+    await c.evaluate(`document.getElementById('visual-settings').open=false`);
+    await click('[aria-label="Switch to Library"]');
+    assert.ok(
+      await c.evaluate(`!document.getElementById('library-view').hidden`),
+    );
+    await click('[data-view="now"]');
     // Unrestricted effects retain their exact live engine through generation switching.
     await change('visual-scope', 'all');
     await change('mode', 'legacy:bars');
     await c.evaluate(`window.__originalEngine=__ui().legacy`);
-    for (const id of ['7', '10', '11', '8', '9']) {
+    for (const id of ['7', '10', '11', '12', '8', '9']) {
       await select(id);
       assert.ok(await c.evaluate(`__ui().legacy===__originalEngine`));
     }
-    // Reasonable-size layout and fullscreen across all five presentations.
+    // Reasonable-size layout and fullscreen across all six presentations.
     await c.send('Emulation.setDeviceMetricsOverride', {
       width: 760,
       height: 560,
       deviceScaleFactor: 1,
       mobile: false,
     });
-    for (const id of ['7', '8', '9', '10', '11']) {
+    for (const id of ['7', '8', '9', '10', '11', '12']) {
       await select(id);
       await click('[data-view="library"]');
       assert.ok(
@@ -276,14 +365,14 @@ async function main() {
       await c.delay(500);
     }
     await c.send('Emulation.clearDeviceMetricsOverride');
-    await select('11');
+    await select('12');
     await click('[data-library-group="album"]');
     await c.send('Page.reload');
     await c.delay(800);
     await c.until(`!!document.getElementById('generation')`);
     assert.equal(
       await c.evaluate(`document.getElementById('generation').value`),
-      '11',
+      '12',
     );
     await click('[data-view="library"]');
     assert.equal(

@@ -3,7 +3,7 @@
   "productName": "electron-media-player",
   "version": "1.0.0",
   "private": true,
-  "description": "A classic Windows Media Player-inspired local music player with WMP 7/7.1 through 11 interfaces",
+  "description": "A classic Windows Media Player-inspired local music player with WMP 7/7.1 through 12 interfaces",
   "keywords": [],
   "license": "MIT",
   "author": {

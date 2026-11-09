@@ -1,8 +1,8 @@
 # Historical player presentations
 
-The supported selector entries are WMP **7/7.1**, **8**, **9 Series**, **10** and **11**. They share one
+The supported selector entries are WMP **7/7.1**, **8**, **9 Series**, **10**, **11** and **12 (Windows 7)**. They share one
 AudioEngine, session collection/playlist, PCM pipeline and pinned visualization integration. Interface
-components move the existing controls/canvases rather than constructing another player. WMP 12 is absent.
+components move the existing controls/canvases rather than constructing another player. WMP 12 uses the same host window for distinct Library and Now Playing modes.
 
 | Generation | Presentation and navigation                                                                                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,8 +11,9 @@ components move the existing controls/canvases rather than constructing another 
 | 9          | Compact task strip, Quick Access selector, inline transport and searchable grouped library                                                                                        |
 | 10         | Metallic-blue top task tabs, Quick Access track selector, tree/detail library, list/media-information panel and horizontal playback deck                                          |
 | 11         | Glossy dark task tabs, tab menus, back/forward view history, breadcrumb/search, Music navigation, album tiles/details, current-art thumbnail and centered glass playback controls |
+| 12         | Light Library commands, multi-media tree, Play list, album browser; separate simplified Now Playing with mode-return controls                                                     |
 
-## Using WMP 10 and 11
+## Using WMP 10, 11 and 12
 
 Choose **Player version** while music plays or is paused. Audio source, playback position, gain/mute and
 playlist stay intact. Unrestricted visualizations retain the same live engine. Period mode retains the
@@ -88,7 +89,7 @@ node scripts/formats-smoke.cjs
 
 These tests replace the dedicated session's playlist and restore saved preferences. They use ignored
 `test_music/` fixtures and write screenshots/reports to temporary directories. The generation suite checks
-native WAV and WASM WMA across all five interfaces during playback/pause, menus, search, album browsing,
+native WAV and WASM WMA across all six interfaces during playback/pause, menus, search, album browsing,
 artwork, preset mapping, persistence, 760×560 layout and fullscreen. The preset suite exercises every WMP
 10/11 built-in preset with both native and WASM PCM. Deterministic tests cover grouping/index integrity and
 catalog variants. Detailed milestone evidence is kept locally in `plans/MILESTONE-7.md`.
@@ -99,3 +100,33 @@ interface suites passed; all 174 WMP 10/11 preset/backend combinations produced 
 macOS arm64 is the locally verified platform. Windows, physical listening, native file-picker interaction,
 actual OS minimize/restore and hours-long runs remain manual verification. Upstream historical exactness
 claims are not independently recertified by these host integration tests.
+
+## WMP 12 (Windows 7)
+
+The light-blue Library replaces WMP 11 task tabs with Organize/Stream/Create playlist commands and a
+Play/Burn/Sync list header. It keeps navigation history, a media tree, album tiles/details, search, artwork
+and shared playback controls. Only local music is active; unavailable services and other media types are disabled.
+The lower-right **Switch to Now Playing** button opens a simplified dark surface without library chrome;
+the upper-right **Switch to Library** button returns. **Now Playing options** or right-click on the stage
+opens artwork/visualization/settings commands. Ctrl+M toggles classic menus in Library. Visualization
+settings show the shared selector toolbar when opened; otherwise WMP 12 keeps it collapsed.
+
+The separation and mode-button positions follow the help reproduced in
+[DiscoverSkills' WMP 12 guide](https://manuals.plus/m/2126e96225b1c253b2f1299d85d8ede38a24281dc52defdc02d9073d0271d023).
+The Organize/Stream controls are also documented in the
+[Philips manual, printed page 21](https://www.documents.philips.com/assets/20231127/124583ab4f42402ab015b0c7007951f9.pdf).
+This is an original interpretation in the same application window, preserving its 760×560 minimum.
+It does not reproduce native Aero transparency or independently resize a compact OS window.
+WMP 12 uses Alchemy, Bars and Waves and Battery with upstream WMP 12 presets/analyzer. Album Art stays
+a static display mode and suspends PCM/render work. Optional packs retain compatibility/distribution labels.
+
+## Milestone 8 verification
+
+On macOS arm64, 28 automated tests, lint and packaging passed. Development and packaged checks cover
+all 36 directed generation transitions with both native WAV and FFmpeg WMA, paused switching,
+shared context/playlist/volume/position, library access, real visualization signal, fullscreen, resize and
+persisted WMP 12 selection. WMP 12 artwork suspension, menus and settings also passed.
+The packaged preset sweep passed 236 WMP 10/11/12 preset/backend combinations, including all 31 WMP 12
+built-ins with both native and FFmpeg audio. Six supplied native/FFmpeg format fixtures passed seeking, pause/resume, shared analysis and bounded-buffer checks.
+All six layouts were inspected at 760×560. Windows, physical listening and native OS interactions remain
+manual checks. Local milestone research and reports are recorded in `plans/MILESTONE-8.md`.

@@ -11,16 +11,16 @@ use the normal project workflow. Core rendering algorithms are unchanged.
 
 The default **Period built-ins** catalog follows the owner-maintained `plans/VISUALIZATION_VERSIONS.md`:
 
-| Family              |       WMP 7/7.1        | WMP 8 | WMP 9 | WMP 10 | WMP 11 |
-| ------------------- | :--------------------: | :---: | :---: | :----: | :----: |
-| Alchemy             |           —            |   —   |  Yes  |  Yes   |  Yes   |
-| Ambience            |          Yes           |  Yes  |  Yes  |  Yes   |   —    |
-| Bars and Waves      |          Yes           |  Yes  |  Yes  |  Yes   |  Yes   |
-| Battery             |           —            |  Yes  |  Yes  |  Yes   |  Yes   |
-| Musical Colors      | Distribution-dependent |  Yes  |   —   |   —    |   —    |
-| Particle / Dotplane |          Yes           |  Yes  |  Yes  |  Yes   |   —    |
-| Plenoptic           |          Yes           |  Yes  |  Yes  |  Yes   |   —    |
-| Spikes              |          Yes           |  Yes  |  Yes  |  Yes   |   —    |
+| Family              |       WMP 7/7.1        | WMP 8 | WMP 9 | WMP 10 | WMP 11 | WMP 12 |
+| ------------------- | :--------------------: | :---: | :---: | :----: | :----: | :----: |
+| Alchemy             |           —            |   —   |  Yes  |  Yes   |  Yes   |  Yes   |
+| Ambience            |          Yes           |  Yes  |  Yes  |  Yes   |   —    |   —    |
+| Bars and Waves      |          Yes           |  Yes  |  Yes  |  Yes   |  Yes   |  Yes   |
+| Battery             |           —            |  Yes  |  Yes  |  Yes   |  Yes   |  Yes   |
+| Musical Colors      | Distribution-dependent |  Yes  |   —   |   —    |   —    |   —    |
+| Particle / Dotplane |          Yes           |  Yes  |  Yes  |  Yes   |   —    |   —    |
+| Plenoptic           |          Yes           |  Yes  |  Yes  |  Yes   |   —    |   —    |
+| Spikes              |          Yes           |  Yes  |  Yes  |  Yes   |   —    |   —    |
 
 Families contain the upstream historical implementations, not the previous approximations. Preset names
 and ordering follow the upstream flat list/base menu order. Versioned overrides are selected by normalized
@@ -33,7 +33,7 @@ Ice Crystals, and its Ambience omits Thingus. WMP 7 and 7.1 share the upstream m
 Third-party add-on. Catalog ranges for optional packs describe upstream compatibility, not proof that a pack
 shipped with that player or was available on its release date. They are not labeled Microsoft defaults.
 **All visualizations** includes every upstream family/version variant and the original custom effects.
-This mode intentionally ignores player-era filtering; it does not add WMP 12.
+This mode intentionally ignores player-era filtering; all six supported player interfaces retain their own presentation.
 
 Additional upstream families include Blazing Colors, Color Cubes, Pulsing Colors, Trilogy I–III, Dungeon
 Siege, SnowTime, StarTime, Eclectic Colors, 3D Alchemy, Picture Viz I/II/3D, Kid Drawing, Shacojin, Yule Log,
@@ -50,7 +50,7 @@ and `createPcmSource`. The existing playback worklet's bounded PCM subscription 
 float32 at the actual device sample rate for both native Chromium and WASM playback. Upstream converts
 these samples to its historical 16-bit analyzer input, hop-aligned at 30 snapshots per second, producing
 1024 frequency/waveform bytes per channel and WMP timestamps. Musical Colors requests
-the fixed-step spectrum layout, matching the upstream host capability selection. WMP 7/8 use the upstream `wmp7` arithmetic; WMP 9/10 use `wmp9`; WMP 11 uses `wmp11`. Unrestricted
+the fixed-step spectrum layout, matching the upstream host capability selection. WMP 7/8 use the upstream `wmp7` arithmetic; WMP 9/10 use `wmp9`; WMP 11 uses `wmp11`; WMP 12 uses `wmp12`. Unrestricted
 version variants select their corresponding upstream analyzer build. No extra AudioContext or competing
 playback path is created. The generic analyser remains for existing custom effects and diagnostics.
 

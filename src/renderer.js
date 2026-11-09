@@ -1,4 +1,6 @@
 import './index.css';
+import { skins, skinFor } from './skins/registry.cjs';
+import { setupStudio } from './visualizations/studio';
 import { InterfaceController } from './interfaces/controller';
 import { renderAlbums } from './library/album-view';
 import { libraryEntries } from './library/presentation.cjs';
@@ -20,6 +22,8 @@ document.getElementById('title').before(artworkImage);
 let loadedTrack = null;
 let opening = false;
 let generation = '8';
+let selectedSkin = 'default';
+let skinLayout = 'full';
 let activeView = 'now';
 let libraryQuery = '';
 let libraryGroup = 'title';
@@ -72,6 +76,7 @@ function saveSettings() {
       'wmp8-settings',
       JSON.stringify({
         generation,
+        skin: { id: selectedSkin, layout: skinLayout },
         volume: engine.audio.volume,
         mode: visuals.mode,
         visualization: visuals.serialize(),
@@ -91,6 +96,8 @@ try {
       ? settings.volume
       : 0.75;
   generation = settings.generation || '8';
+  selectedSkin = skinFor(settings.skin?.id).id;
+  skinLayout = settings.skin?.layout === 'compact' ? 'compact' : 'full';
   for (const id of Object.keys(libraryGroups)) {
     const group = settings.presentation?.libraryGroups?.[id];
     if (['title', 'artist', 'album'].includes(group)) libraryGroups[id] = group;
@@ -253,7 +260,12 @@ function syncPresentation() {
   $('visual-label').title = art
     ? 'Static album artwork display'
     : definition.category;
-  visuals.setViewVisible(activeView === 'now' && !art);
+  visuals.setViewVisible(
+    !!document.getElementById('visualization-studio')?.open ||
+      (activeView === 'now' &&
+        !art &&
+        !(selectedSkin !== 'default' && skinLayout === 'compact')),
+  );
   for (const button of document.querySelectorAll('[data-now-display]'))
     button.setAttribute(
       'aria-pressed',
@@ -610,6 +622,9 @@ const closeMenus = () =>
       menu.open = false;
     });
 const commands = {
+  skins: () => $('skin-select').focus(),
+  studio: () => studio.open(),
+  'default-interface': () => $('skin-default').click(),
   'music-library': () => selectLibraryGroup('album'),
   'view-back': () => traverseView(-1),
   'view-forward': () => traverseView(1),
@@ -764,6 +779,7 @@ document.addEventListener('drop', (event) => {
 });
 window.addEventListener('beforeunload', () => {
   unsubscribeOpen();
+  studio.destroy();
   interfaces.destroy();
   document.removeEventListener('click', dismissMenus);
   cleanupVisualControls();
@@ -776,7 +792,67 @@ window.addEventListener('beforeunload', () => {
     if (track.artworkURL) URL.revokeObjectURL(track.artworkURL);
   }
 });
+const tools = document.createElement('div');
+tools.className = 'player-tools';
+tools.innerHTML = `<label>Skin <select id="skin-select" aria-label="Player skin"></select></label>
+<label>Layout <select id="skin-layout"><option value="full">Full player</option><option value="compact">Compact</option></select></label>
+<button id="skin-default">Restore default interface</button><button id="studio-open">Visualization Studio</button>`;
+document.body.prepend(tools);
+for (const skin of skins) {
+  const option = document.createElement('option');
+  option.value = skin.id;
+  option.textContent = skin.label;
+  $('skin-select').append(option);
+}
+const studio = setupStudio(
+  visuals,
+  () => {
+    syncPresentation();
+    saveSettings();
+  },
+  () => {
+    setNowDisplay('visualization');
+    showView('now');
+  },
+  status,
+);
+function applySkin() {
+  studio.close();
+  interfaces.setSkin(selectedSkin, skinLayout);
+  $('skin-select').value = selectedSkin;
+  $('skin-layout').value = skinLayout;
+  $('skin-layout').disabled = selectedSkin === 'default';
+  showView(activeView);
+  render();
+  visuals.resize();
+  saveSettings();
+}
+$('skin-select').onchange = () => {
+  selectedSkin = $('skin-select').value;
+  applySkin();
+};
+$('skin-layout').onchange = () => {
+  skinLayout = $('skin-layout').value;
+  applySkin();
+};
+$('skin-default').onclick = () => {
+  selectedSkin = 'default';
+  skinLayout = 'full';
+  applySkin();
+};
+$('studio-open').onclick = studio.open;
+document.addEventListener('keydown', (event) => {
+  if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'd') {
+    event.preventDefault();
+    $('skin-default').click();
+  }
+});
+interfaces.skin = selectedSkin;
+interfaces.layout = skinLayout;
 interfaces.activate(generation, false);
+$('skin-select').value = selectedSkin;
+$('skin-layout').value = skinLayout;
+$('skin-layout').disabled = selectedSkin === 'default';
 generation = interfaces.current;
 libraryGroup = libraryGroups[generation];
 lastVisualization = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;

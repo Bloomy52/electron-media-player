@@ -3,6 +3,7 @@ import {
   makeLevel,
   PRESETS,
   nativeSize,
+  fixedSize,
 } from '../../vendor/wmp-legacy-visualizers/src/index.ts';
 import {
   CATALOG,
@@ -34,6 +35,7 @@ export class Visualizations extends EventTarget {
     this.timer = null;
     this.sensitivity = 1;
     this.palette = 'ice';
+    this.background = '#000000';
     this.settings = {};
     this.frame = null;
     this.waiting = false;
@@ -138,6 +140,14 @@ export class Visualizations extends EventTarget {
           })
         : this.legacyCanvas;
   }
+  definitionsFor(scope) {
+    const definitions = catalogFor(CATALOG, PRESETS, this.generation, scope);
+    if (scope === 'all')
+      definitions.push(
+        ...customRegistry.list().map((d) => ({ ...d, id: `custom:${d.id}` })),
+      );
+    return definitions;
+  }
   definitions() {
     const key = `${this.generation}:${this.scope}`;
     if (this.catalogKey === key) return this.catalog;
@@ -157,6 +167,12 @@ export class Visualizations extends EventTarget {
   }
   get definition() {
     return this.registry.get(this.mode);
+  }
+  get supportsScale() {
+    return (
+      !!this.legacy &&
+      !fixedSize(this.definition.vis, Number(this.settings[this.mode]?.preset))
+    );
   }
   get canDraw() {
     return (
@@ -384,10 +400,17 @@ export class Visualizations extends EventTarget {
         : {};
     // Old approximate effects stay available in All Visualizations; default upgrade uses historical Bars.
     this.mode = this.registry.get(saved.mode) ? saved.mode : 'legacy:bars';
-    if (saved.backend === '2d') this.setBackend('2d');
+    this.setBackend(saved.backend === '2d' ? '2d' : 'auto');
+    this.setBackground(saved.background || '#000000');
+  }
+  setBackground(color) {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+    this.background = color;
+    this.canvas.parentElement.style.background = color;
   }
   serialize() {
     return {
+      background: this.background,
       mode: this.mode,
       scope: this.scope,
       scale: this.scale,

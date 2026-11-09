@@ -4,7 +4,10 @@
 
 body {
   margin: 0;
-  font: 12px Tahoma, Arial, sans-serif;
+  font:
+    12px Tahoma,
+    Arial,
+    sans-serif;
   background: #c4ccdb;
   color: #152447;
 }
@@ -604,8 +607,8 @@ canvas[hidden] {
 
 .visual-menu-heading {
   background: var(
-          --visual-menu-heading,
-          linear-gradient(90deg, #0a246a, #a6caf0)
+    --visual-menu-heading,
+    linear-gradient(90deg, #0a246a, #a6caf0)
   );
   color: var(--visual-menu-heading-text, #fff);
   font-weight: bold;
@@ -681,7 +684,6 @@ canvas[hidden] {
   font-size: 13px;
   cursor: pointer;
 }
-
 
 /* WMP 8 — Windows XP blue */
 

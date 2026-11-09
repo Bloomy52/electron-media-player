@@ -44,8 +44,8 @@ function validateConfiguration(input, catalog) {
   const definitions = catalog(result.scope);
   if (!definitions.some((d) => d.id === result.mode))
     throw new Error('Visualization is unavailable in this catalog');
-  const settings = input.settings || {};
-  if (typeof settings !== 'object' || Array.isArray(settings))
+  const settings = input.settings === undefined ? {} : input.settings;
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings))
     throw new Error('Invalid settings');
   for (const [id, value] of Object.entries(settings)) {
     const definition = definitions.find((d) => d.id === id);

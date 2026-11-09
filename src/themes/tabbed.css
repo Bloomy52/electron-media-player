@@ -723,7 +723,6 @@
   font-size: 12px;
 }
 
-
 /* WMP 10 — silver-blue transition */
 
 .player[data-generation='10'] {
@@ -745,7 +744,6 @@
   --visual-menu-divider: #b5c8db;
   --visual-menu-muted: #607a94;
 }
-
 
 /* WMP 11 — dark Windows Vista */
 

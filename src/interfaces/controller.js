@@ -1,3 +1,4 @@
+import { skinFor, template as skinTemplate } from '../skins/registry.cjs';
 import { presentations, getPresentation } from './registry.cjs';
 
 // Presentation owns only DOM placement. Shared engines and state stay in the renderer.
@@ -6,6 +7,8 @@ export class InterfaceController {
     this.root = root;
     this.onChange = onChange;
     this.current = '8';
+    this.skin = 'default';
+    this.layout = 'full';
     const selectors = {
       header: 'header',
       menu: '.menubar',
@@ -67,7 +70,8 @@ export class InterfaceController {
       this.shared.header.append(this.shared.generation);
     }
     const template = document.createElement('template');
-    template.innerHTML = presentation.template;
+    template.innerHTML =
+      this.skin === 'default' ? presentation.template : skinTemplate;
     for (const slot of template.content.querySelectorAll('[data-slot]')) {
       const component = this.shared[slot.dataset.slot];
       if (!component)
@@ -88,12 +92,19 @@ export class InterfaceController {
       );
     this.root.replaceChildren(template.content);
     this.root.dataset.generation = presentation.id;
+    this.root.dataset.skin = this.skin;
+    this.root.dataset.skinLayout = this.layout;
     this.root.dataset.listHidden = 'false';
     this.root.dataset.nowDisplay = 'visualization';
     this.current = presentation.id;
     this.select.value = presentation.id;
     if (retainFocus) this.select.focus({ preventScroll: true });
     if (notify) this.onChange(presentation.id);
+  }
+  setSkin(id, layout = this.layout) {
+    this.skin = skinFor(id).id;
+    this.layout = layout === 'compact' ? 'compact' : 'full';
+    this.activate(this.current, false);
   }
   destroy() {
     this.select.onchange = null;

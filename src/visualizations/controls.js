@@ -28,7 +28,10 @@ export function setupVisualizationControls(visuals, onChange, onError) {
     $('visual-presentation').value = visuals.presentation;
     $('visual-pacing').value = String(visuals.pacing);
     $('visual-scale').disabled =
-      visuals.presentation === 'native' || visuals.mode.startsWith('custom:');
+      visuals.presentation === 'native' || !visuals.supportsScale;
+    $('visual-scale').title = visuals.supportsScale
+      ? 'Rendering resolution; native pixel layout uses original dimensions.'
+      : 'This engine uses a fixed surface or custom rendering; resolution overrides are unavailable.';
     $('visual-presentation').disabled = visuals.mode.startsWith('custom:');
     $('visual-backend').disabled = visuals.mode.startsWith('custom:');
     $('visual-scale').value = String(visuals.scale);

@@ -31,6 +31,7 @@ test('untrusted presets reject scripts, prototype keys, unsupported values and e
     null,
     [],
     { ...defaults, script: 'alert(1)' },
+    { ...defaults, settings: null },
     { ...defaults, sensitivity: Infinity },
     { ...defaults, pacing: 120 },
     { ...defaults, background: 'url(javascript:alert(1))' },

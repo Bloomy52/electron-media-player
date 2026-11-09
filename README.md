@@ -4,6 +4,14 @@ An Electron desktop music player with original interfaces inspired by Windows Me
 
 Use **Player version** to switch while music plays. The track, playback position, volume and playlist remain intact. The period catalog adapts to the selected generation; All visualizations preserves the selected effect across generations. The selected generation, volume and visualization settings persist between launches. Music files and playlists are session-only.
 
+Milestone 9 adds original skins and a dedicated Visualization Studio while preserving all six historical interfaces.
+
+Use the top **Skin** selector for **Silver Orbit** (sculpted silver deck) or **Midnight Console** (dark console with a left playlist). Both offer full and compact layouts. Compact keeps transport, seeking, volume and track information; hidden visualization work stops. **Restore default interface**, or **Ctrl+Shift+D**, returns to the selected historical generation. Skin and layout persist. The native window keeps its existing minimum size; compact mode is a small player inside that window.
+
+**Visualization Studio** opens the existing visualization as a live preview of playing music. Choose a catalog, family and preset; adjust picture layout, supported resolution, frame pacing and audio sensitivity. Custom effects also offer palettes and their registered controls. Host background colors surround native/aspect pictures; they do not recolor historical rendering. Fixed-surface engines disable resolution overrides. Authentic/customized host labels identify behavior changes; the pinned historical algorithms remain unchanged.
+
+Studio saves up to 30 named configurations locally; reusing a name replaces it. Load a saved configuration, export it as JSON, or import a previously exported file. Imported files are versioned data only, limited to 64 KiB, with strict field, catalog, preset and numeric validation. Invalid files leave settings intact. Configurations use the current generation's catalog: a period preset unavailable in that generation is rejected; select its original generation or use an unrestricted configuration. **Restore Studio defaults** resets visualization selection, settings and host options. Music and volume are unaffected. Imported Microsoft skin packages, scripts and arbitrary engine options are unsupported.
+
 ## Run and develop
 
 Use Node.js 24 or later and npm (locally verified with Node 26):
@@ -40,7 +48,10 @@ npm start -- -- --remote-debugging-port=9223
 node scripts/interfaces-smoke.cjs
 node scripts/generations-smoke.cjs
 node scripts/generation-presets-smoke.cjs
+node scripts/studio-smoke.cjs
 ```
+
+The Studio check also requires `test_music/title.wma` and verifies both native and WASM playback, skin/layout persistence, live preview, named configurations, downloaded exports/imports and invalid files. It writes screenshots/downloads to temporary folders.
 
 The check uses `test_music/Electrodrome.wav`. That folder is a local, ignored fixture and is not included in the app. Set `WMP_TEST_MUSIC` to another local WAV path if needed, and `WMP_TEST_PORT` to change the debugging port. The check reloads the dedicated player, populates its playlist, checks playing/paused switching and shared state, exercises interface controls, and saves screenshots in a temporary directory. It restores saved preferences afterward. It does not preserve an existing session playlist.
 
@@ -50,11 +61,12 @@ The check uses `test_music/Electrodrome.wav`. That folder is a local, ignored fi
 - `src/audio/`: one playback facade and Web Audio graph; Chromium decoding with a streaming FFmpeg WASM fallback, bounded PCM worklet, and separate FFprobe metadata worker.
 - `src/library/`: shared playlist and pure library filtering/grouping.
 - `src/interfaces/`: generation-specific presentation templates/configuration and a controller that moves the existing shared components without recreating playback or the canvas.
-- `src/themes/`: WMP 8 styling and original WMP 7/9 chrome.
-- `src/visualizations/`: registry, shared analysis, effects, settings and full-screen controls.
+- `src/themes/`: styles for all six historical generations.
+- `src/skins/`: original skin definitions and full/compact layout styling.
+- `src/visualizations/`: registry, shared analysis, effects, Studio/configuration validation, settings and full-screen controls.
 - `src/renderer.js`: shared UI state and command handlers used by all presentations.
 
-No new frameworks or dependencies were added for historical interfaces. Detailed milestone plans, reference notes and verification records are kept in the local `plans/` directory.
+No new frameworks or dependencies were added for historical interfaces. Detailed milestone plans, reference notes and verification records are kept in `plans/`. The Milestone 9 record describes skin/Studio behavior and verification.
 
 ## Expanded audio decoding
 
@@ -103,7 +115,7 @@ screenshots/performance results to a temporary folder. Windows, actual OS minimi
 The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdebook](https://guidebookgallery.org/screenshots/winme/) and [Microsoft's WMP 7 announcement](https://news.microsoft.com/source/2000/03/27/microsoft-unveils-windows-media-player-7/). WMP 9's task strip and Quick Access arrangement were checked against the annotated screenshot on printed page 137 of the [Olympus DS-50/40/30 manual](https://learnandsupport.getolympus.com/sites/default/files/media/files/2018/03/DS-50_DS-40_DS-30_Instructions_EN.pdf), alongside [Microsoft's WMP 9 announcement](https://news.microsoft.com/source/2002/09/03/microsoft-debuts-new-windows-media-player-9-series-redefining-digital-media-on-the-pc/). Reference images are not distributed with this project.
 
 - WMP 7 and 7.1 share one full-mode interpretation. Original artwork, exact fonts/skin geometry and every historical menu command are not reproduced. Native OS window controls remain.
-- Media Guide, radio, CD/device copying, premium services and skins are visible but disabled in the new task strips. No remote services are simulated.
+- Media Guide, radio, CD/device copying, premium services are visible but disabled in the new task strips. No remote services are simulated.
 - The library and Now Playing list currently share the session collection. Metadata is probed separately with FFprobe, including technical fields, tags and bounded JPEG/PNG artwork. Missing tags fall back to filenames.
 - Audio is held in memory as local blobs; each file is limited to 200 MB. See the [supported-format matrix](docs/SUPPORTED-FORMATS.md) for verified codecs and unsupported variants.
 - Saved libraries/playlists and other future features require separate direction.

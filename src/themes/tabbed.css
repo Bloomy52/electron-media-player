@@ -745,3 +745,26 @@
   --visual-menu-divider: #b5c8db;
   --visual-menu-muted: #607a94;
 }
+
+
+/* WMP 11 — dark Windows Vista */
+
+.player[data-generation='11'] {
+  --visual-menu-bg: #1b2d43;
+  --visual-menu-text: #e2edff;
+  --visual-menu-border: 1px solid #617e9d;
+  --visual-menu-radius: 5px;
+  --visual-menu-item-radius: 3px;
+  --visual-menu-shadow: 0 5px 16px #0008;
+  --visual-menu-font: 'Segoe UI', Tahoma, sans-serif;
+
+  --visual-menu-heading: linear-gradient(#45627f, #17283e);
+  --visual-menu-heading-text: #fff;
+
+  --visual-menu-active: #375c83;
+  --visual-menu-active-text: #fff;
+
+  --visual-menu-footer: #20354d;
+  --visual-menu-divider: #3e5772;
+  --visual-menu-muted: #aec8e6;
+}

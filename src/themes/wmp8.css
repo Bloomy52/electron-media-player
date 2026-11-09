@@ -608,7 +608,7 @@ canvas[hidden] {
   padding: 3px;
 }
 .visual-menu-columns > div + div {
-  border-left: 1px solid #999;
+  border-left: 1px solid var(--visual-menu-divider, #999);
 }
 
 .visual-menu-columns button {

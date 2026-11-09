@@ -24,6 +24,16 @@ test('historical catalog selects actual version variants, shared presets, menu o
   );
   assert.equal(get(10, 'alchemy').presets[0].id, '2');
   assert.equal(get(11, 'alchemy').presets[0].id, '3');
+  assert.equal(get(12, 'alchemy').presets[0].id, '0');
+  assert.deepEqual(
+    catalogFor(CATALOG, PRESETS, 12).map((f) => f.vis),
+    ['alchemy', 'bars', 'battery'],
+  );
+  assert.deepEqual(
+    get(12, 'bars').presets.map((p) => p.id),
+    ['0', '1', '2', '3'],
+  );
+  assert.equal(get(12, 'battery').presets.length, 26);
   assert.deepEqual(
     get(10, 'bars').presets.map((p) => p.id),
     ['10', '5', '6', '11'],

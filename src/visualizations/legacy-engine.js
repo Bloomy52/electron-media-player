@@ -296,7 +296,7 @@ export class Visualizations extends EventTarget {
   }
   setGeneration(id) {
     const version = Number(id);
-    if (![7, 8, 9, 10, 11].includes(version)) return;
+    if (![7, 8, 9, 10, 11, 12].includes(version)) return;
     const oldMode = this.mode;
     const oldPreset = this.settings[this.mode]?.preset;
     const previous = this.definition?.presets.find(

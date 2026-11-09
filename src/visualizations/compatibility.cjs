@@ -21,6 +21,7 @@ const BUILTINS = {
     'spikes',
   ],
   11: ['alchemy', 'bars', 'battery'],
+  12: ['alchemy', 'bars', 'battery'],
   9: [
     'alchemy',
     'ambience',

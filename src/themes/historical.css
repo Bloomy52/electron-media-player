@@ -797,3 +797,26 @@
   --visual-menu-divider: #9598a4;
   --visual-menu-muted: #4c5060;
 }
+
+
+/* WMP 9 Series — metallic blue and green */
+
+.player[data-generation='9'] {
+  --visual-menu-bg: #d5dfeb;
+  --visual-menu-text: #263e59;
+  --visual-menu-border: 1px solid #8297ad;
+  --visual-menu-radius: 5px;
+  --visual-menu-item-radius: 3px;
+  --visual-menu-shadow: 0 4px 12px #1b2a4260;
+  --visual-menu-font: Tahoma, 'Segoe UI', sans-serif;
+
+  --visual-menu-heading: linear-gradient(#8297ad, #344962);
+  --visual-menu-heading-text: #fff;
+
+  --visual-menu-active: #7b983a;
+  --visual-menu-active-text: #fff;
+
+  --visual-menu-footer: #c4d1df;
+  --visual-menu-divider: #a1b2c5;
+  --visual-menu-muted: #60738a;
+}

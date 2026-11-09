@@ -1,8 +1,8 @@
 # Windows Media Player Reimagined
 
-An Electron desktop music player with original interfaces inspired by Windows Media Player **7/7.1**, **8**, **9 Series**, **10**, **11**, and **12 (Windows 7)**. It plays local MP3, WAV, WMA 1/2, ASF audio, FLAC, Vorbis, AAC, ALAC, AIFF and Opus files and shares one playback engine, session music collection, playlist, and audio-reactive visualization system across all six presentations.
+An Electron desktop music player with original interfaces inspired by Windows Media Player **7/7.1**, **8**, **9 Series**, **10**, **11**, and **12 (Windows 7)**. It plays local MP3, WAV, WMA 1/2, ASF audio, FLAC, Vorbis, AAC, ALAC, AIFF and Opus files and shares one playback engine, persistent music library, playback queue, saved playlists, and audio-reactive visualization system across all six presentations.
 
-Use **Player version** to switch while music plays. The track, playback position, volume and playlist remain intact. The period catalog adapts to the selected generation; All visualizations preserves the selected effect across generations. The selected generation, volume and visualization settings persist between launches. Music files and playlists are session-only.
+Use **Player version** to switch while music plays. The track, playback position, volume and playlist remain intact. The period catalog adapts to the selected generation; All visualizations preserves the selected effect across generations. The selected generation, volume and visualization settings persist between launches. Library folders, indexed metadata/artwork, saved playlists, the queue, shuffle/repeat and equalizer settings persist between launches. The queue restores paused; music remains in its original files. Milestone 10 is based on main and does not include the unmerged Milestone 9 skins/Studio branch.
 
 ## Run and develop
 
@@ -21,6 +21,24 @@ Choose a historical family/preset below the canvas (WMP 7–11) or from the Visu
 
 Renderer changes require View → Reload (native application menu); restart after main/preload/config changes. Do not run Forge development and packaging concurrently because both manage `.webpack/`.
 
+## Library and playback
+
+In **Media Library**, choose **Add music folder…** for recursive scanning. Open/drop also adds persistent file references. **Refresh** finds new/changed/missing files; **Rescan metadata** rehashes and reprobes known music. **Cancel scan** stops traversal and metadata work; Refresh resumes unfinished indexing. Symbolic links inside scanned folders are skipped. Scans do not move, alter or delete music files.
+
+Search title, artist, album or genre, organize by artist/album/genre, and choose ascending/descending sorting. **Show** filters exact duplicate copies, missing files or unreadable files. Duplicate detection compares SHA-256 file contents, rather than assuming equal titles mean equal recordings; copies remain visible with their own locations. Restore a missing file at its original path and Refresh. Unreadable/unsupported files display an error instead of pretending they can play. Embedded JPEG/PNG artwork is indexed and cached locally.
+
+The library and queue are separate. Double-click/Enter plays a library track, **+** adds it to the queue, and **Play displayed music** or **Add displayed music to queue** uses the current search/filter/album selection. Queue arrows reorder entries while preserving the active occurrence; **×** removes a queue entry. **Clear list** clears only the queue. Large lists use pages (150 songs/queue entries or 60 album tiles) to bound DOM work.
+
+Under **Saved playlists**, save the queue as a new playlist, replace/append its contents, update a selected playlist, or delete that saved list. Playlists store ordered references and preserve repeated entries and missing-file references. WMP 12's **Create playlist** opens these controls; earlier interfaces retain their task strips, trees and menus.
+
+**Playback options** offers shuffle without repeats within a cycle, repeat-one/repeat-all, system media keys and a ten-band equalizer (±12 dB). Flat resets all bands; automatic preamp headroom reduces clipping when boosting. The shared pipeline applies EQ to native and PCM output. Historical visualizers keep the original PCM before volume/EQ; original custom effects analyze the processed Web Audio graph. Timing and track-boundary discontinuities remain synchronized.
+
+PCM playback prebuffers one successor in a second bounded eight-second ring. If ready, the worklet switches to it inside the current render block without adding silence; queue edits/seeks cancel or acknowledge pending handoffs. This also supports repeat-one/all. Native playback preloads the next file into a bounded cache but still uses Chromium's normal track transition: universal gapless playback and removal of codec padding are not claimed. No crossfade changes the recordings.
+
+Media Session exposes metadata, position and playback/seek actions to OS controls. Optional native media-key bindings cover PCM playback too; they are released when no track is loaded or when disabled. Other apps may own a key, and macOS can require Accessibility permission. The playback panel reports unavailable bindings. Physical media-key routing, Windows behavior and listening tests remain manual checks.
+
+Catalog data lives under Electron's user-data directory in `music-library/`: `library-v1.json`, a revisioned metadata journal and bounded artwork files. A single application instance owns each profile. Writes use atomic catalog replacement and serialized journal updates. The original files are read on demand; only a few playback files and visible artwork are cached. Back up this directory along with your music if you need to preserve playlists. Corrupt databases are reported and preserved, rather than silently reset. Refresh/rescan are explicit; there is no background filesystem watcher or automatic moved-file relinking.
+
 ## Checks and packaging
 
 ```sh
@@ -32,25 +50,25 @@ npm run make
 
 `package` creates a local application bundle under `out/`. `make` creates platform installers with the configured Forge makers and requires that platform's packaging tools. Packages are unsigned; Windows execution/installer behavior needs testing on Windows.
 
-For the interface integration check, use a **dedicated player session**:
+For each legacy integration suite, use a **fresh dedicated profile**. Persistent libraries mean different suites should not share a populated test profile:
 
 ```sh
-npm start -- -- --remote-debugging-port=9223
+npm start -- -- --remote-debugging-port=9223 --user-data-dir=/private/tmp/wmp-regression-profile
 # In another terminal:
 node scripts/interfaces-smoke.cjs
 node scripts/generations-smoke.cjs
 node scripts/generation-presets-smoke.cjs
 ```
 
-The check uses `test_music/Electrodrome.wav`. That folder is a local, ignored fixture and is not included in the app. Set `WMP_TEST_MUSIC` to another local WAV path if needed, and `WMP_TEST_PORT` to change the debugging port. The check reloads the dedicated player, populates its playlist, checks playing/paused switching and shared state, exercises interface controls, and saves screenshots in a temporary directory. It restores saved preferences afterward. It does not preserve an existing session playlist.
+The check uses `test_music/Electrodrome.wav`. That folder is a local, ignored fixture and is not included in the app. Set `WMP_TEST_MUSIC` to another local WAV path if needed, and `WMP_TEST_PORT` to change the debugging port. Use an isolated `--user-data-dir` for integration tests. The check reloads the dedicated player, populates its queue, checks playing/paused switching and shared state, exercises interface controls, and saves screenshots in a temporary directory. It restores saved preferences afterward. It can change the dedicated profile's persistent library, queue and playlists; never run it against your personal library profile.
 
 ## Architecture
 
 - `src/main.js` and `src/preload.js`: native file picker and narrow, validated file-loading IPC; context isolation, sandboxing and disabled renderer Node integration.
-- `src/audio/`: one playback facade and Web Audio graph; Chromium decoding with a streaming FFmpeg WASM fallback, bounded PCM worklet, and separate FFprobe metadata worker.
-- `src/library/`: shared playlist and pure library filtering/grouping.
+- `src/audio/`: one playback facade, equalizer and Web Audio graph; Chromium decoding with a streaming FFmpeg WASM fallback, bounded PCM worklet, and separate FFprobe metadata worker.
+- `src/library/`: asynchronous persistent catalog/scanning, worker metadata client, queue policy, shared library management, album browser and filtering/grouping.
 - `src/interfaces/`: generation-specific presentation templates/configuration and a controller that moves the existing shared components without recreating playback or the canvas.
-- `src/themes/`: WMP 8 styling and original WMP 7/9 chrome.
+- `src/themes/`: distinct styling for all six supported WMP generations.
 - `src/visualizations/`: registry, shared analysis, effects, settings and full-screen controls.
 - `src/renderer.js`: shared UI state and command handlers used by all presentations.
 
@@ -65,7 +83,7 @@ See [audio architecture](docs/AUDIO-ARCHITECTURE.md), the [format matrix](docs/S
 Dedicated integration session commands (these replace its session playlist):
 
 ```sh
-npm start -- -- --remote-debugging-port=9223
+npm start -- -- --remote-debugging-port=9223 --user-data-dir=/private/tmp/wmp-regression-profile
 # Run checks in another terminal, one at a time:
 node scripts/formats-smoke.cjs
 node scripts/audio-failures.cjs
@@ -104,9 +122,21 @@ The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdeb
 
 - WMP 7 and 7.1 share one full-mode interpretation. Original artwork, exact fonts/skin geometry and every historical menu command are not reproduced. Native OS window controls remain.
 - Media Guide, radio, CD/device copying, premium services and skins are visible but disabled in the new task strips. No remote services are simulated.
-- The library and Now Playing list currently share the session collection. Metadata is probed separately with FFprobe, including technical fields, tags and bounded JPEG/PNG artwork. Missing tags fall back to filenames.
-- Audio is held in memory as local blobs; each file is limited to 200 MB. See the [supported-format matrix](docs/SUPPORTED-FORMATS.md) for verified codecs and unsupported variants.
-- Saved libraries/playlists and other future features require separate direction.
+- The persistent library is separate from the queue and saved playlists. Metadata is indexed separately with FFprobe, including technical fields, genre/tags and bounded JPEG/PNG artwork. Missing tags fall back to filenames.
+- Playback files are loaded on demand into a small blob cache; each file is limited to 200 MB. See the [supported-format matrix](docs/SUPPORTED-FORMATS.md) for verified codecs and unsupported variants.
+- Historical proprietary skin imports and remote streaming remain unsupported. Milestone 11 requires separate direction.
 - macOS arm64 is the locally verified platform. Windows testing, native file-picker interaction and human listening checks remain manual verification items.
 
 See [LICENSE](LICENSE) for the project's MIT license. The bundled FFmpeg core and its libraries retain their own [notices and license obligations](ffmpeg/AUDIT.md).
+
+Milestone 10 integration uses generated temporary fixtures and an isolated profile:
+
+```sh
+node scripts/library-fixtures.mjs /private/tmp/wmp-m10-check
+npm start -- -- --remote-debugging-port=9225 --user-data-dir=/private/tmp/wmp-m10-check/profile
+# In another terminal, one at a time:
+WMP_TEST_PORT=9225 node scripts/library-smoke.cjs /private/tmp/wmp-m10-check
+WMP_TEST_PORT=9225 node scripts/library-scale-smoke.cjs /private/tmp/wmp-m10-check
+```
+
+Fixture generation uses the unchanged supplied WASM core only for test audio, plus copies of the ignored local `test_music/` files (including the supplied ALAC/AAC artwork examples). No generated audio or test profile is bundled. The scale check adds 1,000 tiny WAV files, measures renderer heartbeat gaps during scanning/indexing, checks pagination and tests cancel/resume. Temporary reports/screenshots stay in the fixture directory. The native folder/file pickers and actual hardware media keys need manual platform verification.

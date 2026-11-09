@@ -1,7 +1,7 @@
 const { modernMenus } = require('./tabbed-chrome.cjs');
 module.exports = {
   id: '12',
-  label: 'Windows Media Player 12 (Windows 7)',
+  label: 'Windows Media Player 12',
   badge: '12',
   template: `<div class="wmp12-title"><div class="explorer-history"><button data-command="view-back" aria-label="Back to previous view">◀</button><button data-command="view-forward" aria-label="Forward to next view">▶</button></div><strong>Windows Media Player <small>12</small></strong><div data-slot="generation"></div><button data-view="library" class="wmp12-return" aria-label="Switch to Library">▦ Library</button></div>${modernMenus}
   <div class="wmp12-library-tools"><details><summary>Organize ▾</summary><div class="menu-popup"><button data-command="open">Manage music…</button><button data-command="classic-menus">Show menu bar</button><button data-command="toggle-list">Show / hide list pane</button></div></details><button disabled title="Network streaming is not implemented">Stream ▾</button><button disabled title="Playlist saving is not implemented">Create playlist</button><div class="wmp12-list-tasks"><button data-command="show-list">Play</button><button disabled title="Disc burning is not implemented">Burn</button><button disabled title="Device sync is not implemented">Sync</button></div></div>

@@ -1,0 +1,109 @@
+.library-management {
+  flex-shrink: 0;
+  padding: 6px 8px;
+  background: #e7edf5;
+  color: #233f5b;
+  border-bottom: 1px solid #9dacc0;
+  font-size: 11px;
+}
+.library-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 3px 0;
+}
+.library-actions label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.library-actions input[type='search'] {
+  width: 160px;
+}
+.library-actions input,
+.library-actions select {
+  font-size: 11px;
+  max-width: 200px;
+}
+.library-actions button {
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.playback-options {
+  font-size: 11px;
+  position: relative;
+  flex-shrink: 0;
+  color: #1b3552;
+}
+.playback-options > summary {
+  cursor: pointer;
+  padding: 3px 8px;
+  border: 1px outset #d4dfec;
+  background: linear-gradient(#f1f5fa, #b8c8dc);
+  list-style: none;
+}
+.playback-panel {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: min(550px, 85vw);
+  z-index: 20;
+  background: #e6edf7;
+  color: #233f5b;
+  border: 1px solid #607a99;
+  box-shadow: 0 3px 12px #0006;
+  padding: 12px;
+  max-height: 65vh;
+  overflow: auto;
+}
+.playback-panel label {
+  margin-right: 12px;
+}
+.equalizer-bands {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.equalizer-bands label {
+  min-width: 0;
+  font-size: 10px;
+}
+.equalizer-bands input {
+  width: 100%;
+  display: block;
+}
+.track.missing .track-select,
+.track.unreadable .track-select {
+  color: #9a362e;
+}
+.track.duplicate .track-select {
+  font-style: italic;
+}
+.queue-move {
+  padding: 0 3px;
+  font-size: 10px;
+}
+.library-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px;
+  background: #e2ebf5;
+  color: #233f5b;
+}
+.player[data-generation='7'] .playback-options,
+.player[data-generation='9'] .playback-options {
+  margin-left: auto;
+}
+.player[data-generation='11'] .playback-options > summary {
+  background: linear-gradient(#4c5967, #162432);
+  color: #e7f4ff;
+  border-color: #6b7d8d;
+}
+.player[data-generation='12'] .playback-options > summary {
+  border-radius: 12px;
+  background: linear-gradient(#e8f5ff, #accde6);
+}

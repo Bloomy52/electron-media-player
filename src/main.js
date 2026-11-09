@@ -6,6 +6,7 @@ import {
   Menu,
   protocol,
   net,
+  globalShortcut,
 } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { rendererAsset } from './security.cjs';
@@ -22,12 +23,128 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
+import { LibraryStore } from './library/store.cjs';
 import { readSelectedAudio } from './audio/local-files.cjs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 
 if (started) app.quit();
 let mainWindow;
+let library;
+let libraryReady;
+let libraryOpened = false;
+const trusted = (event) => {
+  if (
+    event.sender !== mainWindow?.webContents ||
+    event.senderFrame !== event.sender.mainFrame
+  )
+    throw new Error('Invalid sender');
+};
+function libraryHandler(channel, operation) {
+  ipcMain.handle(`library:${channel}`, async (event, ...args) => {
+    trusted(event);
+    await libraryReady;
+    return operation(...args);
+  });
+}
+const mediaAccelerators = {
+  MediaPlayPause: 'toggle',
+  MediaNextTrack: 'next',
+  MediaPreviousTrack: 'previous',
+  MediaStop: 'stop',
+};
+let mediaEnabled = false;
+ipcMain.handle('media:enable', (event, enabled) => {
+  trusted(event);
+  if (typeof enabled !== 'boolean')
+    throw new Error('Invalid media key setting');
+  if (enabled !== mediaEnabled) {
+    for (const [key, command] of Object.entries(mediaAccelerators)) {
+      if (enabled)
+        globalShortcut.register(key, () => {
+          if (!mainWindow?.isDestroyed())
+            mainWindow.webContents.send('media:command', command);
+        });
+      else globalShortcut.unregister(key);
+    }
+    mediaEnabled = enabled;
+  }
+  return Object.fromEntries(
+    Object.keys(mediaAccelerators).map((key) => [
+      key,
+      globalShortcut.isRegistered(key),
+    ]),
+  );
+});
+app.on('will-quit', () => globalShortcut.unregisterAll());
+let quitting = false;
+app.on('before-quit', (event) => {
+  if (quitting || !libraryOpened) return;
+  event.preventDefault();
+  library.cancelled = true;
+  library
+    .save()
+    .then(() => {
+      quitting = true;
+      app.quit();
+    })
+    .catch((error) =>
+      dialog.showErrorBox('Library could not be saved', error.message),
+    );
+});
+libraryHandler('checkpoint', () => library.save());
+libraryHandler('snapshot', () => library.snapshot());
+libraryHandler('read', (id) => library.read(id));
+libraryHandler('artwork', (id) => library.artwork(id));
+libraryHandler('index', (id, metadata, artwork, modified) =>
+  library.index(id, metadata, artwork, modified),
+);
+libraryHandler('queue', (queue) => library.saveQueue(queue));
+libraryHandler('playlist', (name, ids, id) =>
+  library.savePlaylist(name, ids, id),
+);
+libraryHandler('delete-playlist', (id) => library.deletePlaylist(id));
+libraryHandler('playback', (settings) => library.playback(settings));
+libraryHandler('cancel', () => {
+  library.cancelled = true;
+});
+libraryHandler('files', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Audio files', extensions }],
+  });
+  return library.addFiles(result.filePaths);
+});
+libraryHandler('drop', (files) => {
+  if (
+    !Array.isArray(files) ||
+    files.length > 10000 ||
+    files.some((file) => typeof file !== 'string' || !path.isAbsolute(file))
+  )
+    throw new Error('Invalid dropped files');
+  return library.addFiles(files);
+});
+libraryHandler('scan', async (addFolder, force) => {
+  if (typeof addFolder !== 'boolean' || typeof force !== 'boolean')
+    throw new Error('Invalid scan options');
+  if (library.scanning) throw new Error('A scan is already running');
+  if (addFolder) {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openDirectory', 'multiSelections'],
+    });
+    if (result.canceled) return { cancelled: true, found: 0, errors: [] };
+    const { realpath } = await import('node:fs/promises');
+    for (const folder of result.filePaths) {
+      const canonical = await realpath(folder);
+      if (!library.data.roots.includes(canonical))
+        library.data.roots.push(canonical);
+    }
+  }
+  return library.scan(library.data.roots, force, (data) => {
+    if (!mainWindow?.isDestroyed())
+      mainWindow.webContents.send('library:progress', data);
+  });
+});
 const createWindow = () => {
   mainWindow = new BrowserWindow({
     width: 1060,
@@ -42,6 +159,10 @@ const createWindow = () => {
       nodeIntegration: false,
       sandbox: true,
     },
+  });
+  mainWindow.on('closed', () => {
+    globalShortcut.unregisterAll();
+    mediaEnabled = false;
   });
   const notifyVisibility = () => {
     if (!mainWindow?.isDestroyed())
@@ -81,6 +202,13 @@ ipcMain.handle('audio:open', async (event) => {
   return readSelectedAudio(result.filePaths);
 });
 app.whenReady().then(() => {
+  library = new LibraryStore(
+    path.join(app.getPath('userData'), 'music-library'),
+  );
+  libraryReady = library.open().then(() => {
+    libraryOpened = true;
+  });
+  libraryReady.catch((error) => console.error(error.message));
   protocol.handle('wmp', async (request) => {
     try {
       const file = rendererAsset(

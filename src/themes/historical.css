@@ -775,7 +775,6 @@
   height: 18px;
 }
 
-
 /* WMP 7 / 7.1 — metallic classic */
 
 .player[data-generation='7'] {
@@ -797,7 +796,6 @@
   --visual-menu-divider: #9598a4;
   --visual-menu-muted: #4c5060;
 }
-
 
 /* WMP 9 Series — metallic blue and green */
 

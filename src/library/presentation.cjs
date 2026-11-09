@@ -1,21 +1,45 @@
-function libraryEntries(tracks, query = '', group = 'title') {
+function libraryEntries(
+  tracks,
+  query = '',
+  group = 'title',
+  sort = group,
+  descending = false,
+) {
   const normalized = query.trim().toLocaleLowerCase();
   const entries = tracks
     .map((track, index) => ({ track, index }))
     .filter(({ track }) =>
-      [track.title, track.artist, track.album].some((value) =>
+      [track.title, track.artist, track.album, track.genre].some((value) =>
         String(value || '')
           .toLocaleLowerCase()
           .includes(normalized),
       ),
     );
-  if (!['title', 'artist', 'album'].includes(group)) group = 'title';
-  return entries.sort(
-    (a, b) =>
-      String(a.track[group] || '').localeCompare(
-        String(b.track[group] || ''),
-      ) || a.index - b.index,
-  );
+  if (!['title', 'artist', 'album', 'genre'].includes(group)) group = 'title';
+  if (!['title', 'artist', 'album', 'genre', 'duration', 'name'].includes(sort))
+    sort = group;
+  return entries.sort((a, b) => {
+    const grouped =
+      group !== 'title'
+        ? String(a.track[group] || '').localeCompare(
+            String(b.track[group] || ''),
+          )
+        : 0;
+    const ordered =
+      sort === 'duration'
+        ? (a.track.duration || 0) - (b.track.duration || 0)
+        : String(a.track[sort] || '').localeCompare(
+            String(b.track[sort] || ''),
+          );
+    const trackOrder =
+      sort === 'album'
+        ? (a.track.trackNumber || 0) - (b.track.trackNumber || 0)
+        : 0;
+    return (
+      (descending ? -1 : 1) * (grouped || ordered || trackOrder) ||
+      a.index - b.index
+    );
+  });
 }
 // A composite key keeps albums with the same title but different artists distinct.
 function albumEntries(entries) {

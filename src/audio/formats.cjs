@@ -61,6 +61,7 @@ function metadataFromProbe(probe, name) {
     title: tags.title || name.replace(/\.[^.]+$/, ''),
     artist: tags.artist || tags.author || '',
     album: tags.album || '',
+    genre: tags.genre || '',
     trackNumber: tags.track || '',
     container: probe.format?.format_name || '',
     codec: stream.codec_name,

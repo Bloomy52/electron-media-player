@@ -1,5 +1,14 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 contextBridge.exposeInMainWorld('playerFiles', {
+  mediaKeys: (enabled) => ipcRenderer.invoke('media:enable', enabled),
+  onMediaCommand: (callback) => {
+    const listener = (_event, command) => {
+      if (['toggle', 'next', 'previous', 'stop'].includes(command))
+        callback(command);
+    };
+    ipcRenderer.on('media:command', listener);
+    return () => ipcRenderer.removeListener('media:command', listener);
+  },
   visualizationVisible: () => ipcRenderer.invoke('visualization:visible'),
   onVisualizationVisibility: (callback) => {
     const listener = (_event, visible) => callback(visible === true);
@@ -12,5 +21,33 @@ contextBridge.exposeInMainWorld('playerFiles', {
     const listener = () => callback();
     ipcRenderer.on('audio:open-request', listener);
     return () => ipcRenderer.removeListener('audio:open-request', listener);
+  },
+});
+
+contextBridge.exposeInMainWorld('musicLibrary', {
+  snapshot: () => ipcRenderer.invoke('library:snapshot'),
+  checkpoint: () => ipcRenderer.invoke('library:checkpoint'),
+  files: () => ipcRenderer.invoke('library:files'),
+  drop: (files) =>
+    ipcRenderer.invoke(
+      'library:drop',
+      files.map((file) => webUtils.getPathForFile(file)).filter(Boolean),
+    ),
+  scan: (addFolder = false, force = false) =>
+    ipcRenderer.invoke('library:scan', addFolder, force),
+  cancel: () => ipcRenderer.invoke('library:cancel'),
+  read: (id) => ipcRenderer.invoke('library:read', id),
+  artwork: (id) => ipcRenderer.invoke('library:artwork', id),
+  index: (id, metadata, artwork, modified) =>
+    ipcRenderer.invoke('library:index', id, metadata, artwork, modified),
+  queue: (queue) => ipcRenderer.invoke('library:queue', queue),
+  playlist: (name, ids, id) =>
+    ipcRenderer.invoke('library:playlist', name, ids, id),
+  deletePlaylist: (id) => ipcRenderer.invoke('library:delete-playlist', id),
+  playback: (settings) => ipcRenderer.invoke('library:playback', settings),
+  onProgress: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('library:progress', listener);
+    return () => ipcRenderer.removeListener('library:progress', listener);
   },
 });

@@ -337,3 +337,26 @@
   .visual-toolbar:not(:has(#visual-settings[open])) {
   display: none;
 }
+
+
+/* Windows Media Player 12 visualization menu theme */
+
+.player[data-generation='12'] {
+  --visual-menu-bg: #eef4fb;
+  --visual-menu-text: #294564;
+  --visual-menu-border: 1px solid #9eb7ce;
+  --visual-menu-radius: 7px;
+  --visual-menu-item-radius: 4px;
+  --visual-menu-shadow: 0 5px 18px #0f2d5040;
+  --visual-menu-font: 'Segoe UI', Tahoma, sans-serif;
+
+  --visual-menu-heading: linear-gradient(#d9edfc, #83acd7);
+  --visual-menu-heading-text: #203f63;
+
+  --visual-menu-active: #c5def5;
+  --visual-menu-active-text: #174c81;
+
+  --visual-menu-footer: #e2edf7;
+  --visual-menu-divider: #b7cada;
+  --visual-menu-muted: #54718d;
+}

@@ -86,7 +86,10 @@ export class InterfaceController {
         this.shared.libraryIntro,
         this.shared.libraryList,
       );
+    if (this.shared.management)
+      this.shared.library.prepend(this.shared.management);
     this.root.replaceChildren(template.content);
+    if (this.shared.playback) this.shared.status.before(this.shared.playback);
     this.root.dataset.generation = presentation.id;
     this.root.dataset.listHidden = 'false';
     this.root.dataset.nowDisplay = 'visualization';

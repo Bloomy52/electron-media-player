@@ -18,7 +18,7 @@ export function renderAlbums(
   container,
   entries,
   selectedKey,
-  { open, play, row },
+  { open, play, row, page = 0, pageSize = Infinity },
 ) {
   const groups = albumEntries(entries);
   const selected = groups.find((group) => group.key === selectedKey);
@@ -41,11 +41,17 @@ export function renderAlbums(
     header.append(albumCover(selected.artworkURL, selected.album), description);
     container.replaceChildren(
       header,
-      ...selected.entries.map(({ track, index }) => row(track, index, true)),
+      ...(Number.isFinite(pageSize)
+        ? selected.entries.slice(page * pageSize, (page + 1) * pageSize)
+        : selected.entries
+      ).map(({ track, index }) => row(track, index, true)),
     );
     return selected;
   }
-  const tiles = groups.map((group) => {
+  const visible = Number.isFinite(pageSize)
+    ? groups.slice(page * pageSize, (page + 1) * pageSize)
+    : groups;
+  const tiles = visible.map((group) => {
     const tile = document.createElement('button');
     tile.className = 'album-tile';
     tile.dataset.albumKey = group.key;

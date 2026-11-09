@@ -17,13 +17,20 @@ class LibraryStore {
   constructor(directory) {
     this.directory = directory;
     this.file = path.join(directory, 'library-v1.json');
+    this.journal = path.join(directory, 'metadata-v1.jsonl');
+    this.operations = Promise.resolve();
     this.data = {
       version: 1,
       roots: [],
       tracks: [],
       playlists: [],
       queue: { ids: [], index: -1 },
-      playback: { shuffle: false, repeat: 'off', equalizer: [] },
+      playback: {
+        shuffle: false,
+        repeat: 'off',
+        equalizer: [],
+        mediaKeys: true,
+      },
     };
   }
   async open() {
@@ -55,7 +62,49 @@ class LibraryStore {
         );
     }
     this.byId = new Map(this.data.tracks.map((track) => [track.id, track]));
+    let recoveredTail = false;
+    try {
+      const lines = (await fs.readFile(this.journal, 'utf8')).split('\n');
+      for (let index = 0; index < lines.length; index++) {
+        if (!lines[index]) continue;
+        let record;
+        try {
+          record = JSON.parse(lines[index]);
+        } catch (error) {
+          if (index === lines.length - 1) {
+            recoveredTail = true;
+            break;
+          }
+          throw error;
+        }
+        if (
+          !record ||
+          typeof record.path !== 'string' ||
+          !path.isAbsolute(record.path) ||
+          record.id !== idFor(record.path)
+        )
+          throw new Error('Invalid metadata journal');
+        const previous = this.byId.get(record.id);
+        if (previous && (record.revision || 0) > (previous.revision || 0))
+          Object.assign(previous, record);
+        else if (!previous) {
+          this.data.tracks.push(record);
+          this.byId.set(record.id, record);
+        }
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT')
+        throw new Error(
+          `Library metadata journal was preserved: ${error.message}`,
+        );
+    }
+    if (recoveredTail) await this.save();
     return this;
+  }
+  write(operation) {
+    const pending = this.operations.catch(() => {}).then(operation);
+    this.operations = pending;
+    return pending;
   }
   save() {
     this.revision = (this.revision || 0) + 1;
@@ -65,15 +114,24 @@ class LibraryStore {
       do {
         await new Promise((resolve) => setTimeout(resolve, 25));
         revision = this.revision;
-        const body = JSON.stringify(this.data);
-        const temporary = `${this.file}.tmp`;
-        await fs.writeFile(temporary, body, { mode: 0o600 });
-        await fs.rename(temporary, this.file);
+        await this.write(async () => {
+          const temporary = `${this.file}.tmp`;
+          await fs.writeFile(temporary, JSON.stringify(this.data), {
+            mode: 0o600,
+          });
+          await fs.rename(temporary, this.file);
+          await fs.writeFile(this.journal, '', { mode: 0o600 });
+        });
       } while (revision !== this.revision);
     })().finally(() => {
       this.saving = null;
     });
     return this.saving;
+  }
+  journalTrack(track) {
+    track.revision = (track.revision || 0) + 1;
+    const line = JSON.stringify(track) + '\n';
+    return this.write(() => fs.appendFile(this.journal, line, { mode: 0o600 }));
   }
   publicTrack(track) {
     const { path: file, ...record } = track;
@@ -140,6 +198,7 @@ class LibraryStore {
       track.modified = info.mtimeMs;
       track.needsIndex = true;
       track.error = '';
+      track.revision = (track.revision || 0) + 1;
     }
     track.missing = false;
     return this.publicTrack(track);
@@ -218,6 +277,12 @@ class LibraryStore {
         if (this.cancelled) break;
         if (seen.has(track.id)) continue;
         try {
+          if ((await fs.realpath(track.path)) !== track.path) {
+            track.missing = true;
+            track.error =
+              'File location changed; choose the new file explicitly';
+            continue;
+          }
           const record = await this.register(track.path, force);
           if (record) {
             seen.add(track.id);
@@ -237,9 +302,13 @@ class LibraryStore {
       // so unreadable directories do not silently delete catalog records.
       if (!this.cancelled)
         for (const track of this.data.tracks) {
+          track.revision = (track.revision || 0) + 1;
           try {
-            await fs.access(track.path);
-            track.missing = false;
+            const canonical = await fs.realpath(track.path);
+            track.missing = canonical !== track.path;
+            if (track.missing)
+              track.error =
+                'File location changed; choose the new file explicitly';
           } catch (error) {
             track.missing = ['ENOENT', 'ENOTDIR'].includes(error.code);
             track.error = error.message;
@@ -262,20 +331,31 @@ class LibraryStore {
       const info = await fs.stat(track.path);
       if (!info.isFile() || info.size > LIMIT)
         throw new Error('Audio file is unavailable or exceeds 200 MB');
-      return {
-        name: track.name,
-        bytes: new Uint8Array(await fs.readFile(track.path)),
-      };
+      if (info.mtimeMs !== track.modified || info.size !== track.size)
+        await this.register(track.path);
+      const bytes = new Uint8Array(await fs.readFile(track.path));
+      const after = await fs.stat(track.path);
+      if (after.mtimeMs !== info.mtimeMs || after.size !== info.size) {
+        track.needsIndex = true;
+        throw new Error('File changed; refresh or retry indexing');
+      }
+      return { name: track.name, bytes, modified: info.mtimeMs };
     } catch (error) {
       track.missing = ['ENOENT', 'ENOTDIR'].includes(error.code);
       track.error = error.message;
-      await this.save();
+      await this.journalTrack(track);
       throw error;
     }
   }
-  async index(id, metadata, artwork) {
+  async index(id, metadata, artwork, modified) {
     const track = this.track(id);
-    if (!metadata || typeof metadata !== 'object')
+    if (
+      modified !== undefined &&
+      (!Number.isFinite(modified) || modified !== track.modified)
+    )
+      throw new Error('File changed; refresh or retry indexing');
+    const updates = { error: '', needsIndex: false };
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata))
       throw new Error('Invalid metadata');
     for (const key of [
       'title',
@@ -287,7 +367,7 @@ class LibraryStore {
       'error',
       'metadataWarning',
     ])
-      if (Object.hasOwn(metadata, key)) track[key] = text(metadata[key]);
+      if (Object.hasOwn(metadata, key)) updates[key] = text(metadata[key]);
     for (const key of [
       'duration',
       'sampleRate',
@@ -296,10 +376,12 @@ class LibraryStore {
       'streamIndex',
     ])
       if (Number.isFinite(metadata[key]) && metadata[key] >= 0)
-        track[key] = metadata[key];
+        updates[key] = metadata[key];
     if (Object.hasOwn(metadata, 'trackNumber'))
-      track.trackNumber = Math.max(0, parseInt(metadata.trackNumber, 10) || 0);
-    track.needsIndex = false;
+      updates.trackNumber = Math.max(
+        0,
+        parseInt(metadata.trackNumber, 10) || 0,
+      );
     if (
       artwork &&
       ['image/png', 'image/jpeg'].includes(artwork.mime) &&
@@ -311,9 +393,12 @@ class LibraryStore {
         path.join(this.directory, 'artwork', id),
         artwork.bytes,
       );
-      track.artworkMime = artwork.mime;
-    } else track.artworkMime = null;
-    await this.save();
+      updates.artworkMime = artwork.mime;
+    } else updates.artworkMime = null;
+    if (modified !== undefined && modified !== track.modified)
+      throw new Error('File changed; refresh or retry indexing');
+    Object.assign(track, updates);
+    await this.journalTrack(track);
     return this.publicTrack(track);
   }
   async artwork(id) {
@@ -382,6 +467,8 @@ class LibraryStore {
     if (
       !settings ||
       typeof settings.shuffle !== 'boolean' ||
+      (settings.mediaKeys !== undefined &&
+        typeof settings.mediaKeys !== 'boolean') ||
       !['off', 'one', 'all'].includes(settings.repeat) ||
       !Array.isArray(settings.equalizer) ||
       settings.equalizer.length !== 10 ||
@@ -394,6 +481,7 @@ class LibraryStore {
       shuffle: settings.shuffle,
       repeat: settings.repeat,
       equalizer: settings.equalizer,
+      mediaKeys: settings.mediaKeys !== false,
     };
     await this.save();
   }

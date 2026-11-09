@@ -115,3 +115,52 @@ test('concurrent catalog saves coalesce and remain valid after reopening', async
   const loaded = await new LibraryStore(dir).open();
   assert.equal(loaded.data.playlists.length, 30);
 });
+
+test('metadata journal replays updates, tolerates a torn tail and cannot roll back a compacted snapshot', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wmp-journal-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const store = await new LibraryStore(path.join(dir, 'db')).open();
+  const file = path.join(dir, 'song.wav');
+  await fs.writeFile(file, 'audio');
+  const { tracks } = await store.addFiles([file]);
+  const id = tracks[0].id;
+  await store.index(id, { title: 'First' }, null);
+  const oldJournal = await fs.readFile(store.journal, 'utf8');
+  const recovered = await new LibraryStore(path.join(dir, 'db')).open();
+  assert.equal(recovered.track(id).title, 'First');
+  await recovered.index(id, { title: 'Latest' }, null);
+  await recovered.save();
+  await fs.writeFile(recovered.journal, oldJournal + '{"torn":');
+  const compacted = await new LibraryStore(path.join(dir, 'db')).open();
+  assert.equal(compacted.track(id).title, 'Latest');
+  assert.equal(await fs.readFile(compacted.journal, 'utf8'), '');
+  await compacted.index(id, { title: 'After recovery' }, null);
+  assert.equal(
+    (await new LibraryStore(path.join(dir, 'db')).open()).track(id).title,
+    'After recovery',
+  );
+});
+
+test('changed-file metadata cannot overwrite a newer scan fingerprint', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wmp-version-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'track.wav');
+  await fs.writeFile(file, 'first');
+  const store = await new LibraryStore(path.join(dir, 'db')).open();
+  const { tracks } = await store.addFiles([file]);
+  const id = tracks[0].id;
+  const modified = store.track(id).modified;
+  await fs.writeFile(file, 'replacement audio');
+  await fs.utimes(file, new Date(), new Date(Date.now() + 2000));
+  await store.register(file);
+  await assert.rejects(
+    store.index(id, { title: 'stale' }, null, modified),
+    /File changed/,
+  );
+  assert.notEqual(store.track(id).title, 'stale');
+  assert.equal(store.track(id).needsIndex, true);
+  const source = await store.read(id);
+  await store.index(id, { title: 'fresh' }, null, source.modified);
+  assert.equal(store.track(id).title, 'fresh');
+  assert.equal(store.track(id).needsIndex, false);
+});

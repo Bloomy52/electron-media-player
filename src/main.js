@@ -29,6 +29,8 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 
 if (started) app.quit();
+const primaryInstance = app.requestSingleInstanceLock();
+if (!primaryInstance) app.quit();
 let mainWindow;
 let library;
 let libraryReady;
@@ -106,7 +108,7 @@ libraryHandler('playlist', (name, ids, id) =>
 libraryHandler('delete-playlist', (id) => library.deletePlaylist(id));
 libraryHandler('playback', (settings) => library.playback(settings));
 libraryHandler('cancel', () => {
-  library.cancelled = true;
+  if (library.scanning) library.cancelled = true;
 });
 libraryHandler('files', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -201,7 +203,15 @@ ipcMain.handle('audio:open', async (event) => {
   });
   return readSelectedAudio(result.filePaths);
 });
+app.on('second-instance', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  } else if (app.isReady()) createWindow();
+});
 app.whenReady().then(() => {
+  if (!primaryInstance) return;
   library = new LibraryStore(
     path.join(app.getPath('userData'), 'music-library'),
   );

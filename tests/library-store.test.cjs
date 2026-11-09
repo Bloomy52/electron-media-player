@@ -164,3 +164,15 @@ test('changed-file metadata cannot overwrite a newer scan fingerprint', async (t
   assert.equal(store.track(id).title, 'fresh');
   assert.equal(store.track(id).needsIndex, false);
 });
+
+test('idle cancellation never poisons subsequent file imports', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wmp-idle-cancel-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'song.wav');
+  await fs.writeFile(file, 'audio');
+  const store = await new LibraryStore(path.join(dir, 'db')).open();
+  store.cancelled = true;
+  const result = await store.addFiles([file]);
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.tracks.length, 1);
+});

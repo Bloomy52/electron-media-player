@@ -1,15 +1,33 @@
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
-  font:
-    12px Tahoma,
-    'Segoe UI',
-    sans-serif;
+  font: 12px Tahoma, Arial, sans-serif;
   background: #c4ccdb;
   color: #152447;
 }
+
+/* Historical interface typography */
+
+.player {
+  --player-font: Tahoma, Arial, sans-serif;
+  font-family: var(--player-font);
+}
+
+.player[data-generation='7'],
+.player[data-generation='8'],
+.player[data-generation='9'],
+.player[data-generation='10'] {
+  --player-font: Tahoma, Arial, sans-serif;
+}
+
+.player[data-generation='11'],
+.player[data-generation='12'] {
+  --player-font: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
 button,
 select,
 input {

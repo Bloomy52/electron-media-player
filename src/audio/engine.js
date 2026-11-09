@@ -1,4 +1,5 @@
 import { DecoderClient } from './decoder/client';
+import { connectEqualizer, equalizerValues } from './equalizer.cjs';
 import { nativeMime } from './formats.cjs';
 
 export class AudioEngine extends EventTarget {
@@ -10,6 +11,8 @@ export class AudioEngine extends EventTarget {
     this.decoder = new DecoderClient();
     this.onError = onError;
     this.epoch = 0;
+    this.serial = 0;
+    this.retiredNext = new Map();
     this._volume = 0.75;
     this._muted = false;
     this._paused = true;
@@ -20,6 +23,7 @@ export class AudioEngine extends EventTarget {
     this.subscribers = new Set();
     this.bufferedFrames = 0;
     this.src = '';
+    this.equalizerValues = equalizerValues();
     for (const name of [
       'play',
       'pause',
@@ -106,7 +110,12 @@ export class AudioEngine extends EventTarget {
         this.analyser.fftSize = 2048;
         this.gain = this.context.createGain();
         this.applyGain();
-        this.gain.connect(this.analyser);
+        this.equalizer = connectEqualizer(
+          this.context,
+          this.gain,
+          this.analyser,
+          this.equalizerValues,
+        );
         this.analyser.connect(this.context.destination);
         await this.context.audioWorklet.addModule(
           new URL('./pcm-worklet.js', import.meta.url),
@@ -126,6 +135,43 @@ export class AudioEngine extends EventTarget {
         this.source = this.context.createMediaElementSource(this.element);
         this.source.connect(this.output);
         this.output.port.onmessage = ({ data }) => {
+          if (data.type === 'next-cancelled') {
+            const retired = this.retiredNext.get(data.epoch);
+            if (retired && retired.decoder !== this.decoder)
+              retired.decoder.destroy();
+            this.retiredNext.delete(data.epoch);
+            return;
+          }
+          if (data.type === 'transition') {
+            const next =
+              this.next?.epoch === data.epoch
+                ? this.next
+                : this.retiredNext.get(data.epoch);
+            if (
+              !next ||
+              next.ownerEpoch !== this.epoch ||
+              this.backend !== 'pcm'
+            )
+              return;
+            if (this.next === next) this.next = null;
+            this.retiredNext.delete(next.epoch);
+            this.decoder.destroy();
+            this.decoder = next.decoder;
+            this.epoch = next.epoch;
+            this.track = next.track;
+            this.src = next.track.url;
+            this.buffer = next.buffer;
+            this._position = data.frames / this.context.sampleRate;
+            this._duration = next.track.duration;
+            this.ended = false;
+            this._paused = !this.wantPlay;
+            this.failed = false;
+            this.waitingSince = 0;
+            this.emit('loadedmetadata');
+            this.emit('tracktransition');
+            if (this.wantPlay) this.emit('playing');
+            return;
+          }
           if (data.type === 'pcm') {
             try {
               if (data.epoch === this.epoch)
@@ -185,12 +231,75 @@ export class AudioEngine extends EventTarget {
       })();
     return this.graphPromise;
   }
+  setEqualizer(values) {
+    this.equalizerValues = equalizerValues(values);
+    this.equalizer?.configure(this.equalizerValues);
+  }
+  nextEpoch() {
+    return ++this.serial;
+  }
+  cancelNext() {
+    const next = this.next;
+    this.next = null;
+    if (next) {
+      this.retiredNext.set(next.epoch, next);
+      this.output?.port.postMessage({
+        type: 'next-source',
+        value: null,
+        cancelEpoch: next.epoch,
+      });
+    }
+  }
+  async prepareNext(track) {
+    if (this.next?.track.id === track?.id && track) return;
+    this.cancelNext();
+    if (!track || this.backend !== 'pcm' || !this.context || this.failed)
+      return;
+    const decoder = new DecoderClient();
+    const rate = this.context.sampleRate;
+    const buffer = new SharedArrayBuffer(32 + rate * 8 * 2 * 4);
+    const epoch = this.nextEpoch();
+    const next = { track, decoder, buffer, epoch, ownerEpoch: this.epoch };
+    this.next = next;
+    decoder
+      .request('stream', {
+        file: track.file,
+        buffer,
+        rate,
+        position: 0,
+        duration: track.duration,
+      })
+      .then((result) => {
+        if (
+          this.decoder === decoder &&
+          this.epoch === epoch &&
+          !result.cancelled &&
+          result.frames > 0
+        ) {
+          this._duration = result.frames / rate;
+          this.emit('durationchange');
+        }
+        if (this.next === next && !result.cancelled && result.frames > 0)
+          next.track.duration = result.frames / rate;
+      })
+      .catch((error) => {
+        if (this.next === next) {
+          this.cancelNext();
+          this.onError(`Next track could not be prebuffered: ${error.message}`);
+        } else if (this.decoder === decoder && !this.destroyed)
+          this.report(error);
+      });
+    this.output.port.postMessage({
+      type: 'next-source',
+      value: { buffer, epoch },
+    });
+  }
   async play() {
     if (this.destroyed || !this.track) return;
     this.wantPlay = true;
     if (this.failed && this.backend === 'pcm') {
       this.failed = false;
-      ++this.epoch;
+      this.epoch = this.nextEpoch();
       this.decoder.cancel();
       return this.preparePCM(this.epoch, this.currentTime);
     }
@@ -315,6 +424,7 @@ export class AudioEngine extends EventTarget {
     }
   }
   seek(time) {
+    this.cancelNext();
     if (!this.track || !Number.isFinite(time)) return;
     const position = Math.max(
       0,
@@ -325,7 +435,7 @@ export class AudioEngine extends EventTarget {
       if (Number.isFinite(this.element.duration))
         this.element.currentTime = position;
     } else {
-      ++this.epoch;
+      this.epoch = this.nextEpoch();
       this.decoder.cancel();
       this._position = position;
       this.output?.port.postMessage({ type: 'play', value: false });
@@ -335,9 +445,12 @@ export class AudioEngine extends EventTarget {
     this.emit('timeupdate');
   }
   clear() {
+    this.cancelNext();
+    for (const next of this.retiredNext.values()) next.decoder.destroy();
+    this.retiredNext.clear();
     this.failed = false;
     this.pause();
-    ++this.epoch;
+    this.epoch = this.nextEpoch();
     this.decoder.cancel();
     this.backend = 'none';
     this.track = null;
@@ -383,6 +496,7 @@ export class AudioEngine extends EventTarget {
     this.output?.port.postMessage({ type: 'close' });
     this.output?.disconnect();
     this.source?.disconnect();
+    this.equalizer?.destroy();
     this.gain?.disconnect();
     this.analyser?.disconnect();
     if (this.context && this.context.state !== 'closed')

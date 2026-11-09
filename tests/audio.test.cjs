@@ -44,7 +44,28 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
       return node();
     }
     createGain() {
-      return { ...node(), gain: { value: 1 } };
+      return {
+        ...node(),
+        gain: {
+          value: 1,
+          setTargetAtTime(value) {
+            this.value = value;
+          },
+        },
+      };
+    }
+    createBiquadFilter() {
+      return {
+        ...node(),
+        frequency: { value: 0 },
+        Q: { value: 0 },
+        gain: {
+          value: 0,
+          setTargetAtTime(value) {
+            this.value = value;
+          },
+        },
+      };
     }
     createMediaElementSource() {
       return node();
@@ -65,13 +86,21 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   };
   const fake =
     'data:text/javascript,' +
-    encodeURIComponent('export class DecoderClient { cancel(){} destroy(){} }');
+    encodeURIComponent(
+      'export class DecoderClient { cancel(){} destroy(){this.destroyed=true;} request(){return Promise.resolve({frames:48000});} }',
+    );
   const source = fs
     .readFileSync('src/audio/engine.js', 'utf8')
     .replace("'./decoder/client'", JSON.stringify(fake))
     .replace(
       "'./formats.cjs'",
       JSON.stringify(pathToFileURL(path.resolve('src/audio/formats.cjs')).href),
+    )
+    .replace(
+      "'./equalizer.cjs'",
+      JSON.stringify(
+        pathToFileURL(path.resolve('src/audio/equalizer.cjs')).href,
+      ),
     )
     .replace("new URL('./pcm-worklet.js', import.meta.url)", "'test-worklet'");
   const { AudioEngine } = await import(
@@ -109,6 +138,43 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   assert.equal(engine.src, 'blob:second');
   engine.element.dispatchEvent(new Event('ended'));
   assert.equal(ended, 1);
+  await engine.play();
+  engine.backend = 'pcm';
+  const previousEpoch = engine.epoch;
+  await engine.prepareNext({ ...track, id: 'prepared', file: {} });
+  const prepared = engine.next;
+  assert.equal(prepared.ownerEpoch, previousEpoch);
+  engine.cancelNext();
+  assert.equal(
+    prepared.decoder.destroyed,
+    undefined,
+    'cancellation waits for worklet acknowledgement',
+  );
+  engine.output.port.onmessage({
+    data: { type: 'transition', epoch: prepared.epoch, frames: 0 },
+  });
+  assert.equal(
+    engine.track.id,
+    'prepared',
+    'an already audible handoff wins a concurrent cancellation',
+  );
+  engine.output.port.onmessage({
+    data: { type: 'next-cancelled', epoch: prepared.epoch },
+  });
+  assert.equal(
+    prepared.decoder.destroyed,
+    undefined,
+    'the promoted decoder remains alive',
+  );
+  await engine.prepareNext({ ...track, id: 'cancelled', file: {} });
+  const cancelled = engine.next;
+  engine.cancelNext();
+  engine.output.port.onmessage({
+    data: { type: 'next-cancelled', epoch: cancelled.epoch },
+  });
+  assert.equal(cancelled.decoder.destroyed, true);
+  assert.ok(cancelled.epoch > prepared.epoch);
+  engine.load(track, false);
   engine.stop();
   assert.equal(engine.paused, true);
   engine.load(track, false);
@@ -132,7 +198,7 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   engine.destroy();
   engine.destroy();
   assert.equal(closed, 1);
-  assert.equal(disconnected, 4);
+  assert.equal(disconnected, 15); // source, output, gain, analyser, ten EQ filters and headroom
   assert.deepEqual(errors, []);
   for (const key of ['Audio', 'AudioContext', 'AudioWorkletNode'])
     delete global[key];

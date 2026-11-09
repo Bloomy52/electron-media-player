@@ -269,3 +269,52 @@ test('optional PCM tap delivers contiguous stereo blocks and applies message bac
     resumed.data.every((value, index) => value === (index % 2 ? -0.75 : 0.75)),
   );
 });
+
+test('worklet performs gapless PCM handoff inside one render quantum and cancels stale next sources', () => {
+  let Processor;
+  const messages = [];
+  vm.runInNewContext(fs.readFileSync('src/audio/pcm-worklet.js', 'utf8'), {
+    AudioWorkletProcessor: class {
+      port = { postMessage: (data) => messages.push(data) };
+    },
+    registerProcessor: (_name, klass) => {
+      Processor = klass;
+    },
+    sampleRate: 48000,
+    Float32Array,
+    Int32Array,
+    Atomics,
+    Number,
+    Math,
+  });
+  const ring = (frames, value) => {
+    const buffer = new SharedArrayBuffer(32 + 32 * 2 * 4);
+    const control = new Int32Array(buffer, 0, 8);
+    new Float32Array(buffer, 32).fill(value);
+    Atomics.store(control, 2, frames);
+    Atomics.store(control, 5, 1);
+    return buffer;
+  };
+  const node = new Processor();
+  const send = (data) => node.port.onmessage({ data });
+  send({ type: 'source', mode: 'pcm', buffer: ring(3, 0.25), epoch: 1 });
+  send({ type: 'next-source', value: { buffer: ring(20, 0.75), epoch: 2 } });
+  send({ type: 'play', value: true });
+  const output = [new Float32Array(8), new Float32Array(8)];
+  node.process([], [output]);
+  assert.deepEqual(
+    [...output[0]],
+    [0.25, 0.25, 0.25, 0.75, 0.75, 0.75, 0.75, 0.75],
+  );
+  assert.equal(node.frames, 5);
+  assert.equal(node.epoch, 2);
+  assert.equal(messages.filter((m) => m.type === 'transition').length, 1);
+  assert.equal(messages.filter((m) => m.type === 'ended').length, 0);
+  send({ type: 'source', mode: 'pcm', buffer: ring(2, 0.5), epoch: 3 });
+  send({ type: 'next-source', value: { buffer: ring(20, 1), epoch: 4 } });
+  send({ type: 'next-source', value: null });
+  node.process([], [output]);
+  assert.deepEqual([...output[0]], [0.5, 0.5, 0, 0, 0, 0, 0, 0]);
+  assert.equal(node.epoch, 3);
+  assert.equal(messages.filter((m) => m.type === 'ended').length, 1);
+});

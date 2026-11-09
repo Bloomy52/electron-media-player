@@ -14,6 +14,7 @@ class PCMOutput extends AudioWorkletProcessor {
     this.tapPending = false;
     this.port.onmessage = ({ data }) => {
       if (data.type === 'source') {
+        this.next = null;
         this.mode = data.mode;
         this.control = data.buffer ? new Int32Array(data.buffer, 0, 8) : null;
         this.samples = data.buffer ? new Float32Array(data.buffer, 32) : null;
@@ -24,6 +25,16 @@ class PCMOutput extends AudioWorkletProcessor {
         this.finished = false;
         this.tapOffset = 0;
         this.tapDiscontinuity = true;
+      }
+      if (data.type === 'next-source') {
+        if (data.value) this.next = data.value;
+        else if (data.cancelEpoch !== undefined) {
+          if (this.next?.epoch === data.cancelEpoch) this.next = null;
+          this.port.postMessage({
+            type: 'next-cancelled',
+            epoch: data.cancelEpoch,
+          });
+        } else this.next = null;
       }
       if (data.type === 'play') this.playing = data.value;
       if (data.type === 'tap' && this.tapEnabled !== data.value) {
@@ -48,23 +59,52 @@ class PCMOutput extends AudioWorkletProcessor {
         if (source) output[channel].set(source);
       }
     } else if (this.control && this.playing) {
-      const available = Atomics.load(this.control, 2);
-      count = Math.min(length, available);
-      const capacity = this.samples.length / 2;
-      const read = Atomics.load(this.control, 0);
-      for (let i = 0; i < count; i++)
-        for (let channel = 0; channel < output.length; channel++) {
-          const value = this.samples[((read + i) % capacity) * 2 + channel];
-          output[channel][i] = Number.isFinite(value) ? value : 0;
+      let offset = 0;
+      let eof = false;
+      while (offset < length) {
+        const available = Atomics.load(this.control, 2);
+        const take = Math.min(length - offset, available);
+        const capacity = this.samples.length / 2;
+        const read = Atomics.load(this.control, 0);
+        for (let i = 0; i < take; i++)
+          for (let channel = 0; channel < output.length; channel++) {
+            const value = this.samples[((read + i) % capacity) * 2 + channel];
+            output[channel][offset + i] = Number.isFinite(value) ? value : 0;
+          }
+        if (take) {
+          Atomics.store(this.control, 0, (read + take) % capacity);
+          Atomics.sub(this.control, 2, take);
+          Atomics.notify(this.control, 2);
+          this.frames += take;
+          count += take;
+          offset += take;
         }
-      if (count) {
-        Atomics.store(this.control, 0, (read + count) % capacity);
-        Atomics.sub(this.control, 2, count);
-        Atomics.notify(this.control, 2);
-        this.frames += count;
+        eof =
+          !!Atomics.load(this.control, 5) &&
+          Atomics.load(this.control, 2) === 0;
+        if (eof && this.next) {
+          const nextControl = new Int32Array(this.next.buffer, 0, 8);
+          if (Atomics.load(nextControl, 2) > 0) {
+            this.control = nextControl;
+            this.samples = new Float32Array(this.next.buffer, 32);
+            this.epoch = this.next.epoch;
+            this.next = null;
+            this.frames = 0;
+            this.tapOffset = 0;
+            this.tapDiscontinuity = true;
+            this.finished = false;
+            this.waiting = null;
+            this.port.postMessage({
+              type: 'transition',
+              epoch: this.epoch,
+              frames: 0,
+            });
+            eof = false;
+            continue;
+          }
+        }
+        break;
       }
-      const eof =
-        Atomics.load(this.control, 5) && Atomics.load(this.control, 2) === 0;
       if (eof && !this.finished) {
         this.finished = true;
         this.playing = false;

@@ -1,13 +1,13 @@
 # Historical player presentations
 
 The supported selector entries are WMP **7/7.1**, **8**, **9 Series**, **10**, **11** and **12 (Windows 7)**. They share one
-AudioEngine, session collection/playlist, PCM pipeline and pinned visualization integration. Interface
+AudioEngine, persistent library/queue/playlists, PCM pipeline and pinned visualization integration. Interface
 components move the existing controls/canvases rather than constructing another player. WMP 12 uses the same host window for distinct Library and Now Playing modes.
 
 | Generation | Presentation and navigation                                                                                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 7/7.1      | Sculpted silver housing, vertical task strip, split console and category-based library                                                                                            |
-| 8          | Original XP-inspired layout, left task navigation and shared session list                                                                                                         |
+| 8          | Original XP-inspired layout, left task navigation and separate library/queue                                                                                                      |
 | 9          | Compact task strip, Quick Access selector, inline transport and searchable grouped library                                                                                        |
 | 10         | Metallic-blue top task tabs, Quick Access track selector, tree/detail library, list/media-information panel and horizontal playback deck                                          |
 | 11         | Glossy dark task tabs, tab menus, back/forward view history, breadcrumb/search, Music navigation, album tiles/details, current-art thumbnail and centered glass playback controls |
@@ -27,9 +27,8 @@ album history instead of offering Quick Access.
 
 WMP 10 browses All Music, Album Artist and Album with shared detail rows and live search. WMP 11 adds
 album tiles using embedded JPEG/PNG covers, per-album tracks, Artists and Songs views. Click a tile to
-browse it; double-click or Enter on a track plays it using its original playlist index. **Play first track**
-selects that album's first displayed track; it does not create a separate album queue. The collection and
-Now Playing list remain the same session list. Missing artwork uses an original music-note placeholder.
+browse it; double-click or Enter selects or adds that track in the shared queue and plays it. **Play first track**
+selects that album's first displayed track; it does not create a separate album queue. The persistent collection and Now Playing queue are separate. Missing artwork uses an original music-note placeholder.
 No cover art or media information is downloaded.
 
 In WMP 11, the Now Playing tab menu offers **Album Art**, a static display of the current track's cover,
@@ -40,8 +39,8 @@ family. Fullscreen uses the same stage and retains its working exit/menu/setting
 
 Selected generation, per-generation library grouping, the artwork preference and list-pane preference
 persist with existing visualization/volume settings. Search, album-detail selection, navigation history,
-classic-menu visibility and the imported collection are session state. History starts afresh on a generation
-change. Removing/clearing tracks retains the existing blob-URL cleanup ownership.
+and classic-menu visibility are session state; the indexed collection, monitored folders, queue, saved playlists and playback options persist. History starts afresh on a generation
+change. Queue removal/clearing preserves library records; bounded file/artwork caches own blob-URL cleanup.
 
 ## Visualization compatibility
 
@@ -70,9 +69,8 @@ The downloaded reference pages were inspected locally and are not included in th
 These are original HTML/CSS full-mode interpretations. Metallic/gloss colors, geometry, fonts and symbols
 approximate historical chrome; native OS window controls remain. WMP 11 uses a light library inside dark
 chrome and a tabbed Now Playing view, not WMP 12's separate compact window. Rip, Burn, Sync, Guide,
-Online Stores, Genre/Year browsing, shuffle/repeat and unsupported device/service functions are not
-implemented. Unavailable task/category controls are disabled; no proprietary skins, DLLs or logo assets
-are distributed. Playlist/library persistence, metadata editing and automatic folder watching are absent.
+Online Stores, Year browsing and unsupported device/service functions are not implemented. Genre organization, shuffle/repeat, saved playlists and EQ are available through shared library/playback tools. Unavailable task/category controls are disabled; no proprietary skins, DLLs or logo assets
+are distributed. Metadata editing and automatic folder watching are absent; Refresh/Rescan explicitly update the persistent library.
 
 ## Verification
 
@@ -130,3 +128,9 @@ The packaged preset sweep passed 236 WMP 10/11/12 preset/backend combinations, i
 built-ins with both native and FFmpeg audio. Six supplied native/FFmpeg format fixtures passed seeking, pause/resume, shared analysis and bounded-buffer checks.
 All six layouts were inspected at 760×560. Windows, physical listening and native OS interactions remain
 manual checks. Local milestone research and reports are recorded in `plans/MILESTONE-8.md`.
+
+## Current library/playback integration
+
+All six generations expose folder scanning, refresh/rescan/cancellation, persistent metadata/artwork, artist/album/genre organization, search/sorting and missing/duplicate/error filters in Media Library. Library rows add/select tracks in the separate persistent queue; large lists are paged. Saved playlist controls create, load/append, update and delete ordered references without changing source files. WMP 12 Create playlist opens those controls. WMP 7/9/10/11 retain their distinct task strips, menus and library structures; the populated WMP 8 library hides its initial help card so rows remain visible at minimum size.
+
+Generation-styled Playback options and Tools menu entries expose shuffle, repeat-one/all, media keys and EQ. Shared PCM prebuffering supports conditional gapless handoffs without replacing visualization or audio engines; native boundaries remain Chromium-dependent. Refer to the README for usage and current platform limitations. Milestone 9 skins/Studio are excluded from this branch.

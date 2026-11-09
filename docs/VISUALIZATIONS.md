@@ -54,9 +54,9 @@ the fixed-step spectrum layout, matching the upstream host capability selection.
 version variants select their corresponding upstream analyzer build. No extra AudioContext or competing
 playback path is created. The generic analyser remains for existing custom effects and diagnostics.
 
-PCM is captured before output volume/mute, so visualization sensitivity is independent of listening volume.
+PCM is captured before output volume/mute and the shared equalizer, so visualization sensitivity is independent of listening volume.
 Sensitivity defaults to 1; increasing it explicitly changes analyzer input gain. Historical palettes are kept
-intact (palette controls apply only to custom effects). Seeking, source discontinuities, pauses and visibility
+intact (palette controls apply only to custom effects). PCM gapless handoffs reset the track clock and mark discontinuities without replacing the visualization engine. Seeking, source discontinuities, pauses and visibility
 changes reset analyzer history rather than combining unrelated samples. Silence uses upstream digital-silence
 values. Pausing holds the picture after one paused render, except Particle continues its historical idle spin when WMP pacing is selected. Fixed frame limits suspend all paused animation. Resume continues playback.
 The current transferred-block tap may drop visualization samples under main-thread load; its bounded

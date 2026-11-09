@@ -174,6 +174,15 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   });
   assert.equal(cancelled.decoder.destroyed, true);
   assert.ok(cancelled.epoch > prepared.epoch);
+  await engine.prepareNext({ ...track, id: 'error-next', file: {} });
+  const failed = engine.next;
+  engine.report(new Error('Expected test failure'));
+  assert.equal(engine.next, null);
+  engine.output.port.onmessage({
+    data: { type: 'next-cancelled', epoch: failed.epoch },
+  });
+  assert.equal(failed.decoder.destroyed, true);
+  assert.equal(errors.pop(), 'Expected test failure');
   engine.load(track, false);
   engine.stop();
   assert.equal(engine.paused, true);

@@ -251,7 +251,12 @@ export class AudioEngine extends EventTarget {
     }
   }
   async prepareNext(track) {
-    if (this.next?.track.id === track?.id && track) return;
+    if (
+      this.next?.track.id === track?.id &&
+      this.next?.ownerEpoch === this.epoch &&
+      track
+    )
+      return;
     this.cancelNext();
     if (!track || this.backend !== 'pcm' || !this.context || this.failed)
       return;
@@ -470,6 +475,7 @@ export class AudioEngine extends EventTarget {
     this.emit('emptied');
   }
   report(error) {
+    this.cancelNext();
     this.failed = true;
     this.pause();
     this.decoder.cancel();

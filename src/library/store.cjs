@@ -204,6 +204,7 @@ class LibraryStore {
     return this.publicTrack(track);
   }
   async addFiles(files) {
+    if (!this.scanning) this.cancelled = false;
     const records = [],
       errors = [];
     for (const file of files) {

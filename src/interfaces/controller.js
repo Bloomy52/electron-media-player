@@ -29,7 +29,7 @@ export class InterfaceController {
     label.textContent = 'Player version';
     this.select = document.createElement('select');
     this.select.id = 'generation';
-    this.select.setAttribute('aria-label', 'Windows Media Player generation');
+    this.select.setAttribute('aria-label', 'Electron Media Player generation');
     for (const presentation of presentations) {
       const option = document.createElement('option');
       option.value = presentation.id;

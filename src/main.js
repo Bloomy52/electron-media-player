@@ -153,7 +153,7 @@ const createWindow = () => {
     height: 740,
     minWidth: 760,
     minHeight: 560,
-    title: 'Windows Media Player Reimagined',
+    title: 'Electron Media Player Reimagined',
     backgroundColor: '#c5cee0',
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,

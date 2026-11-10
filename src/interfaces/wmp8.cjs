@@ -1,6 +1,6 @@
 module.exports = {
   id: '8',
-  label: 'Windows Media Player 8',
+  label: 'Electron Media Player 8',
   badge: '8',
   template: `<div data-slot="header"></div><div data-slot="menu"></div>
     <div class="workspace"><div data-slot="navigation"></div><main>

@@ -1,9 +1,9 @@
 const { menus, navigation, libraryTree } = require('./chrome.cjs');
 module.exports = {
   id: '9',
-  label: 'Windows Media Player 9',
+  label: 'Electron Media Player 9',
   badge: '9 Series',
-  template: `<div class="historical-title wmp9-title"><strong><span aria-hidden="true">▶</span> Windows Media Player <small>9</small></strong><div data-slot="generation"></div></div>
+  template: `<div class="historical-title wmp9-title"><strong><span aria-hidden="true">▶</span> Electron Media Player <small>9</small></strong><div data-slot="generation"></div></div>
     ${menus}
     <div class="wmp9-frame">
       <div class="wmp9-quickbar"><button data-view="now">Now Playing</button><button data-view="library">Media Library</button><button data-command="open">＋ Add music</button><label>Quick Access <select data-quickaccess aria-label="Quick Access track"></select></label></div>

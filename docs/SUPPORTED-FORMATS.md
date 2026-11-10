@@ -27,3 +27,23 @@ A recognized extension permits file selection; the **probed container and codec*
 - Each selected file is limited to 200 MB. Encoded blob/File storage and the session playlist remain distinct from the fixed eight-second PCM buffer.
 - Seek positions use FFmpeg's accurate seeking with preroll, subject to codec/container granularity. Raw AAC duration can remain approximate until decoded EOF establishes the sample count.
 - Windows runtime, human listening output and sessions lasting hours still need manual validation. The current measurements and stress checks are not a claim of identical performance across systems.
+
+## Embedded loop metadata
+
+Embedded looping is opt-in in Playback options. Format support alone never enables it.
+
+| Container          | Accepted metadata                                        | Frame convention                                                                             |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| RIFF PCM/float WAV | `smpl`, first supported forward integral indefinite loop | Source frames; inclusive stored end becomes exclusive end + 1; checked against PCM data size |
+| AIFF / AIFF-C      | `MARK` + `INST`, forward sustain loop mode 1             | Marker boundaries; end is exclusive; release loops ignored                                   |
+| FLAC               | Vorbis comment block                                     | STREAMINFO rate/frame count                                                                  |
+| Ogg Vorbis         | Vorbis comment packet, including multi-page packets      | Source sample rate, final EOS granule frame bound                                            |
+| Ogg Opus           | `OpusTags`                                               | 48 kHz decoded frames after pre-skip, regardless of informational input sample rate          |
+
+Comments recognize case-insensitive `LOOPSTART` with `LOOPEND` and/or `LOOPLENGTH`. Values must be nonnegative decimal integers in frames. End is exclusive; length is end minus start. If both are supplied they must agree. Conflicting duplicate tags, incomplete pairs, invalid/out-of-range positions and unknown units disable embedded looping with a reason. These tags are common application conventions, not official container loop standards. Identical duplicate values are accepted. No loop tags are guessed from extensions, arbitrary cue markers, timestamps, or unrelated tag names.
+
+Unsupported WAV modes/fractional positions/finite repeat counts are skipped. The first supported definition wins; invalid bounds on that selected definition reject looping rather than silently selecting another. Ambiguous multiple `smpl` or AIFF `INST` chunks reject. AIFF alternating/unknown sustain modes and release loops are not implemented. Ogg chained/multiplexed streams, missing final granules and metadata exceeding a 16 MiB read budget are unavailable for embedded loops. Compressed WAV loop validation is not advertised; PCM/float frame counts are required.
+
+MP3, AAC, ALAC/MPEG-4 and WMA/ASF retain ordinary playback and whole-track repeat. No undocumented custom loop fields in those formats are implemented.
+
+Native seeks can introduce gaps and drift. Sub-100 ms loops use the existing WASM route. PCM output rounds boundaries to output-device frames (at least one output frame for a valid region); source and device rates can differ. Decoder preroll, resampling, codec priming/padding, source endpoint discontinuities and underruns can affect audible joins. There is no automatic crossfade or sample-accuracy guarantee. Actual loop playback was verified on macOS arm64 Electron 45: WAV, FLAC, Vorbis and Opus with native and forced WASM routes; AIFF through WASM. Local Electrodrome smpl markers also completed full region cycles on both routes. Two-second generated PCM cycles stayed within 0.3 ms in observed renderer notifications; native cycles commonly added about 10 ms. These are notification timing measurements, not acoustic latency or sample-identity measurements. Detailed local results are in `plans/EMBEDDED_AUDIO_LOOPS.md`.

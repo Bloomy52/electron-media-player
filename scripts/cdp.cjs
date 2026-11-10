@@ -5,7 +5,10 @@ async function connectPlayer() {
   ).json();
   const target = targets.find(
     (item) =>
-      item.type === 'page' && item.title === 'Windows Media Player Reimagined',
+      item.type === 'page' &&
+      ['Electron Media Player', 'Windows Media Player Reimagined'].includes(
+        item.title,
+      ),
   );
   assert.ok(
     target,

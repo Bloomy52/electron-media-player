@@ -17,6 +17,9 @@ async function main() {
     await delay(500);
     await until('!!document.getElementById("generation") && !!window.__test');
     assert.equal(await evaluate('crossOriginIsolated'), true);
+    await evaluate(
+      "document.getElementById('clear').click();document.getElementById('repeat').value='off';document.getElementById('repeat').dispatchEvent(new Event('change'))",
+    );
     if (process.env.WMP_FORCE_WASM)
       await evaluate("__test.audio[0].canPlayType = () => ''");
     const folder = path.resolve(process.env.WMP_TEST_MUSIC_DIR || 'test_music');

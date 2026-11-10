@@ -1,0 +1,114 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { connectPlayer, dropFiles } = require('./cdp.cjs');
+async function main() {
+  const c = await connectPlayer();
+  const { send, evaluate, until, delay } = c;
+  let hook;
+  const results = [];
+  try {
+    hook = await send('Page.addScriptToEvaluateOnNewDocument', {
+      source: require('./audio-hooks.cjs'),
+    });
+    await send('Page.reload');
+    await delay(700);
+    await until('!!window.__test && !!document.getElementById("repeat")');
+    await evaluate("document.getElementById('clear').click()");
+    await dropFiles(c, [path.resolve('test_music/Electrodrome.wav')]);
+    await until(
+      '__test.engine?.track?.name==="Electrodrome.wav" && !!__test.engine.loopMetadata',
+    );
+    for (const route of ['native', 'pcm']) {
+      await evaluate(
+        `(() => { const e=__test.engine; e.setLoopMode('embedded'); e.load({...e.track,forceWasm:${route === 'pcm'}},false); window.__realLoop={cycles:[],ended:0}; if(!e.__realInstalled){e.__realInstalled=true;e.addEventListener('loopcycle',()=>__realLoop.cycles.push({time:e.currentTime,wall:performance.now()}));e.addEventListener('ended',()=>__realLoop.ended++)} })()`,
+      );
+      await until('__test.engine.loopMetadata !== null');
+      assert.deepEqual(await evaluate('__test.engine.loopMetadata'), {
+        enabled: false,
+        startFrame: 158054,
+        endFrameExclusive: 2458928,
+        sampleRate: 44100,
+        source: 'wav-smpl',
+      });
+      await evaluate('__test.engine.play()');
+      await until('__test.engine.currentTime>.15');
+      assert.equal(await evaluate('__test.engine.backend'), route);
+      const epoch = await evaluate('__test.engine.epoch');
+      for (const generation of ['7', '8', '9', '10', '11', '12']) {
+        await evaluate(
+          `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'))`,
+        );
+        assert.equal(await evaluate('__test.engine.epoch'), epoch);
+        assert.equal(
+          await evaluate('document.getElementById("repeat").value'),
+          'embedded',
+        );
+      }
+      await evaluate(
+        '__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/44100-.3)',
+      );
+      await until('__realLoop.cycles.length>=1');
+      console.log(
+        `${route}: real Electrodrome boundary passed; waiting one complete embedded region`,
+      );
+      await until('__realLoop.cycles.length>=2', 60);
+      const record = await evaluate(
+        '({backend:__test.engine.backend,loop:__test.engine.loopMetadata,cycles:__realLoop.cycles,ended:__realLoop.ended,taps:__test.tapBlocks,buffered:__test.engine.bufferedFrames,contexts:__test.contexts.length})',
+      );
+      assert.equal(record.ended, 0);
+      assert.equal(record.contexts, 1);
+      assert.ok(record.taps > 0);
+      const interval = (record.cycles[1].wall - record.cycles[0].wall) / 1000;
+      const expected = (2458928 - 158054) / 44100;
+      assert.ok(Math.abs(interval - expected) < 0.2);
+      results.push({ ...record, interval, expected });
+      console.log(JSON.stringify(results.at(-1)));
+      await evaluate('__test.engine.pause()');
+    }
+    // Off permits the original EOF; Repeat Track retains the same queue occurrence.
+    await evaluate(
+      "document.getElementById('repeat').value='one';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.seek(__test.engine.duration-.2);__test.engine.play()",
+    );
+    await until('__test.engine.currentTime<1 && !__test.engine.paused');
+    assert.equal(
+      await evaluate('__test.engine.track.name'),
+      'Electrodrome.wav',
+    );
+    await evaluate(
+      "document.getElementById('repeat').value='embedded';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.pause()",
+    );
+    await delay(400);
+    await send('Page.reload');
+    await delay(700);
+    await until(
+      '__test.engine?.track?.name==="Electrodrome.wav" && !!__test.engine.loopMetadata',
+    );
+    assert.equal(await evaluate('__test.engine.loopMode'), 'embedded');
+    assert.equal(await evaluate('__test.engine.paused'), true);
+    await evaluate('__test.engine.ensureGraph()');
+    await evaluate('__test.engine.destroy()');
+    await delay(200);
+    assert.equal(await evaluate('__test.contexts[0]?.state'), 'closed');
+    assert.equal(await evaluate('__test.engine.subscribers.size'), 0);
+    assert.equal(await evaluate('__test.engine.loopTimer'), null);
+    assert.deepEqual(c.errors, []);
+    fs.writeFileSync(
+      '/private/tmp/wmp-loop-fixtures/electrodrome-results.json',
+      JSON.stringify(results, null, 2),
+    );
+    console.log(
+      'Real embedded markers, full cycles, all six interfaces, repeat track, persistence and cleanup passed',
+    );
+  } finally {
+    if (hook)
+      await send('Page.removeScriptToEvaluateOnNewDocument', {
+        identifier: hook.identifier,
+      });
+    c.close();
+  }
+}
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

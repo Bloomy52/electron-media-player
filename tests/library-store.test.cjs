@@ -176,3 +176,22 @@ test('idle cancellation never poisons subsequent file imports', async (t) => {
   assert.equal(result.errors.length, 0);
   assert.equal(result.tracks.length, 1);
 });
+test('embedded mode preference persists separately from markers and rejects invalid modes', async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wmp-loop-settings-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const store = await new LibraryStore(dir).open();
+  const settings = {
+    shuffle: false,
+    repeat: 'off',
+    equalizer: Array(10).fill(0),
+    loopMode: 'embedded',
+  };
+  await store.playback(settings);
+  const reopened = await new LibraryStore(dir).open();
+  assert.equal(reopened.snapshot().playback.loopMode, 'embedded');
+  assert.equal(reopened.snapshot().playback.startFrame, undefined);
+  await assert.rejects(
+    store.playback({ ...settings, loopMode: 'unknown' }),
+    /Invalid playback/,
+  );
+});

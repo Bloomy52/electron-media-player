@@ -9,6 +9,11 @@ export class AudioEngine extends EventTarget {
     this.element.preload = 'metadata';
     this.audio = this;
     this.decoder = new DecoderClient();
+    this.loopDecoder = new DecoderClient();
+    this.loopMode = 'off';
+    this.loopMetadata = null;
+    this.loopWarnings = [];
+
     this.onError = onError;
     this.epoch = 0;
     this.serial = 0;
@@ -53,7 +58,13 @@ export class AudioEngine extends EventTarget {
         if (this.backend !== 'native') return;
         if (name === 'play') this._paused = false;
         if (name === 'pause') this._paused = true;
+        if (
+          (name === 'timeupdate' || name === 'ended') &&
+          this.checkNativeLoop(name === 'ended')
+        )
+          return;
         if (name === 'ended') {
+          if (this.ended) return;
           this.ended = true;
           this._paused = true;
         }
@@ -159,6 +170,7 @@ export class AudioEngine extends EventTarget {
             this.decoder = next.decoder;
             this.epoch = next.epoch;
             this.track = next.track;
+            this.detectLoop(next.track);
             this.src = next.track.url;
             this.buffer = next.buffer;
             this._position = data.frames / this.context.sampleRate;
@@ -188,6 +200,10 @@ export class AudioEngine extends EventTarget {
             return;
           }
           if (data.epoch !== this.epoch || this.backend !== 'pcm') return;
+          if (data.type === 'loopcycle') {
+            this._position = data.frames / this.context.sampleRate;
+            this.emit('loopcycle');
+          }
           if (data.type === 'position') {
             this._position = Math.min(
               Number.isFinite(this.duration) ? this.duration : Infinity,
@@ -231,6 +247,106 @@ export class AudioEngine extends EventTarget {
       })();
     return this.graphPromise;
   }
+  get activeLoop() {
+    return this.loopMode === 'embedded' ? this.loopMetadata : null;
+  }
+  setLoopMode(mode) {
+    if (!['off', 'embedded'].includes(mode))
+      throw new Error('Invalid loop mode');
+    if (this.loopMode === mode) return;
+    const wasActive = !!this.activeLoop;
+    this.loopMode = mode;
+    this.cancelNext();
+    if (this.backend === 'pcm' && (wasActive || this.activeLoop))
+      this.seek(this.currentTime);
+    this.usePCMForShortLoop();
+    this.updateLoopTimer();
+    this.emit('loopchange');
+  }
+  detectLoop(track) {
+    const token = (this.loopToken = (this.loopToken || 0) + 1);
+    this.loopMetadata = null;
+    this.loopWarnings = [];
+    this.loopPending = !!track.file;
+    this.loopPromise = null;
+    this.updateLoopTimer();
+    this.emit('loopchange');
+    if (!track.file) return;
+    this.loopPromise = this.loopDecoder
+      .request('loops', { file: track.file })
+      .then((result) => {
+        if (this.destroyed || token !== this.loopToken || this.track !== track)
+          return;
+        this.loopPending = false;
+        this.loopMetadata = result.loop;
+        this.loopWarnings = result.warnings;
+        if (this.activeLoop) {
+          this.cancelNext();
+          if (this.backend === 'pcm' && this.buffer)
+            this.seek(this.currentTime);
+        }
+        this.usePCMForShortLoop();
+        this.updateLoopTimer();
+        this.emit('loopchange');
+      })
+      .catch((error) => {
+        if (
+          token !== this.loopToken ||
+          this.destroyed ||
+          error.name === 'AbortError'
+        )
+          return;
+        this.loopPending = false;
+        this.loopWarnings = [error.message];
+        this.usePCMForShortLoop();
+        this.updateLoopTimer();
+        this.emit('loopchange');
+      });
+  }
+  updateLoopTimer() {
+    clearInterval(this.loopTimer);
+    this.loopTimer = null;
+    if (
+      this.backend === 'native' &&
+      this.activeLoop &&
+      this.wantPlay &&
+      !this.paused
+    )
+      this.loopTimer = setInterval(() => this.checkNativeLoop(), 10);
+  }
+  usePCMForShortLoop() {
+    const loop = this.activeLoop;
+    if (
+      this.backend === 'native' &&
+      loop &&
+      (loop.endFrameExclusive - loop.startFrame) / loop.sampleRate < 0.1
+    )
+      void this.fallback(this.epoch);
+  }
+  checkNativeLoop(atEnd = false) {
+    const loop = this.activeLoop;
+    if (!loop || this.backend !== 'native' || !this.wantPlay || this.failed)
+      return false;
+    if (this.element.seeking) {
+      if (atEnd) void this.play();
+      return atEnd;
+    }
+    if (atEnd && this.currentTime < loop.endFrameExclusive / loop.sampleRate) {
+      void this.play();
+      return true;
+    }
+    if (
+      !atEnd &&
+      (this.paused ||
+        this.currentTime < loop.endFrameExclusive / loop.sampleRate)
+    )
+      return false;
+    this.element.currentTime = loop.startFrame / loop.sampleRate;
+    this.ended = false;
+    if (atEnd) void this.play();
+    this.emit('loopcycle');
+    return true;
+  }
   setEqualizer(values) {
     this.equalizerValues = equalizerValues(values);
     this.equalizer?.configure(this.equalizerValues);
@@ -251,6 +367,10 @@ export class AudioEngine extends EventTarget {
     }
   }
   async prepareNext(track) {
+    if (this.activeLoop || (this.loopMode === 'embedded' && this.loopPending)) {
+      this.cancelNext();
+      return;
+    }
     if (
       this.next?.track.id === track?.id &&
       this.next?.ownerEpoch === this.epoch &&
@@ -311,12 +431,15 @@ export class AudioEngine extends EventTarget {
     this.failed = false;
     const epoch = this.epoch;
     try {
+      if (this.loopMode === 'embedded') await this.loopPromise;
+      if (this.destroyed || epoch !== this.epoch || !this.wantPlay) return;
       await this.ensureGraph();
       if (this.destroyed || epoch !== this.epoch || !this.wantPlay) return;
       await this.context.resume();
       if (this.destroyed || epoch !== this.epoch || !this.wantPlay) return;
       if (this.ended) this.seek(0);
       this._paused = false;
+      this.updateLoopTimer();
       this.ended = false;
       if (this.backend === 'native') await this.element.play();
       else if (this.backend === 'pcm')
@@ -336,6 +459,7 @@ export class AudioEngine extends EventTarget {
     this.wantPlay = false;
     const wasPaused = this._paused;
     this._paused = true;
+    this.updateLoopTimer();
     this.element.pause();
     this.output?.port.postMessage({ type: 'play', value: false });
     if (!wasPaused) this.emit('pause');
@@ -347,6 +471,7 @@ export class AudioEngine extends EventTarget {
   load(track, autoplay = true) {
     this.clear();
     this.track = track;
+    this.detectLoop(track);
     this.wantPlay = autoplay;
     this.src = track.url;
     this._duration = track.duration;
@@ -375,13 +500,19 @@ export class AudioEngine extends EventTarget {
     if (epoch !== this.epoch || this.backend !== 'native') return;
     const position = this.currentTime;
     this.backend = 'pcm';
+    this.updateLoopTimer();
     this.element.pause();
     await this.preparePCM(epoch, position);
   }
   async preparePCM(epoch, position) {
     try {
+      if (this.loopMode === 'embedded') await this.loopPromise;
+      if (epoch !== this.epoch || this.destroyed) return;
       await this.ensureGraph();
       if (epoch !== this.epoch || this.destroyed) return;
+      const loop = this.activeLoop;
+      if (loop && position >= loop.endFrameExclusive / loop.sampleRate)
+        position = loop.startFrame / loop.sampleRate;
       if (
         !globalThis.crossOriginIsolated ||
         typeof SharedArrayBuffer === 'undefined'
@@ -390,6 +521,15 @@ export class AudioEngine extends EventTarget {
           'Isolated PCM decoding is unavailable. Restart the application.',
         );
       const rate = this.context.sampleRate;
+      if (
+        loop &&
+        Math.round(position * rate) >=
+          Math.max(
+            Math.round((loop.endFrameExclusive * rate) / loop.sampleRate),
+            Math.round((loop.startFrame * rate) / loop.sampleRate) + 1,
+          )
+      )
+        position = loop.startFrame / loop.sampleRate;
       const buffer = new SharedArrayBuffer(32 + rate * 8 * 2 * 4);
       this.buffer = buffer;
       this._position = position;
@@ -400,6 +540,7 @@ export class AudioEngine extends EventTarget {
         mode: 'pcm',
         buffer,
         positionFrames: Math.round(position * rate),
+        loop: this.activeLoop,
         epoch,
       });
       this.output.port.postMessage({ type: 'play', value: !this.paused });
@@ -412,6 +553,7 @@ export class AudioEngine extends EventTarget {
           rate,
           position,
           duration: this.duration,
+          loop: this.activeLoop,
         })
         .then((result) => {
           if (epoch === this.epoch && !result.cancelled && result.frames > 0) {
@@ -431,10 +573,13 @@ export class AudioEngine extends EventTarget {
   seek(time) {
     this.cancelNext();
     if (!this.track || !Number.isFinite(time)) return;
-    const position = Math.max(
+    let position = Math.max(
       0,
       Math.min(time, Number.isFinite(this.duration) ? this.duration : Infinity),
     );
+    const loop = this.activeLoop;
+    if (loop && position >= loop.endFrameExclusive / loop.sampleRate)
+      position = loop.startFrame / loop.sampleRate;
     this.ended = false;
     if (this.backend === 'native') {
       if (Number.isFinite(this.element.duration))
@@ -459,6 +604,12 @@ export class AudioEngine extends EventTarget {
     this.decoder.cancel();
     this.backend = 'none';
     this.track = null;
+    this.loopDecoder.cancel();
+    this.loopPending = false;
+    this.loopPromise = null;
+    this.loopMetadata = null;
+    this.loopWarnings = [];
+    this.loopToken = (this.loopToken || 0) + 1;
     this.src = '';
     this._position = 0;
     this._duration = NaN;
@@ -472,6 +623,7 @@ export class AudioEngine extends EventTarget {
       mode: 'native',
       epoch: this.epoch,
     });
+    this.emit('loopchange');
     this.emit('emptied');
   }
   report(error) {
@@ -497,6 +649,8 @@ export class AudioEngine extends EventTarget {
     this.destroyed = true;
     this.clear();
     clearInterval(this.watchdog);
+    clearInterval(this.loopTimer);
+    this.loopDecoder.destroy();
     this.decoder.destroy();
     this.subscribers.clear();
     this.output?.port.postMessage({ type: 'close' });

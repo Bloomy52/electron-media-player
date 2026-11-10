@@ -137,7 +137,89 @@ test('shared audio engine handles native state, gain, seeks, clear and idempoten
   assert.equal(contexts, 1);
   assert.equal(engine.src, 'blob:second');
   engine.element.dispatchEvent(new Event('ended'));
-  assert.equal(ended, 1);
+  engine.element.dispatchEvent(new Event('ended'));
+  assert.equal(ended, 1, 'duplicate native ended events do not advance twice');
+  await engine.play();
+  engine.loopMetadata = {
+    enabled: false,
+    startFrame: 44100,
+    endFrameExclusive: 132300,
+    sampleRate: 44100,
+    source: 'wav-smpl',
+  };
+  engine.setLoopMode('embedded');
+  engine.element.currentTime = 3.01;
+  engine.element.dispatchEvent(new Event('timeupdate'));
+  assert.equal(
+    engine.currentTime,
+    1,
+    'native endpoint returns to embedded start',
+  );
+  engine.pause();
+  engine.element.currentTime = 4;
+  engine.checkNativeLoop();
+  assert.equal(
+    engine.currentTime,
+    4,
+    'pause preserves a seek outside the loop',
+  );
+  await engine.play();
+  engine.element.dispatchEvent(new Event('ended'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ended, 1, 'loop cycles do not notify the playlist of track end');
+  assert.equal(engine.currentTime, 1);
+  engine.setLoopMode('off');
+  engine.element.currentTime = 4;
+  engine.element.dispatchEvent(new Event('timeupdate'));
+  assert.equal(
+    engine.currentTime,
+    4,
+    'disabling embedded mode restores normal playback',
+  );
+  let finishMetadata;
+  engine.loopDecoder.request = () =>
+    new Promise((resolve) => {
+      finishMetadata = resolve;
+    });
+  engine.load({ ...track, file: {} }, false);
+  const oldMetadata = finishMetadata;
+  engine.load(track, false);
+  oldMetadata({
+    loop: { startFrame: 0, endFrameExclusive: 10, sampleRate: 1 },
+    warnings: [],
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(
+    engine.loopMetadata,
+    null,
+    'stale metadata never reaches a replacement track',
+  );
+  engine.setLoopMode('embedded');
+  engine.load({ ...track, file: {} }, false);
+  const metadataPlay = engine.play();
+  assert.equal(
+    engine.paused,
+    true,
+    'embedded playback waits for per-track validation',
+  );
+  engine.pause();
+  finishMetadata({
+    loop: {
+      enabled: false,
+      startFrame: 44100,
+      endFrameExclusive: 132300,
+      sampleRate: 44100,
+    },
+    warnings: [],
+  });
+  await metadataPlay;
+  assert.equal(
+    engine.paused,
+    true,
+    'pause supersedes pending embedded metadata',
+  );
+  engine.setLoopMode('off');
+  engine.load(track, false);
   await engine.play();
   engine.backend = 'pcm';
   const previousEpoch = engine.epoch;

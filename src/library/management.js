@@ -20,7 +20,7 @@ export function setupLibraryManagement({
   const playback = document.createElement('details');
   playback.id = 'playback-options';
   playback.className = 'playback-options';
-  playback.innerHTML = `<summary>Playback options</summary><div class="playback-panel"><label><input id="shuffle" type="checkbox"> Shuffle</label><label>Repeat <select id="repeat"><option value="off">Off</option><option value="one">One track</option><option value="all">All tracks</option></select></label><label><input id="media-keys" type="checkbox" checked> Use system media keys</label><p id="media-key-status"></p><p>PCM tracks prebuffer the next queue item for gapless transitions when ready. Native transitions depend on Chromium and the file.</p><details><summary>Equalizer</summary><p>Ten bands, ±12 dB. Automatic headroom reduces boost clipping. Flat restores unity gain. Historical analysis uses the original PCM before EQ; timing stays synchronized.</p><div class="equalizer-bands" id="equalizer-bands"></div><button id="equalizer-reset">Flat equalizer</button></details></div>`;
+  playback.innerHTML = `<summary>Playback options</summary><div class="playback-panel"><label><input id="shuffle" type="checkbox"> Shuffle</label><label>Repeat <select id="repeat"><option value="off">Off</option><option value="embedded">Embedded loop</option><option value="one">Repeat track</option><option value="all">All tracks</option></select></label><label><input id="media-keys" type="checkbox" checked> Use system media keys</label><p id="loop-status" role="status"></p><p id="media-key-status"></p><p>PCM tracks prebuffer the next queue item for gapless transitions when ready. Native transitions depend on Chromium and the file.</p><details><summary>Equalizer</summary><p>Ten bands, ±12 dB. Automatic headroom reduces boost clipping. Flat restores unity gain. Historical analysis uses the original PCM before EQ; timing stays synchronized.</p><div class="equalizer-bands" id="equalizer-bands"></div><button id="equalizer-reset">Flat equalizer</button></details></div>`;
   const $ = (id) => document.getElementById(id);
   const attempt = (action) => async () => {
     try {
@@ -118,10 +118,26 @@ export function setupLibraryManagement({
   };
   playback.querySelector('#media-keys').onchange = () => savePlayback();
   playback.querySelector('#repeat').onchange = () => {
-    queue.repeat = $('repeat').value;
+    const mode = $('repeat').value;
+    queue.repeat = mode === 'embedded' ? 'off' : mode;
     queue.resetOrder();
+    engine.setLoopMode(mode === 'embedded' ? 'embedded' : 'off');
+    refreshLoop();
     savePlayback();
   };
+  function refreshLoop() {
+    const select = playback.querySelector('#repeat');
+    select.value = engine.loopMode === 'embedded' ? 'embedded' : queue.repeat;
+    select.querySelector('[value=embedded]').disabled = !engine.loopMetadata;
+    const loop = engine.loopMetadata;
+    playback.querySelector('#loop-status').textContent = loop
+      ? `Embedded loop: ${(loop.startFrame / loop.sampleRate).toFixed(3)}–${(loop.endFrameExclusive / loop.sampleRate).toFixed(3)} s (${loop.source}). ${engine.loopWarnings.join('; ')}`
+      : engine.loopPending
+        ? 'Reading embedded loop metadata…'
+        : engine.loopWarnings.join('; ') ||
+          'No valid embedded loop markers in this track.';
+  }
+  engine.addEventListener('loopchange', refreshLoop);
   const bands = frequencies.map((frequency, index) => {
     const label = document.createElement('label');
     label.textContent =
@@ -167,7 +183,7 @@ export function setupLibraryManagement({
     if (library.playlists.some((p) => p.id === selected))
       select.value = selected;
     playback.querySelector('#shuffle').checked = queue.shuffle;
-    playback.querySelector('#repeat').value = queue.repeat;
+    refreshLoop();
     bands.forEach((band, index) => {
       band.input.value = engine.equalizerValues[index];
       band.output.value = `${engine.equalizerValues[index]} dB`;

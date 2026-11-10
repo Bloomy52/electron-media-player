@@ -110,6 +110,7 @@ function savePlayback() {
     .playback({
       shuffle: playlist.shuffle,
       repeat: playlist.repeat,
+      loopMode: engine.loopMode,
       equalizer: engine.equalizerValues,
       mediaKeys: $('media-keys').checked,
     })
@@ -122,7 +123,15 @@ function scheduleNext() {
   clearTimeout(prefetchTimer);
   const sequence = ++prefetchSequence;
   prefetchTimer = setTimeout(async () => {
-    if (!initialized || !engine.track || engine.paused || engine.failed) return;
+    if (
+      !initialized ||
+      !engine.track ||
+      engine.paused ||
+      engine.failed ||
+      engine.activeLoop ||
+      (engine.loopMode === 'embedded' && engine.loopPending)
+    )
+      return;
     const index = playlist.plan(1, true);
     const next = playlist.tracks[index];
     if (!next || next.missing || next.error) {
@@ -139,6 +148,7 @@ function scheduleNext() {
     }
   }, 100);
 }
+engine.addEventListener('loopchange', scheduleNext);
 engine.addEventListener('playing', scheduleNext);
 engine.addEventListener('play', scheduleNext);
 engine.addEventListener('seeked', scheduleNext);
@@ -1203,6 +1213,9 @@ library
     playlist.repeat = ['off', 'one', 'all'].includes(snapshot.playback?.repeat)
       ? snapshot.playback.repeat
       : 'off';
+    engine.setLoopMode(
+      snapshot.playback?.loopMode === 'embedded' ? 'embedded' : 'off',
+    );
     engine.setEqualizer(snapshot.playback?.equalizer);
     $('media-keys').checked = snapshot.playback?.mediaKeys !== false;
     initialized = true;

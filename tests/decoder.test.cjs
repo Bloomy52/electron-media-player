@@ -318,3 +318,121 @@ test('worklet performs gapless PCM handoff inside one render quantum and cancels
   assert.equal(node.epoch, 3);
   assert.equal(messages.filter((m) => m.type === 'ended').length, 1);
 });
+test('worklet wraps PCM loop frames inside render quanta, including single-frame loops, and keeps audio/taps continuous', () => {
+  let Processor;
+  const messages = [];
+  vm.runInNewContext(fs.readFileSync('src/audio/pcm-worklet.js', 'utf8'), {
+    AudioWorkletProcessor: class {
+      port = { postMessage: (data) => messages.push(data) };
+    },
+    registerProcessor: (_, klass) => {
+      Processor = klass;
+    },
+    sampleRate: 48000,
+    Float32Array,
+    Int32Array,
+    Atomics,
+    Number,
+    Math,
+  });
+  const node = new Processor();
+  const buffer = new SharedArrayBuffer(32 + 1024 * 8);
+  const controls = new Int32Array(buffer, 0, 8);
+  new Float32Array(buffer, 32).fill(0.25);
+  controls[2] = 1024;
+  node.port.onmessage({
+    data: {
+      type: 'source',
+      mode: 'pcm',
+      buffer,
+      epoch: 2,
+      positionFrames: 0,
+      loop: { startFrame: 2, endFrameExclusive: 5, sampleRate: 48000 },
+    },
+  });
+  node.port.onmessage({ data: { type: 'play', value: true } });
+  const output = [new Float32Array(128), new Float32Array(128)];
+  node.process([], [output]);
+  assert.equal(node.frames, 2 + ((128 - 5) % 3));
+  assert.ok(output.every((c) => c.every((x) => x === 0.25)));
+  assert.equal(
+    messages.filter((m) => m.type === 'loopcycle').length,
+    1,
+    'cycle messages are batched per quantum',
+  );
+  assert.equal(messages.find((m) => m.type === 'loopcycle').cycles, 42);
+  assert.equal(messages.filter((m) => m.type === 'ended').length, 0);
+  node.port.onmessage({ data: { type: 'play', value: false } });
+  const frames = node.frames;
+  node.process([], [output]);
+  assert.equal(node.frames, frames);
+  assert.ok(output[0].every((x) => x === 0));
+  node.port.onmessage({
+    data: {
+      type: 'source',
+      mode: 'pcm',
+      buffer,
+      epoch: 3,
+      positionFrames: 1,
+      loop: { startFrame: 1, endFrameExclusive: 2, sampleRate: 48000 },
+    },
+  });
+  node.port.onmessage({ data: { type: 'play', value: true } });
+  node.process([], [output]);
+  assert.equal(node.frames, 1);
+  assert.equal(messages.at(-1).cycles, 128);
+  node.port.onmessage({
+    data: { type: 'source', mode: 'pcm', buffer, epoch: 4, positionFrames: 10 },
+  });
+  node.process([], [output]);
+  assert.equal(node.frames, 138, 'a replacement source drops stale loop state');
+});
+
+test('worklet represents sub-device-frame source loops without stalling at rounded endpoints', () => {
+  let Processor;
+  vm.runInNewContext(fs.readFileSync('src/audio/pcm-worklet.js', 'utf8'), {
+    AudioWorkletProcessor: class {
+      port = { postMessage() {} };
+    },
+    registerProcessor: (_, klass) => {
+      Processor = klass;
+    },
+    sampleRate: 48000,
+    Float32Array,
+    Int32Array,
+    Atomics,
+    Number,
+    Math,
+  });
+  const node = new Processor();
+  const buffer = new SharedArrayBuffer(32 + 1024 * 8);
+  new Float32Array(buffer, 32).fill(0.25);
+  new Int32Array(buffer, 0, 8)[2] = 1024;
+  node.port.onmessage({
+    data: {
+      type: 'source',
+      mode: 'pcm',
+      buffer,
+      epoch: 1,
+      positionFrames: 1,
+      loop: { startFrame: 1, endFrameExclusive: 2, sampleRate: 96000 },
+    },
+  });
+  node.port.onmessage({ data: { type: 'play', value: true } });
+  const out = [new Float32Array(128), new Float32Array(128)];
+  node.process([], [out]);
+  assert.ok(out[0].every((x) => x === 0.25));
+  assert.equal(node.frames, 1);
+  node.port.onmessage({
+    data: {
+      type: 'source',
+      mode: 'pcm',
+      buffer,
+      epoch: 2,
+      positionFrames: 48000,
+      loop: { startFrame: 0, endFrameExclusive: 44100, sampleRate: 44100 },
+    },
+  });
+  node.process([], [out]);
+  assert.equal(node.frames, 128);
+});

@@ -471,6 +471,8 @@ class LibraryStore {
       (settings.mediaKeys !== undefined &&
         typeof settings.mediaKeys !== 'boolean') ||
       !['off', 'one', 'all'].includes(settings.repeat) ||
+      (settings.loopMode !== undefined &&
+        !['off', 'embedded'].includes(settings.loopMode)) ||
       !Array.isArray(settings.equalizer) ||
       settings.equalizer.length !== 10 ||
       settings.equalizer.some(
@@ -481,6 +483,7 @@ class LibraryStore {
     this.data.playback = {
       shuffle: settings.shuffle,
       repeat: settings.repeat,
+      loopMode: settings.loopMode || 'off',
       equalizer: settings.equalizer,
       mediaKeys: settings.mediaKeys !== false,
     };

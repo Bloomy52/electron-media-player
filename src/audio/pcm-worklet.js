@@ -19,6 +19,21 @@ class PCMOutput extends AudioWorkletProcessor {
         this.control = data.buffer ? new Int32Array(data.buffer, 0, 8) : null;
         this.samples = data.buffer ? new Float32Array(data.buffer, 32) : null;
         this.frames = data.positionFrames || 0;
+        this.loop = data.loop
+          ? {
+              start: Math.round(
+                (data.loop.startFrame * sampleRate) / data.loop.sampleRate,
+              ),
+              end: Math.round(
+                (data.loop.endFrameExclusive * sampleRate) /
+                  data.loop.sampleRate,
+              ),
+            }
+          : null;
+        if (this.loop)
+          this.loop.end = Math.max(this.loop.end, this.loop.start + 1);
+        if (this.loop && this.frames >= this.loop.end)
+          this.frames = this.loop.start;
         this.epoch = data.epoch;
         // Unknown until the first PCM callback: even a prefilled ring must announce playing.
         this.waiting = null;
@@ -52,6 +67,7 @@ class PCMOutput extends AudioWorkletProcessor {
     const output = outputs[0];
     const length = output[0].length;
     let count = 0;
+    let cycles = 0;
     for (const channel of output) channel.fill(0);
     if (this.mode === 'native') {
       for (let channel = 0; channel < output.length; channel++) {
@@ -63,7 +79,11 @@ class PCMOutput extends AudioWorkletProcessor {
       let eof = false;
       while (offset < length) {
         const available = Atomics.load(this.control, 2);
-        const take = Math.min(length - offset, available);
+        const take = Math.min(
+          length - offset,
+          available,
+          this.loop ? this.loop.end - this.frames : Infinity,
+        );
         const capacity = this.samples.length / 2;
         const read = Atomics.load(this.control, 0);
         for (let i = 0; i < take; i++)
@@ -78,6 +98,10 @@ class PCMOutput extends AudioWorkletProcessor {
           this.frames += take;
           count += take;
           offset += take;
+          if (this.loop && this.frames >= this.loop.end) {
+            this.frames = this.loop.start;
+            cycles++;
+          }
         }
         eof =
           !!Atomics.load(this.control, 5) &&
@@ -103,6 +127,7 @@ class PCMOutput extends AudioWorkletProcessor {
             continue;
           }
         }
+        if (take && offset < length && !eof) continue;
         break;
       }
       if (eof && !this.finished) {
@@ -125,6 +150,13 @@ class PCMOutput extends AudioWorkletProcessor {
           });
       }
     }
+    if (cycles)
+      this.port.postMessage({
+        type: 'loopcycle',
+        epoch: this.epoch,
+        frames: this.frames,
+        cycles,
+      });
     if (++this.tick % 20 === 0 && this.mode === 'pcm')
       this.port.postMessage({
         type: 'position',

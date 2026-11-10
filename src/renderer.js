@@ -1,4 +1,5 @@
 import './index.css';
+import { setupPlayerMenus } from './interfaces/menus';
 import { InterfaceController } from './interfaces/controller';
 import { renderAlbums } from './library/album-view';
 import { libraryEntries, albumEntries } from './library/presentation.cjs';
@@ -904,14 +905,8 @@ $('help').onclick = () =>
     'Open audio files or drop them here. Double-click or press Enter on a track to play. × removes a track. Space toggles playback.',
   );
 const playerRoot = document.querySelector('.player');
-const closeMenus = () =>
-  playerRoot
-    .querySelectorAll(
-      '.historical-menubar details[open], .task-tabs details[open], .wmp12-library-tools details[open], .wmp12-now-options details[open]',
-    )
-    .forEach((menu) => {
-      menu.open = false;
-    });
+const playerMenus = setupPlayerMenus(playerRoot);
+const closeMenus = () => playerMenus.close();
 const commands = {
   'playback-options': () => {
     management.playback.open = !management.playback.open;
@@ -1016,14 +1011,6 @@ playerRoot.addEventListener('input', (event) => {
     renderLibrary();
   }
 });
-const dismissMenus = (event) => {
-  if (
-    !event.target.closest(
-      '.historical-menubar, .task-tabs, .wmp12-library-tools, .wmp12-now-options',
-    )
-  )
-    closeMenus();
-};
 playerRoot.addEventListener(
   'contextmenu',
   (event) => {
@@ -1043,9 +1030,8 @@ playerRoot.addEventListener(
   },
   true,
 );
-document.addEventListener('click', dismissMenus);
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') closeMenus();
+  if (event.key === 'Escape') playerMenus.close(true);
   if (
     event.ctrlKey &&
     event.key.toLowerCase() === 'm' &&
@@ -1090,7 +1076,7 @@ window.addEventListener('beforeunload', () => {
   clearTimeout(prefetchTimer);
   library.destroy();
   interfaces.destroy();
-  document.removeEventListener('click', dismissMenus);
+  playerMenus.destroy();
   cleanupVisualControls();
   visuals.removeEventListener('selectionchange', onVisualizationSelection);
   visuals.destroy();

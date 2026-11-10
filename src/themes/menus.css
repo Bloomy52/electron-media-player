@@ -1,0 +1,45 @@
+/* Use each generation's existing chrome palette, rather than a shared beige popup. */
+.player .historical-menubar {
+  background: var(--visual-menu-bg, #d4d0c8);
+  color: var(--visual-menu-text, #111);
+  border-bottom-color: var(--visual-menu-divider, #807d78);
+  font-family: var(--visual-menu-font, Tahoma, sans-serif);
+}
+.player .historical-menubar > button {
+  color: inherit;
+}
+.player .menu-popup {
+  z-index: 30;
+  background: var(--visual-menu-bg, #e8e5df);
+  color: var(--visual-menu-text, #111);
+  border: var(--visual-menu-border, 2px outset #fff);
+  border-radius: var(--visual-menu-radius, 0);
+  box-shadow: var(--visual-menu-shadow, 2px 3px 5px #0006);
+  font-family: var(--visual-menu-font, Tahoma, sans-serif);
+}
+.player .menu-popup button {
+  color: var(--visual-menu-text, #111);
+  border-radius: var(--visual-menu-item-radius, 0);
+}
+.player .menu-popup button:is(:hover, :focus-visible),
+.player .historical-menubar summary:is(:hover, :focus-visible),
+.player .historical-menubar details[open] > summary,
+.player .historical-menubar > button:is(:hover, :focus-visible) {
+  background: var(--visual-menu-active, #173d7b);
+  color: var(--visual-menu-active-text, #fff);
+}
+.player .menu-popup button:focus-visible,
+.player .historical-menubar summary:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -3px;
+}
+/* Raise the open host above sibling task strips, not just its popup's stacking context. */
+.player
+  :is(
+    .historical-menubar,
+    .task-tabs,
+    .wmp12-library-tools,
+    .wmp12-now-options
+  ):has(details[open]) {
+  z-index: 40;
+}

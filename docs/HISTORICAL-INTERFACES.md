@@ -25,6 +25,8 @@ The **Now Playing** and **Library** task tabs work; their arrows expose relevant
 list. WMP 10's Quick Access selector selects a track. WMP 11's back/forward buttons navigate view/category/
 album history instead of offering Quick Access.
 
+Only one classic/task/Organize menu opens at a time; selecting another heading or a direct bar command dismisses its peers. Outside clicks dismiss menus, and Escape returns focus to the opening heading. Popups use each generation’s existing palette, border, font and selection treatment.
+
 WMP 10 browses All Music, Album Artist and Album with shared detail rows and live search. WMP 11 adds
 album tiles using embedded JPEG/PNG covers, per-album tracks, Artists and Songs views. Click a tile to
 browse it; double-click or Enter selects or adds that track in the shared queue and plays it. **Play first track**

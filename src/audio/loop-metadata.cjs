@@ -85,7 +85,10 @@ async function readLoopMetadata(file) {
         dataSize,
         pcm = false,
         sustain,
-        definitions = 0;
+        definitions = 0,
+        soundBytes,
+        aiffFrameBytes,
+        aiffPCM = false;
       const markers = new Map();
       for (let o = 12; o < limit; ) {
         const h = await read(o, 8);
@@ -98,6 +101,13 @@ async function readLoopMetadata(file) {
             throw new Error('Multiple WAV data chunks');
           dataSize = n;
         }
+        if (!le && id === 'SSND') {
+          if (soundBytes !== undefined || n < 8)
+            throw new Error('Invalid SSND chunk');
+          const h = await read(p, 8);
+          soundBytes = n - 8 - view(h).getUint32(0, false);
+          if (soundBytes < 0) throw new Error('Invalid SSND offset');
+        }
         if (['fmt ', 'COMM', 'smpl', 'MARK', 'INST'].includes(id)) {
           const b = await read(p, n);
           const v = view(b);
@@ -109,10 +119,19 @@ async function readLoopMetadata(file) {
               [1, 3].includes(format) ||
               (format === 65534 &&
                 n >= 40 &&
-                [1, 3].includes(v.getUint32(24, true)));
+                [1, 3].includes(v.getUint32(24, true)) &&
+                Array.from(b.subarray(28, 40)).join(',') ===
+                  '0,0,16,0,128,0,0,170,0,56,155,113');
           }
           if (!le && id === 'COMM') {
             frames = v.getUint32(2, false);
+            aiffFrameBytes =
+              v.getUint16(0, false) * Math.ceil(v.getUint16(6, false) / 8);
+            aiffPCM =
+              text(header, 8, 4) === 'AIFF' ||
+              ['NONE', 'sowt', 'fl32', 'fl64', 'FL32', 'FL64'].includes(
+                text(b, 18, 4),
+              );
             const exp = v.getUint16(8, false);
             rate =
               (exp & 0x8000 ? -1 : 1) *
@@ -176,6 +195,14 @@ async function readLoopMetadata(file) {
       }
       if (le && pcm && alignment && dataSize % alignment === 0)
         frames = dataSize / alignment;
+      if (
+        !le &&
+        aiffPCM &&
+        (!aiffFrameBytes ||
+          soundBytes === undefined ||
+          soundBytes < frames * aiffFrameBytes)
+      )
+        throw new Error('AIFF frame count exceeds sound data');
       if (sustain) {
         bounds = sustain.map((id) => markers.get(id));
         source = 'aiff-inst';
@@ -206,12 +233,19 @@ async function readLoopMetadata(file) {
         serial,
         codec,
         preSkip = 0,
-        gotComments = false;
+        gotComments = false,
+        sequence;
       for (let o = 0; o < file.size && !gotComments; ) {
         const h = await read(o, 27);
         const v = view(h);
         if (text(h, 0, 4) !== 'OggS' || h[4] !== 0)
           throw new Error('Invalid Ogg page');
+        if (!!(h[5] & 1) !== packetSize > 0)
+          throw new Error('Invalid Ogg continuation');
+        const currentSequence = v.getUint32(18, true);
+        if (sequence !== undefined && currentSequence !== sequence + 1)
+          throw new Error('Missing Ogg header page');
+        sequence = currentSequence;
         serial ??= v.getUint32(14, true);
         if (serial !== v.getUint32(14, true))
           throw new Error('Multiplexed Ogg loops unsupported');

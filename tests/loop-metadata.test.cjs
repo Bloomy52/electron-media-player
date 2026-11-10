@@ -97,3 +97,62 @@ test('metadata reading skips large WAV payloads and malformed metadata stays bou
   for (let i = 0; i < b.length; i += 7919)
     assert.equal((await parse(b.subarray(0, i))).loop, null);
 });
+test('multiple WAV loops select the first supported definition and never hide invalid selected bounds', async () => {
+  const template = wav();
+  const first = template.subarray(template.length - 60);
+  const body = Buffer.concat([first, first.subarray(36)]);
+  body.writeUInt32LE(2, 28);
+  body.writeUInt32LE(2, 40);
+  body.writeUInt32LE(100, 68);
+  body.writeUInt32LE(199, 72);
+  assert.equal(
+    (await parse(wav({ loops: false, extra: [chunk('smpl', body)] }))).loop
+      .startFrame,
+    100,
+  );
+  body.writeUInt32LE(0, 40);
+  body.writeUInt32LE(999999, 48);
+  assert.equal(
+    (await parse(wav({ loops: false, extra: [chunk('smpl', body)] }))).loop,
+    null,
+  );
+});
+test('AIFF rejects declared frames beyond physical sound data and FLAC rejects truncated comments', async () => {
+  const b = aiff();
+  b.writeUInt32BE(999999, 22);
+  assert.equal((await parse(b)).loop, null);
+  const f = flac();
+  f.writeUInt32LE(0xffffffff, 46);
+  assert.equal((await parse(f)).loop, null);
+});
+test('Vorbis comments spanning pages are reassembled and broken continuation is rejected', async () => {
+  const { page, comments } = require('./loop-fixtures.cjs');
+  const head = Buffer.alloc(30);
+  head.write('\x01vorbis');
+  head.writeUInt32LE(44100, 12);
+  const packet = Buffer.concat([
+    Buffer.from('\x03vorbis'),
+    comments([
+      'PADDING=' + 'x'.repeat(1000),
+      'LOOPSTART=100',
+      'LOOPLENGTH=200',
+    ]),
+  ]);
+  const firstPage = page(packet.subarray(0, 510), { sequence: 1 });
+  firstPage[26] = 2;
+  const unfinished = Buffer.concat([
+    firstPage.subarray(0, 29),
+    firstPage.subarray(30),
+  ]);
+  const second = page(packet.subarray(510), { flags: 1, sequence: 2 });
+  const build = () =>
+    Buffer.concat([
+      page(head, { flags: 2 }),
+      unfinished,
+      second,
+      page(Buffer.from([0]), { flags: 4, sequence: 3, granule: 176400n }),
+    ]);
+  assert.equal((await parse(build())).loop.endFrameExclusive, 300);
+  second[5] = 0;
+  assert.equal((await parse(build())).loop, null);
+});

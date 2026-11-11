@@ -3,7 +3,7 @@ const menus = `<div class="historical-menubar" aria-label="Player menus">
   <details><summary>View</summary><div class="menu-popup"><button data-view="now">Now Playing</button><button data-view="library">Media Library</button><button data-command="fullscreen">Full screen</button></div></details>
   <details><summary>Play</summary><div class="menu-popup"><button data-command="play">Play / Pause</button><button data-command="stop">Stop</button><button data-command="previous">Previous</button><button data-command="next">Next</button></div></details>
   <details><summary>Tools</summary><div class="menu-popup"><button data-command="settings">Visualization settings</button><button data-command="playback-options">Shuffle, repeat and equalizer…</button></div></details>
-  <button data-command="help">Help</button>
+  <details><summary>Help</summary><div class="menu-popup"><button data-command="help">Player help</button><button data-command="about">About Windows Media Player Reimagined</button></div></details>
 </div>`;
 function navigation(items, className) {
   return `<nav class="historical-navigation ${className}" aria-label="Player views">${items.map(([label, view, symbol]) => `<button ${view ? `data-view="${view}"` : 'disabled title="Not implemented in this local music player"'}><span aria-hidden="true">${symbol}</span><b>${label}</b></button>`).join('')}</nav>`;

@@ -6,6 +6,7 @@
   "description": "A classic Windows Media Player-inspired local music player with WMP 7/7.1 through 12 interfaces",
   "keywords": [],
   "license": "MIT",
+  "copyright": "Copyright (c) 2026 Louie Bloomberg",
   "author": {
     "name": "Louie Bloomberg",
     "email": "louie@lnbloomberg.net"

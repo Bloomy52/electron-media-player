@@ -1,3 +1,4 @@
+import { setupAboutDialog } from './about';
 import './index.css';
 import { setupPlayerMenus } from './interfaces/menus';
 import { InterfaceController } from './interfaces/controller';
@@ -917,7 +918,9 @@ $('help').onclick = () =>
 const playerRoot = document.querySelector('.player');
 const playerMenus = setupPlayerMenus(playerRoot);
 const closeMenus = () => playerMenus.close();
+const aboutDialog = setupAboutDialog(() => generation, closeMenus, status);
 const commands = {
+  about: () => aboutDialog.open(),
   'playback-options': () => {
     management.playback.open = !management.playback.open;
   },
@@ -1041,6 +1044,7 @@ playerRoot.addEventListener(
   true,
 );
 document.addEventListener('keydown', (event) => {
+  if (aboutDialog.isOpen()) return;
   if (event.key === 'Escape') playerMenus.close(true);
   if (
     event.ctrlKey &&
@@ -1062,6 +1066,7 @@ document.addEventListener('keydown', (event) => {
 });
 document.addEventListener('dragover', (event) => {
   event.preventDefault();
+  if (aboutDialog.isOpen()) return;
   document.body.classList.add('dragging');
 });
 document.addEventListener('dragleave', (event) => {
@@ -1070,6 +1075,7 @@ document.addEventListener('dragleave', (event) => {
 document.addEventListener('drop', (event) => {
   event.preventDefault();
   document.body.classList.remove('dragging');
+  if (aboutDialog.isOpen()) return;
   void addFiles([...event.dataTransfer.files]);
 });
 window.addEventListener('beforeunload', () => {
@@ -1087,6 +1093,7 @@ window.addEventListener('beforeunload', () => {
   library.destroy();
   interfaces.destroy();
   playerMenus.destroy();
+  aboutDialog.destroy();
   cleanupVisualControls();
   visuals.removeEventListener('selectionchange', onVisualizationSelection);
   visuals.destroy();

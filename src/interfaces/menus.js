@@ -1,6 +1,6 @@
 // Delegation survives generation changes, which replace the historical chrome.
 const hosts =
-  '.historical-menubar, .task-tabs, .wmp12-library-tools, .wmp12-now-options';
+  '.menubar, .historical-menubar, .task-tabs, .wmp12-library-tools, .wmp12-now-options';
 const selector = hosts
   .split(', ')
   .map((host) => `${host} details`)

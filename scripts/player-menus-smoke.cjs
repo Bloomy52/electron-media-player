@@ -50,7 +50,7 @@ async function main() {
         `document.querySelectorAll('.historical-menubar summary')[0].click()`,
       );
       await c.evaluate(
-        `document.querySelector('.historical-menubar > button').click()`,
+        `document.querySelector('.historical-menubar [data-command=help]').click()`,
       );
       assert.equal(
         await c.evaluate(openCount),

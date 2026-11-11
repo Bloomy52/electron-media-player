@@ -27,6 +27,7 @@ import { LibraryStore } from './library/store.cjs';
 import { readSelectedAudio } from './audio/local-files.cjs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import metadata from '../package.json';
 
 if (started) app.quit();
 const primaryInstance = app.requestSingleInstanceLock();
@@ -42,6 +43,20 @@ const trusted = (event) => {
   )
     throw new Error('Invalid sender');
 };
+ipcMain.handle('app:about', (event) => {
+  trusted(event);
+  return {
+    name: app.getName(),
+    version: app.getVersion(),
+    description: metadata.description,
+    author: metadata.author.name,
+    license: metadata.license,
+    copyright: metadata.copyright,
+    electron: process.versions.electron,
+    chromium: process.versions.chrome,
+    node: process.versions.node,
+  };
+});
 function libraryHandler(channel, operation) {
   ipcMain.handle(`library:${channel}`, async (event, ...args) => {
     trusted(event);
@@ -246,6 +261,15 @@ app.whenReady().then(() => {
             click: () => mainWindow?.webContents.send('audio:open-request'),
           },
           { role: 'close' },
+        ],
+      },
+      {
+        label: 'Help',
+        submenu: [
+          {
+            label: 'About Windows Media Player Reimagined',
+            click: () => mainWindow?.webContents.send('app:about-request'),
+          },
         ],
       },
       {

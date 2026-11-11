@@ -1,0 +1,129 @@
+.about-dialog {
+  width: min(510px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 2px solid #61758e;
+  border-radius: 7px;
+  background: #ece9d8;
+  color: #152447;
+  box-shadow: 0 14px 50px #0008;
+  font:
+    13px Tahoma,
+    Arial,
+    sans-serif;
+}
+.about-dialog::backdrop {
+  background: #07152c66;
+}
+.about-titlebar {
+  padding: 10px 14px;
+  background: linear-gradient(#4388e4, #154993);
+  color: white;
+  font-weight: bold;
+}
+.about-content {
+  padding: 20px;
+}
+.about-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.about-brand .emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(#4fa7ef, #154993);
+  border: 2px solid #d7efff;
+  color: white;
+  font-size: 25px;
+}
+.about-dialog h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.about-dialog dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+}
+.about-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.about-dialog p {
+  line-height: 1.5;
+}
+.about-disclaimer {
+  font-size: 12px;
+}
+.about-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.about-dialog button {
+  min-width: 80px;
+  padding: 6px 20px;
+  font: inherit;
+  color: #152447;
+  background: linear-gradient(#fff, #dce4ed);
+}
+.about-dialog button:focus-visible {
+  outline: 2px solid #1763ba;
+  outline-offset: 3px;
+}
+.about-dialog[data-generation='7'] {
+  border-radius: 0;
+  background: #d4d0c8;
+  border: 3px outset #eee;
+}
+.about-dialog[data-generation='7'] .about-titlebar {
+  background: linear-gradient(90deg, #0a246a, #a6caf0);
+}
+.about-dialog[data-generation='10'] .about-titlebar {
+  background: linear-gradient(#9cbde7, #285d9e);
+}
+.about-dialog[data-generation='11'] {
+  background: #222a36;
+  color: #f1f5ff;
+  border-color: #596575;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.about-dialog[data-generation='11'] .about-titlebar {
+  background: linear-gradient(#58616f, #111722);
+}
+.about-dialog[data-generation='12'] {
+  background: #f1f6fc;
+  border-color: #98bad6;
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.about-dialog[data-generation='12'] .about-titlebar {
+  background: linear-gradient(#e1f2ff, #accce7);
+  color: #15334d;
+}
+
+/* WMP 8 keeps its original shared menu bar. */
+.menubar details {
+  position: relative;
+}
+.menubar summary {
+  list-style: none;
+  cursor: default;
+  padding: 5px 12px;
+}
+.menubar summary::-webkit-details-marker {
+  display: none;
+}
+.menubar summary:hover,
+.menubar details[open] summary {
+  background: #dfe9fa;
+}
+
+.about-dialog[data-generation='11'] button {
+  color: #f1f5ff;
+  background: linear-gradient(#58616f, #242c38);
+  border: 1px solid #8293a9;
+}

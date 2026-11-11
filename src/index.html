@@ -21,8 +21,16 @@
       <div class="menubar">
         <button id="open">File · Open…</button
         ><button id="view-menu">View · Media Library</button
-        ><button id="play-menu">Play / Pause</button
-        ><button id="help">Help</button>
+        ><button id="play-menu">Play / Pause</button>
+        <details>
+          <summary>Help</summary>
+          <div class="menu-popup">
+            <button id="help">Player help</button
+            ><button data-command="about">
+              About Windows Media Player Reimagined
+            </button>
+          </div>
+        </details>
       </div>
       <div class="workspace">
         <nav aria-label="Player views">

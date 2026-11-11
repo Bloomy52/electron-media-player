@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 contextBridge.exposeInMainWorld('playerFiles', {
+  about: () => ipcRenderer.invoke('app:about'),
+  onAboutRequest: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('app:about-request', listener);
+    return () => ipcRenderer.removeListener('app:about-request', listener);
+  },
   mediaKeys: (enabled) => ipcRenderer.invoke('media:enable', enabled),
   onMediaCommand: (callback) => {
     const listener = (_event, command) => {

@@ -198,6 +198,27 @@ const createWindow = () => {
       : MAIN_WINDOW_WEBPACK_ENTRY,
   );
 };
+// Native menu actions remain available after the last macOS window is closed.
+const pendingAboutRequests = new WeakSet();
+function showPlayerAbout() {
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  const window = mainWindow;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+  const contents = window.webContents;
+  const send = () => {
+    pendingAboutRequests.delete(contents);
+    if (!window.isDestroyed() && !contents.isDestroyed())
+      contents.send('app:about-request');
+  };
+  if (contents.isLoadingMainFrame()) {
+    if (!pendingAboutRequests.has(contents)) {
+      pendingAboutRequests.add(contents);
+      contents.once('did-finish-load', send);
+    }
+  } else send();
+}
 ipcMain.handle('visualization:visible', (event) => {
   if (
     event.sender !== mainWindow?.webContents ||
@@ -249,41 +270,53 @@ app.whenReady().then(() => {
       return new Response('Application asset not found', { status: 404 });
     }
   });
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
-      {
-        label: 'File',
-        submenu: [
-          {
-            label: 'Open…',
-            accelerator: 'CmdOrCtrl+O',
-            click: () => mainWindow?.webContents.send('audio:open-request'),
-          },
-          { role: 'close' },
-        ],
-      },
-      {
-        label: 'Help',
-        submenu: [
-          {
-            label: 'About Windows Media Player Reimagined',
-            click: () => mainWindow?.webContents.send('app:about-request'),
-          },
-        ],
-      },
-      {
-        label: 'View',
-        submenu: [
-          { role: 'reload' },
-          { role: 'toggleDevTools' },
-          { role: 'resetZoom' },
-          { role: 'zoomIn' },
-          { role: 'zoomOut' },
-        ],
-      },
-    ]),
-  );
+  // Retain Electron's standard macOS items, replacing only its native About role.
+  const macAppItems =
+    process.platform === 'darwin'
+      ? Menu.buildFromTemplate([
+          { role: 'appMenu' },
+        ]).items[0].submenu.items.map((item) =>
+          item.role === 'about'
+            ? { id: 'about-player', label: item.label, click: showPlayerAbout }
+            : item,
+        )
+      : null;
+  const applicationMenu = Menu.buildFromTemplate([
+    ...(macAppItems
+      ? [{ role: 'appMenu', submenu: Menu.buildFromTemplate(macAppItems) }]
+      : []),
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'Open…',
+          accelerator: 'CmdOrCtrl+O',
+          click: () => mainWindow?.webContents.send('audio:open-request'),
+        },
+        { role: 'close' },
+      ],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'About Windows Media Player Reimagined',
+          click: showPlayerAbout,
+        },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'toggleDevTools' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+      ],
+    },
+  ]);
+  Menu.setApplicationMenu(applicationMenu);
   createWindow();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();

@@ -15,7 +15,7 @@ npm start
 
 Open music with File → Open or drag files onto the player. Play/pause, stop, previous/next, seeking and volume are available in every interface. Double-click a playlist/library track, or focus it and press Enter, to play. The historical interfaces also expose playlist/Quick Access selection, five-second seek buttons, mute, and functional File/View/Play/Tools menus.
 
-**Help → About Windows Media Player Reimagined** shows the app/runtime versions and selected interface in a themed modal. Close with OK or Escape; music continues playing. In WMP 10–12, use Ctrl+M to show classic menus (WMP 12: Library view), or use the native application Help menu.
+**Help → About Windows Media Player Reimagined** shows the app/runtime versions and selected interface in a themed modal. On macOS, **Electron Media Player → About Electron Media Player** opens this same dialog. Close with OK or Escape; music continues playing. In WMP 10–12, use Ctrl+M to show classic menus (WMP 12: Library view), or use the native application Help menu.
 
 Player menus support Up/Down, Home/End and Left/Right navigation. Escape dismisses a menu and restores focus to its heading; Tab can leave the menu. Popups use the selected interface palette, stay within the window, and dismiss when another menu opens or the window loses focus.
 

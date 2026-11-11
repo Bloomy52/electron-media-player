@@ -10,7 +10,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
       <div class="about-brand"><span class="emblem" aria-hidden="true">▶</span><div class="about-heading"><h1 id="about-title">Electron Media Player</h1><p data-about="interface"></p></div></div>
       <dl></dl>
       <p data-about="description"></p>
-      <div class="about-project"><p data-about="author"></p><p data-about="license"></p><p data-about="copyright"></p></div>
+      <div class="about-project"><p data-about="copyright"></p><p data-about="license"></p></div>
       <p class="about-disclaimer">An independently developed project. Not affiliated with, endorsed by, or sponsored by Microsoft.</p>
     </div>
     <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;
@@ -35,9 +35,9 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
         `Selected interface: Electron Media Player ${getGeneration() === '7' ? '7 / 7.1' : getGeneration()}`,
       );
       fill('description', info.description);
-      fill('copyright', info.copyright);
-      fill('author', `Author: ${info.author}`);
-      fill('license', `License: ${info.license}`);
+      const copyright = info.copyright.replace(/\(c\)/i, '©');
+      fill('copyright', copyright.endsWith('.') ? copyright : `${copyright}.`);
+      fill('license', `Licensed under the ${info.license} License.`);
       const list = dialog.querySelector('dl');
       list.replaceChildren();
       for (const [label, value] of [

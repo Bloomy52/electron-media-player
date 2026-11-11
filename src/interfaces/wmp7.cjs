@@ -1,9 +1,9 @@
 const { menus, navigation, libraryTree } = require('./chrome.cjs');
 module.exports = {
   id: '7',
-  label: 'Electron Media Player 7',
+  label: 'Electron Media Player 7.1',
   badge: '7 / 7.1',
-  template: `<div class="historical-title"><strong>Electron Media Player</strong><small>7</small><div data-slot="generation"></div></div>
+  template: `<div class="historical-title"><strong>Electron Media Player</strong><small>7.1</small><div data-slot="generation"></div></div>
     ${menus}
     <div class="wmp7-housing">
       <div class="wmp7-quickbar"><span>Electron Media</span><button data-view="now" aria-label="Show Now Playing">▥</button><button data-view="library" aria-label="Show Media Library">▤</button><label>Playlist <select data-quickaccess aria-label="Current playlist track"></select></label></div>

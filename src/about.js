@@ -5,7 +5,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   dialog.className = 'about-dialog';
   dialog.setAttribute('aria-labelledby', 'about-title');
   dialog.innerHTML = `
-    <div class="about-titlebar">About Windows Media Player Reimagined</div>
+    <div class="about-titlebar">About Electron Media Player</div>
     <div class="about-content">
       <div class="about-brand"><span class="emblem" aria-hidden="true">▶</span><div class="about-heading"><h1 id="about-title">Electron Media Player</h1><p data-about="interface"></p></div></div>
       <dl></dl>

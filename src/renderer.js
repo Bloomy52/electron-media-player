@@ -911,13 +911,9 @@ function showView(view, remember = true) {
 }
 $('view-menu').onclick = () =>
   showView($('library-view').hidden ? 'library' : 'now');
-$('help').onclick = () =>
-  status(
-    'Open audio files or drop them here. Double-click or press Enter on a track to play. × removes a track. Space toggles playback.',
-  );
 const playerRoot = document.querySelector('.player');
 const playerMenus = setupPlayerMenus(playerRoot);
-const closeMenus = () => playerMenus.close();
+const closeMenus = (restoreFocus = false) => playerMenus.close(restoreFocus);
 const aboutDialog = setupAboutDialog(() => generation, closeMenus, status);
 const commands = {
   about: () => aboutDialog.open(),
@@ -944,6 +940,7 @@ const commands = {
   'classic-menus': () => {
     const menus = playerRoot.querySelector('.tabbed-classic-menus');
     if (!menus) return;
+    closeMenus();
     menus.hidden = !menus.hidden;
     for (const button of playerRoot.querySelectorAll(
       '[data-command="classic-menus"]',
@@ -991,22 +988,24 @@ playerRoot.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
   if (button.dataset.view) {
+    closeMenus(true);
     showView(button.dataset.view);
-    closeMenus();
   }
-  if (button.dataset.libraryGroup)
+  if (button.dataset.libraryGroup) {
+    closeMenus(true);
     selectLibraryGroup(button.dataset.libraryGroup);
+  }
   if (button.dataset.nowDisplay) {
+    closeMenus(true);
     setNowDisplay(button.dataset.nowDisplay);
     showView('now');
-    closeMenus();
   }
   if (
     button.dataset.command &&
     Object.hasOwn(commands, button.dataset.command)
   ) {
+    closeMenus(true);
     commands[button.dataset.command]();
-    closeMenus();
   }
 });
 playerRoot.addEventListener('change', (event) => {

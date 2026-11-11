@@ -96,6 +96,9 @@ export function setupVisualizationMenu(visuals, select, wake) {
     );
   }
   function open() {
+    document.dispatchEvent(
+      new CustomEvent('player-menu-open', { detail: menu }),
+    );
     refresh();
     menu.hidden = false;
     place();
@@ -144,6 +147,10 @@ export function setupVisualizationMenu(visuals, select, wake) {
       target.focus();
     }
   };
+  const otherMenu = (event) => {
+    if (event.detail !== menu) close();
+  };
+  document.addEventListener('player-menu-open', otherMenu);
   menu.addEventListener('keydown', key);
   document.addEventListener('pointerdown', outside);
   return {
@@ -156,6 +163,7 @@ export function setupVisualizationMenu(visuals, select, wake) {
     destroy() {
       close();
       resize.disconnect();
+      document.removeEventListener('player-menu-open', otherMenu);
       toggle.onclick = null;
       menu.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', outside);

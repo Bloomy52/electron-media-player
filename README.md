@@ -17,6 +17,8 @@ Open music with File → Open or drag files onto the player. Play/pause, stop, p
 
 **Help → About Windows Media Player Reimagined** shows the app/runtime versions and selected interface in a themed modal. Close with OK or Escape; music continues playing. In WMP 10–12, use Ctrl+M to show classic menus (WMP 12: Library view), or use the native application Help menu.
 
+Player menus support Up/Down, Home/End and Left/Right navigation. Escape dismisses a menu and restores focus to its heading; Tab can leave the menu. Popups use the selected interface palette, stay within the window, and dismiss when another menu opens or the window loses focus.
+
 WMP 7/7.1 uses a sculpted silver housing, a broad task strip, a separate console/readout, and a category-based library. WMP 9 uses a compact task strip, a Quick Access toolbar, an inline transport deck, and a searchable library with artist/album grouping. WMP 8 retains its existing XP-inspired layout. WMP 10 adds metallic-blue task tabs and a tree/detail library. WMP 11 has glossy dark chrome, album tiles/details, Music navigation, tab menus and static Album Art display. WMP 12 has a light Library with Organize and Play/Burn/Sync controls, plus a separate simplified Now Playing surface. Use its lower-right mode button to enter Now Playing and upper-right Library button to return. Unsupported services remain disabled. See [historical interfaces](docs/HISTORICAL-INTERFACES.md) for controls, references and approximations. These are approximations built with original HTML/CSS and symbols, rather than copies of proprietary skins.
 
 Choose a historical family/preset below the canvas (WMP 7–11) or from the Visualizations flyout/right-click menu. Arrows and Alt+Left/Right change families; Alt+Up/Down changes presets. F11 toggles fullscreen, Escape exits. Fullscreen has navigation/settings and idle controls. Settings exposes compatibility, sensitivity, layout, resolution, renderer and pacing; custom effects also have palettes and effect controls. The default catalog follows each selected WMP generation.
@@ -64,6 +66,9 @@ npm start -- -- --remote-debugging-port=9223 --user-data-dir=/private/tmp/wmp-re
 node scripts/interfaces-smoke.cjs
 node scripts/generations-smoke.cjs
 node scripts/generation-presets-smoke.cjs
+node scripts/player-menus-smoke.cjs
+node scripts/menu-interaction-smoke.cjs
+node scripts/about-smoke.cjs
 ```
 
 The check uses `test_music/Electrodrome.wav`. This local WAV also contains a valid embedded loop. That folder is a local, ignored fixture and is not included in the app. Set `WMP_TEST_MUSIC` to another local WAV path if needed, and `WMP_TEST_PORT` to change the debugging port. Use an isolated `--user-data-dir` for integration tests. The check reloads the dedicated player, populates its queue, checks playing/paused switching and shared state, exercises interface controls, and saves screenshots in a temporary directory. It restores saved preferences afterward. It can change the dedicated profile's persistent library, queue and playlists; never run it against your personal library profile.

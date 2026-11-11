@@ -33,13 +33,46 @@
   outline: 1px dotted currentColor;
   outline-offset: -3px;
 }
-/* Raise the open host above sibling task strips, not just its popup's stacking context. */
+/* Shared popup behavior, using each historical presentation's existing palette. */
 .player
   :is(
+    .menubar,
     .historical-menubar,
     .task-tabs,
     .wmp12-library-tools,
     .wmp12-now-options
   ):has(details[open]) {
+  position: relative;
   z-index: 40;
+}
+.player .menu-popup {
+  position: fixed;
+  z-index: 1;
+  width: max-content;
+  min-width: min(190px, calc(100vw - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 12px var(--visual-menu-font);
+}
+.player .menu-popup button {
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+  text-align: left;
+}
+.player
+  :is(
+    .menubar,
+    .historical-menubar,
+    .task-tabs,
+    .wmp12-library-tools,
+    .wmp12-now-options
+  )
+  summary:focus-visible {
+  outline: 2px solid #ed9f26;
+  outline-offset: -2px;
+}
+.wmp12-library-tools summary::-webkit-details-marker,
+.wmp12-now-options summary::-webkit-details-marker {
+  display: none;
 }

@@ -21,7 +21,9 @@ async function main() {
           "document.querySelector('[data-view=library]').click()",
         );
       if (generation === '8') {
-        results.push('8: direct menu buttons retained');
+        results.push(
+          '8: shared buttons retained; Help covered by menu-interaction-smoke.cjs',
+        );
         continue;
       }
       await c.evaluate(

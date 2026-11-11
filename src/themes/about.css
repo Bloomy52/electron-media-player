@@ -1,12 +1,37 @@
+/* Original dialog chrome follows the materials used by each player interface. */
 .about-dialog {
-  width: min(510px, calc(100vw - 32px));
+  --about-text: #152447;
+  --about-surface: linear-gradient(115deg, #eff2f8, #b6c3d9 75%, #d8dfed);
+  --about-title: linear-gradient(110deg, #213a71, #6287c4 65%, #253e73);
+  --about-title-text: #fff;
+  --about-border: #8393af;
+  --about-panel: #edf2fa;
+  --about-panel-border: #94a6c2;
+  --about-footer: linear-gradient(#dce4f1, #aabbd6);
+  --about-button: linear-gradient(#fff, #dce6f5 48%, #b5c7e1 50%, #e2ebf8);
+  --about-button-hover: linear-gradient(
+    #fff,
+    #e8f1ff 48%,
+    #b8d4f6 50%,
+    #e2f0ff
+  );
+  --about-button-down: linear-gradient(#9eb5d3, #d6e4f5);
+  --about-button-text: #152447;
+  --about-accent: #245aa6;
+  --about-icon: radial-gradient(at 30% 20%, #f5c96b, #dc7029 60%, #8b2b0e);
+  --about-radius: 8px;
+  --about-button-radius: 4px;
+  width: min(540px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  overflow: auto;
   padding: 0;
-  border: 2px solid #61758e;
-  border-radius: 7px;
-  background: #ece9d8;
-  color: #152447;
-  box-shadow: 0 14px 50px #0008;
+  border: 2px solid var(--about-border);
+  border-radius: var(--about-radius);
+  background: var(--about-surface);
+  color: var(--about-text);
+  box-shadow:
+    inset 0 1px #ffffffb3,
+    0 14px 50px #0008;
   font:
     13px Tahoma,
     Arial,
@@ -16,95 +41,281 @@
   background: #07152c66;
 }
 .about-titlebar {
-  padding: 10px 14px;
-  background: linear-gradient(#4388e4, #154993);
-  color: white;
+  padding: 10px 16px;
+  background: var(--about-title);
+  color: var(--about-title-text);
+  border-bottom: 1px solid var(--about-border);
+  text-shadow: 0 1px #0005;
   font-weight: bold;
 }
 .about-content {
-  padding: 20px;
+  padding: 22px 24px 16px;
 }
 .about-brand {
   display: flex;
   align-items: center;
   gap: 16px;
+  padding-bottom: 18px;
+}
+.about-heading {
+  min-width: 0;
+}
+.about-heading p {
+  margin: 6px 0 0;
+  font-size: 12px;
 }
 .about-brand .emblem {
   display: grid;
   place-items: center;
-  flex: 0 0 48px;
-  height: 48px;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: linear-gradient(#4fa7ef, #154993);
-  border: 2px solid #d7efff;
+  background: var(--about-icon);
+  border: 2px solid #dce9f8;
   color: white;
-  font-size: 25px;
+  box-shadow:
+    inset 0 1px 3px #fff9,
+    0 2px 4px #0005;
+  font-size: 26px;
+  text-shadow: 0 1px #0006;
 }
 .about-dialog h1 {
   font-size: 22px;
+  font-weight: normal;
   margin: 0;
+  letter-spacing: -0.5px;
 }
 .about-dialog dl {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 18px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  background: var(--about-panel);
+  border: 1px solid var(--about-panel-border);
+  border-radius: max(0px, calc(var(--about-radius) - 3px));
+  box-shadow: inset 0 1px 3px #0000000d;
 }
 .about-dialog dd {
   margin: 0;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .about-dialog p {
   line-height: 1.5;
 }
-.about-disclaimer {
-  font-size: 12px;
+.about-project {
+  margin: 16px 0;
 }
-.about-dialog form {
+.about-project p {
+  margin: 3px 0;
+}
+.about-disclaimer {
+  font-size: 11px;
+  margin-bottom: 0;
+}
+.about-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 20px;
+  padding: 12px 24px;
+  margin: 0;
+  background: var(--about-footer);
+  border-top: 1px solid var(--about-border);
+  box-shadow: inset 0 1px #ffffff40;
 }
 .about-dialog button {
-  min-width: 80px;
-  padding: 6px 20px;
+  appearance: none;
+  min-width: 88px;
+  padding: 6px 22px;
+  border: 1px solid var(--about-border);
+  border-radius: var(--about-button-radius);
+  background: var(--about-button);
+  color: var(--about-button-text);
+  box-shadow:
+    inset 0 1px #ffffffb3,
+    0 1px 2px #0003;
   font: inherit;
-  color: #152447;
-  background: linear-gradient(#fff, #dce4ed);
+}
+.about-dialog button:hover {
+  background: var(--about-button-hover);
+  border-color: var(--about-accent);
+}
+.about-dialog button:active {
+  background: var(--about-button-down);
+  box-shadow: inset 0 1px 3px #0005;
 }
 .about-dialog button:focus-visible {
-  outline: 2px solid #1763ba;
-  outline-offset: 3px;
-}
-.about-dialog[data-generation='7'] {
-  border-radius: 0;
-  background: #d4d0c8;
-  border: 3px outset #eee;
-}
-.about-dialog[data-generation='7'] .about-titlebar {
-  background: linear-gradient(90deg, #0a246a, #a6caf0);
-}
-.about-dialog[data-generation='10'] .about-titlebar {
-  background: linear-gradient(#9cbde7, #285d9e);
-}
-.about-dialog[data-generation='11'] {
-  background: #222a36;
-  color: #f1f5ff;
-  border-color: #596575;
-  font-family: 'Segoe UI', Arial, sans-serif;
-}
-.about-dialog[data-generation='11'] .about-titlebar {
-  background: linear-gradient(#58616f, #111722);
-}
-.about-dialog[data-generation='12'] {
-  background: #f1f6fc;
-  border-color: #98bad6;
-  font-family: 'Segoe UI', Arial, sans-serif;
-}
-.about-dialog[data-generation='12'] .about-titlebar {
-  background: linear-gradient(#e1f2ff, #accce7);
-  color: #15334d;
+  outline: 2px solid var(--about-accent);
+  outline-offset: 2px;
 }
 
+/* 7/7.1: sculpted silver housing, purple-blue accents and beveled controls. */
+.about-dialog[data-generation='7'] {
+  --about-text: #303543;
+  --about-surface: linear-gradient(120deg, #f1f1f4, #b1b2bd 75%, #d9dae2);
+  --about-title: linear-gradient(90deg, #343944, #777c89);
+  --about-border: #777c89;
+  --about-panel: #e9e9ed;
+  --about-panel-border: #9699a5;
+  --about-footer: linear-gradient(#d9dae2, #a3a5b1);
+  --about-button: linear-gradient(120deg, #fafafa, #a5a8b3);
+  --about-button-hover: linear-gradient(120deg, #fff, #c7c9d8);
+  --about-button-down: linear-gradient(#9093a4, #d6d7df);
+  --about-button-text: #303543;
+  --about-accent: #494f88;
+  --about-icon: radial-gradient(at 30% 20%, #b9bde8, #5e66b2 60%, #343e88);
+  --about-radius: 0px;
+  --about-button-radius: 0px;
+  border: 3px outset #e3e4e9;
+}
+.about-dialog[data-generation='7'] h1 {
+  font-weight: bold;
+  font-style: italic;
+  font-size: 21px;
+}
+.about-dialog[data-generation='7'] dl {
+  border: 2px inset #e3e4e9;
+}
+.about-dialog[data-generation='7'] button {
+  border: 2px outset #e3e4e9;
+}
+.about-dialog[data-generation='7'] button:active {
+  border-style: inset;
+}
+
+/* 8: curved royal-blue title, orange play emblem and XP-style buttons. */
+.about-dialog[data-generation='8'] {
+  border: 2px outset #dce6f5;
+  border-top-left-radius: 24px;
+}
+.about-dialog[data-generation='8'] .about-titlebar {
+  padding-left: 22px;
+}
+.about-dialog[data-generation='8'] button {
+  box-shadow:
+    inset 0 0 0 1px #fff9,
+    inset 0 -3px #7999c44d;
+}
+.about-dialog[data-generation='8'] button:hover {
+  box-shadow:
+    inset 0 0 0 1px #fff9,
+    inset 0 -3px #edaa48;
+}
+
+/* 9 Series: cool brushed silver, slate title and green playback accent. */
+.about-dialog[data-generation='9'] {
+  --about-text: #263e59;
+  --about-surface: linear-gradient(110deg, #a4b1c4, #edf1f7 22%, #c1cddd 90%);
+  --about-title: linear-gradient(#7789a2, #344962);
+  --about-border: #8297ad;
+  --about-panel: #f0f4f9;
+  --about-panel-border: #a5b4c7;
+  --about-footer: linear-gradient(#dbe4ef, #a6b7cf);
+  --about-button: linear-gradient(#f7f9fc, #dce4ef 45%, #aabbd1 50%, #e2e9f2);
+  --about-button-hover: linear-gradient(
+    #fff,
+    #e8f0fa 45%,
+    #b6cbe4 50%,
+    #eff5fc
+  );
+  --about-button-down: linear-gradient(#94a8c3, #d8e3f0);
+  --about-accent: #335d9a;
+  --about-icon: radial-gradient(at 35% 30%, #b5d778, #779a36 65%, #49691c);
+  --about-radius: 11px;
+  --about-button-radius: 12px;
+  border: 2px outset #eef3fa;
+}
+.about-dialog[data-generation='9'] h1 {
+  font-style: italic;
+}
+
+/* 10: metallic blue task-strip materials and a glossy blue action button. */
+.about-dialog[data-generation='10'] {
+  --about-text: #1f304a;
+  --about-surface: #e5edf6;
+  --about-title: linear-gradient(#f2f7ff, #bdcde1 48%, #93abc9 50%, #dae5f4);
+  --about-title-text: #183455;
+  --about-border: #7890ac;
+  --about-panel: linear-gradient(#f0f5ff, #dae5f4);
+  --about-panel-border: #a5bbd4;
+  --about-footer: linear-gradient(#e7effb, #b3c5dc);
+  --about-button: linear-gradient(#7b97bf, #315784);
+  --about-button-hover: linear-gradient(#9bb9de, #3d689b);
+  --about-button-down: linear-gradient(#28486f, #577ca9);
+  --about-button-text: #fff;
+  --about-accent: #315784;
+  --about-icon: radial-gradient(at 30% 20%, #c7edff, #4292cf 60%, #174c81);
+  --about-button-radius: 7px;
+}
+.about-dialog[data-generation='10'] .about-titlebar {
+  text-shadow: 0 1px #fff9;
+}
+
+/* 11: glossy charcoal frame, deep-blue information panel and glass controls. */
+.about-dialog[data-generation='11'] {
+  --about-text: #e3ecf8;
+  --about-surface: linear-gradient(125deg, #26384e, #0e141d 70%);
+  --about-title: linear-gradient(#47576e, #29394e 48%, #111b2b 50%, #1e2d40);
+  --about-border: #617e9d;
+  --about-panel: #17283e;
+  --about-panel-border: #455d78;
+  --about-footer: linear-gradient(#354a63, #152234);
+  --about-button: linear-gradient(#839ab4, #526a88 47%, #283c55 50%, #4e6685);
+  --about-button-hover: linear-gradient(
+    #a5bedb,
+    #6a89ad 47%,
+    #355579 50%,
+    #6287b0
+  );
+  --about-button-down: linear-gradient(#1b304b, #456181);
+  --about-button-text: #fff;
+  --about-accent: #b8dfff;
+  --about-icon: radial-gradient(at 30% 20%, #c2e6ff, #4d6a8c 58%, #1d314c);
+  --about-radius: 7px;
+  --about-button-radius: 14px;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+.about-dialog[data-generation='11'] .about-brand {
+  border-bottom: 1px solid #526075;
+  margin-bottom: 18px;
+}
+.about-dialog[data-generation='11'] .about-titlebar {
+  border-top: 1px solid #93a7be;
+}
+
+/* 12: Windows 7-era pale glass chrome, white client area and soft blue buttons. */
+.about-dialog[data-generation='12'] {
+  --about-text: #263b51;
+  --about-surface: #fff;
+  --about-title: linear-gradient(#e5f4ff, #bed7ec 55%, #e6f2fc);
+  --about-title-text: #263b51;
+  --about-border: #819db7;
+  --about-panel: #f4f8fd;
+  --about-panel-border: #c1d3e5;
+  --about-footer: #edf5fc;
+  --about-button: linear-gradient(#fbfdff, #e5eef8 48%, #d4e5f4 50%, #edf5fc);
+  --about-button-hover: linear-gradient(
+    #fff,
+    #e1f2ff 48%,
+    #bedefa 50%,
+    #e4f3ff
+  );
+  --about-button-down: linear-gradient(#b1cfe9, #e0effc);
+  --about-button-text: #294564;
+  --about-accent: #2879b9;
+  --about-icon: radial-gradient(at 35% 25%, #e5f7ff, #4290c9 60%, #235483);
+  --about-radius: 6px;
+  --about-button-radius: 3px;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+.about-dialog[data-generation='12'] .about-titlebar {
+  text-shadow: 0 1px #fff;
+  font-weight: normal;
+}
+.about-dialog[data-generation='12'] h1 {
+  color: #235483;
+}
 /* WMP 8 keeps its original shared menu bar. */
 .menubar details {
   position: relative;
@@ -120,10 +331,4 @@
 .menubar summary:hover,
 .menubar details[open] summary {
   background: #dfe9fa;
-}
-
-.about-dialog[data-generation='11'] button {
-  color: #f1f5ff;
-  background: linear-gradient(#58616f, #242c38);
-  border: 1px solid #8293a9;
 }

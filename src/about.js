@@ -7,15 +7,13 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   dialog.innerHTML = `
     <div class="about-titlebar">About Windows Media Player Reimagined</div>
     <div class="about-content">
-      <div class="about-brand"><span class="emblem" aria-hidden="true">▶</span><h1 id="about-title">Electron Media Player</h1></div>
-      <p data-about="interface"></p>
+      <div class="about-brand"><span class="emblem" aria-hidden="true">▶</span><div class="about-heading"><h1 id="about-title">Electron Media Player</h1><p data-about="interface"></p></div></div>
       <dl></dl>
       <p data-about="description"></p>
-      <p data-about="author"></p>
-      <p data-about="copyright"></p>
+      <div class="about-project"><p data-about="author"></p><p data-about="copyright"></p></div>
       <p class="about-disclaimer">An independently developed project. Not affiliated with, endorsed by, or sponsored by Microsoft.</p>
-      <form method="dialog"><button autofocus>OK</button></form>
-    </div>`;
+    </div>
+    <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;
   document.body.append(dialog);
   let opener;
   let pending = false;

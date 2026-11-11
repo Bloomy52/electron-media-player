@@ -11,7 +11,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
       <dl></dl>
       <p data-about="description"></p>
       <div class="about-project"><p data-about="copyright"></p><p data-about="license"></p></div>
-      <p class="about-disclaimer">An independently developed project. Not affiliated with, endorsed by, or sponsored by Microsoft.</p>
+      <p class="about-disclaimer">This is an independently developed project. This project is not affiliated with, endorsed by, or sponsored by Microsoft.</p>
     </div>
     <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;
   document.body.append(dialog);

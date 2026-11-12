@@ -91,7 +91,7 @@ No new frameworks or dependencies were added for historical interfaces. Detailed
 
 Chromium remains the first choice for reliable native formats. The supplied audio-only FFmpeg 5.1.4 WASM core handles fallback decoding in a worker, with continuous PCM sent to an eight-second shared ring and a common AudioWorklet. No whole-track temporary WAV is created and no native decoder executable is required. The core's JS/WASM pair is unchanged. All six interfaces use the same controls, analysis and playback state.
 
-See [audio architecture](docs/AUDIO-ARCHITECTURE.md), the [format matrix](docs/SUPPORTED-FORMATS.md), and [core provenance/licensing](ffmpeg/AUDIT.md). `npm run package` includes local decoder assets and license notices. Development and production use cross-origin isolation for the bounded shared buffer; packaged playback is served from the confined `wmp://app/` origin. Preferences from an older `file://` package are not migrated to this new origin; reselect them once after upgrading. Development preferences retain their existing origin.
+See [audio architecture](docs/AUDIO-ARCHITECTURE.md), the [format matrix](docs/SUPPORTED-FORMATS.md), and [core provenance/licensing](vendor/ffmpeg/AUDIT.md). `npm run package` includes local decoder assets and license notices. Development and production use cross-origin isolation for the bounded shared buffer; packaged playback is served from the confined `wmp://app/` origin. Preferences from an older `file://` package are not migrated to this new origin; reselect them once after upgrading. Development preferences retain their existing origin.
 
 Dedicated integration session commands (these replace its session playlist):
 
@@ -140,7 +140,7 @@ The WMP 7 presentation was researched using the [Windows Me screenshot in GUIdeb
 - Historical proprietary skin imports and remote streaming remain unsupported. Milestone 11 requires separate direction.
 - macOS arm64 is the locally verified platform. Windows testing, native file-picker interaction and human listening checks remain manual verification items.
 
-See [LICENSE](LICENSE) for the project's MIT license. The bundled FFmpeg core and its libraries retain their own [notices and license obligations](ffmpeg/AUDIT.md).
+See [LICENSE](LICENSE) for the project's MIT license. The bundled FFmpeg core and its libraries retain their own [notices and license obligations](vendor/ffmpeg/AUDIT.md).
 
 Milestone 10 integration uses generated temporary fixtures and an isolated profile:
 

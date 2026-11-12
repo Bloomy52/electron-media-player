@@ -91,7 +91,7 @@ This matches the interleaved stereo float32 input shape documented by [WMP Legac
 
 ## Core provenance
 
-See [the supplied notice](../ffmpeg/NOTICE.md), [the core audit](../ffmpeg/AUDIT.md), and [upstream license texts](../ffmpeg/licenses). The adapter uses FFmpeg 5.1.4/Emscripten 3.1.61 unchanged, with no native FFmpeg playback dependency. The separate Audio Lab repository is untouched. Public redistribution still requires the exact original core/dependency source and build materials identified in the audit.
+See [the supplied notice](../vendor/ffmpeg/NOTICE.md), [the core audit](../vendor/ffmpeg/AUDIT.md), and [upstream license texts](../vendor/ffmpeg/licenses). The adapter uses FFmpeg 5.1.4/Emscripten 3.1.61 unchanged, with no native FFmpeg playback dependency. The separate Audio Lab repository is untouched. Public redistribution still requires the exact original core/dependency source and build materials identified in the audit.
 
 ## Embedded loop points
 

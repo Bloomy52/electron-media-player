@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 globalThis.self = { location: { href: 'file:///audit-worker.js' } };
-const js = fs.readFileSync('ffmpeg/ffmpeg-core.js');
-const wasm = fs.readFileSync('ffmpeg/ffmpeg-core.wasm');
+const js = fs.readFileSync('vendor/ffmpeg/ffmpeg-core.js');
+const wasm = fs.readFileSync('vendor/ffmpeg/ffmpeg-core.wasm');
 const { default: create } = await import(
   `data:text/javascript;base64,${js.toString('base64')}`
 );

@@ -10,10 +10,10 @@ const folder = path.resolve(
 fs.mkdirSync(folder, { recursive: true });
 globalThis.self = { location: { href: 'file:///loop-fixtures.js' } };
 const { default: create } = await import(
-  `data:text/javascript;base64,${fs.readFileSync('ffmpeg/ffmpeg-core.js').toString('base64')}`
+  `data:text/javascript;base64,${fs.readFileSync('vendor/ffmpeg/ffmpeg-core.js').toString('base64')}`
 );
 const core = await create({
-  wasmBinary: fs.readFileSync('ffmpeg/ffmpeg-core.wasm'),
+  wasmBinary: fs.readFileSync('vendor/ffmpeg/ffmpeg-core.wasm'),
 });
 const logs = [];
 core.setLogger(({ message }) => logs.push(message));

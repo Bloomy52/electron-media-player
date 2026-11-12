@@ -1,8 +1,14 @@
 import { readLoopMetadata } from '../loop-metadata.cjs';
 import { FloatWavStream } from './wav-stream.cjs';
 import { metadataFromProbe } from '../formats.cjs';
-const coreURL = new URL('../../../ffmpeg/ffmpeg-core.js', import.meta.url);
-const wasmURL = new URL('../../../ffmpeg/ffmpeg-core.wasm', import.meta.url);
+const coreURL = new URL(
+  '../../../vendor/ffmpeg/ffmpeg-core.js',
+  import.meta.url,
+);
+const wasmURL = new URL(
+  '../../../vendor/ffmpeg/ffmpeg-core.wasm',
+  import.meta.url,
+);
 let core;
 let initial;
 let logs = [];

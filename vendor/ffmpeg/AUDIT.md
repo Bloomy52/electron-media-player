@@ -2,8 +2,8 @@
 
 Inspected locally using the supplied WASM module; no Audio Lab files were modified.
 
-- `ffmpeg/ffmpeg-core.js` SHA-256: `faa9e7a2de9da9c6a87893bb099cdaa861a5f5630b228033d31c200a7b189821`
-- `ffmpeg/ffmpeg-core.wasm` SHA-256: `2b797d15cd2c4f60c29c43d22a52f5198ce9ebeb8de2ba6fec6b7ea1f90e0944`
+- `ffmpeg-core.js` SHA-256: `faa9e7a2de9da9c6a87893bb099cdaa861a5f5630b228033d31c200a7b189821`
+- `ffmpeg-core.wasm` SHA-256: `2b797d15cd2c4f60c29c43d22a52f5198ce9ebeb8de2ba6fec6b7ea1f90e0944`
 
 The core reports FFmpeg 5.1.4, Emscripten 3.1.61, SIMD (`-msimd128`), disabled pthreads/network/GPL/nonfree, and file-only input/output protocols. Internal WASM memory is non-shared; the application’s PCM ring is a separate JavaScript SharedArrayBuffer. No WASM rebuild or binary/wrapper patch was required.
 

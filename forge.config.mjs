@@ -11,9 +11,9 @@ const config = {
   packagerConfig: {
     asar: true,
     extraResource: [
-      './ffmpeg/NOTICE.md',
-      './ffmpeg/AUDIT.md',
-      './ffmpeg/licenses',
+      './vendor/ffmpeg/NOTICE.md',
+      './vendor/ffmpeg/AUDIT.md',
+      './vendor/ffmpeg/licenses',
       './vendor/wmp-legacy-visualizers',
     ],
   },

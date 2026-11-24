@@ -1,3 +1,4 @@
+import { decorateIcons } from './interfaces/icons.cjs';
 // Kept outside the replaceable presentation so every generation shares one modal.
 export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   const dialog = document.createElement('dialog');
@@ -15,6 +16,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
     </div>
     <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;
   document.body.append(dialog);
+  decorateIcons(dialog);
   let opener;
   let pending = false;
   const fill = (field, text) => {

@@ -1,4 +1,5 @@
 import { albumEntries } from './presentation.cjs';
+import { icon } from '../interfaces/icons.cjs';
 
 export function albumCover(url, label) {
   const cover = document.createElement('span');
@@ -9,7 +10,7 @@ export function albumCover(url, label) {
     image.alt = label;
     cover.append(image);
   } else {
-    cover.textContent = '♫';
+    cover.innerHTML = icon('music');
     cover.setAttribute('aria-label', 'No album artwork');
   }
   return cover;

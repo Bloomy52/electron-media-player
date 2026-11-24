@@ -1,4 +1,5 @@
 import { setupAboutDialog } from './about';
+import { icon, setIcon } from './interfaces/icons.cjs';
 import './index.css';
 import { setupPlayerMenus } from './interfaces/menus';
 import { InterfaceController } from './interfaces/controller';
@@ -298,7 +299,7 @@ function update() {
   $('duration').textContent = formatTime(duration);
   $('seek').disabled = !duration;
   $('seek').value = duration ? (audio.currentTime / duration) * 1000 : 0;
-  $('play').textContent = audio.paused ? '▶' : 'Ⅱ';
+  setIcon($('play'), audio.paused ? 'play' : 'pause');
   $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   $('title').textContent = loadedTrack?.title || 'No track selected';
   $('details').textContent = loadedTrack
@@ -331,16 +332,10 @@ function updateArtwork() {
         image.alt = loadedTrack?.album || 'Album artwork';
         container.replaceChildren(image);
       } else {
-        container.replaceChildren();
-        if (container.classList.contains('album-cover'))
-          container.textContent = '♫';
+        container.innerHTML = icon('music');
       }
-    } else if (
-      !url &&
-      container.classList.contains('album-cover') &&
-      !container.textContent
-    )
-      container.textContent = '♫';
+    } else if (!url && !container.firstElementChild)
+      container.innerHTML = icon('music');
   }
   for (const node of document.querySelectorAll('[data-current-description]'))
     node.textContent = loadedTrack
@@ -981,7 +976,9 @@ const commands = {
 function syncMute() {
   for (const button of playerRoot.querySelectorAll('[data-command="mute"]')) {
     button.setAttribute('aria-pressed', String(engine.audio.muted));
-    button.textContent = engine.audio.muted ? 'Unmute' : 'Mute';
+    setIcon(button, engine.audio.muted ? 'muted' : 'volume');
+    button.setAttribute('aria-label', engine.audio.muted ? 'Unmute' : 'Mute');
+    button.title = engine.audio.muted ? 'Unmute' : 'Mute';
   }
 }
 playerRoot.addEventListener('click', (event) => {

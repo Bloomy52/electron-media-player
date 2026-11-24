@@ -1,4 +1,5 @@
 import { presentations, getPresentation } from './registry.cjs';
+import { decorateIcons } from './icons.cjs';
 
 // Presentation owns only DOM placement. Shared engines and state stay in the renderer.
 export class InterfaceController {
@@ -93,6 +94,7 @@ export class InterfaceController {
     this.root.dataset.generation = presentation.id;
     this.root.dataset.listHidden = 'false';
     this.root.dataset.nowDisplay = 'visualization';
+    decorateIcons(this.root);
     this.current = presentation.id;
     this.select.value = presentation.id;
     if (retainFocus) this.select.focus({ preventScroll: true });

@@ -1,0 +1,70 @@
+.player-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  vertical-align: -3px;
+  fill: currentColor;
+  pointer-events: none;
+}
+.transport button,
+.explorer-history button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.transport .player-icon {
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 1px 0 #ffffff80);
+}
+.transport #play .player-icon {
+  width: 24px;
+  height: 24px;
+}
+.transport #play [data-icon='play'] {
+  transform: translateX(1px);
+}
+.emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.emblem .player-icon {
+  width: 65%;
+  height: 65%;
+  margin-left: 2px;
+}
+.nav-decoration .player-icon {
+  width: 66px;
+  height: 66px;
+}
+.historical-navigation button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+.historical-navigation button span {
+  position: static;
+  display: flex;
+  flex: none;
+  width: 20px;
+  opacity: 0.8;
+  font-size: 0;
+}
+.historical-navigation button span .player-icon {
+  width: 20px;
+  height: 20px;
+}
+.scan-controls .player-icon,
+.visual-picker-row .player-icon {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+.current-cover > .player-icon,
+.album-cover > .player-icon {
+  width: 45%;
+  height: 45%;
+}

@@ -129,7 +129,7 @@ test('streamed MIDI PCM matches SpessaSynth rendering into fresh samples', async
   }
 });
 
-test('explicit MIDI markers wrap the PCM producer without ending the stream', async (t) => {
+test('MIDI loop audio resumes after seeking close to the end marker', async (t) => {
   const { once } = require('node:events');
   const { pathToFileURL } = require('node:url');
   const { Worker } = require('node:worker_threads');
@@ -145,8 +145,8 @@ test('explicit MIDI markers wrap the PCM producer without ending the stream', as
   midi.setTempo(240, 60);
   midi.controllerChange(240, 0, 0, 116, 0);
   midi.noteOn(240, 0, 0, 72, 100);
-  midi.noteOff(480, 0, 0, 72);
-  midi.controllerChange(480, 0, 0, 117, 0);
+  midi.noteOff(488, 0, 0, 72);
+  midi.controllerChange(488, 0, 0, 117, 0);
   const marked = new File([midi.writeMIDI()], 'loop.mid');
   const { loop, warnings } = await readMidiLoop(marked);
   assert.deepEqual(warnings, []);
@@ -154,13 +154,17 @@ test('explicit MIDI markers wrap the PCM producer without ending the stream', as
     enabled: false,
     source: 'midi',
     startFrame: 250000,
-    endFrameExclusive: 750000,
+    endFrameExclusive: 766667,
     sampleRate: 1000000,
   });
   const rate = 44100;
   const start = Math.round((loop.startFrame * rate) / loop.sampleRate);
   const end = Math.round((loop.endFrameExclusive * rate) / loop.sampleRate);
-  const capacity = 2 * end - start;
+  // This seek lets the pinned sequencer reach EOF one rendering block before
+  // the PCM ring reaches the loop boundary.
+  const framesUntilWrap = 129;
+  const regionFrames = end - start;
+  const capacity = framesUntilWrap + 2 * regionFrames;
   const buffer = new SharedArrayBuffer(32 + capacity * 8);
   const control = new Int32Array(buffer, 0, 8);
   const worker = new Worker(
@@ -180,7 +184,7 @@ test('explicit MIDI markers wrap the PCM producer without ending the stream', as
         bytes: await marked.arrayBuffer(),
         soundFont: new Blob([BasicSoundBank.getSampleSoundBankFile()]),
         buffer,
-        position: 0,
+        position: (end - framesUntilWrap) / rate,
         rate,
         loop,
       },
@@ -201,11 +205,16 @@ test('explicit MIDI markers wrap the PCM producer without ending the stream', as
   ]);
   assert.equal(Atomics.load(control, 5), 0);
   const samples = new Float32Array(buffer, 32);
-  assert.ok(
-    samples
-      .subarray(2 * end, 2 * capacity)
-      .some((value) => Math.abs(value) > 0.01),
-  );
+  for (let wrap = 0; wrap < 2; wrap++) {
+    const region = framesUntilWrap + wrap * regionFrames;
+    const midpoint = region + Math.floor(regionFrames / 2);
+    assert.ok(
+      samples
+        .subarray(2 * midpoint, 2 * (region + regionFrames))
+        .some((value) => Math.abs(value) > 0.01),
+      `Expected audible PCM after wrap ${wrap + 1}`,
+    );
+  }
   Atomics.store(control, 4, 1);
   Atomics.notify(control, 2);
   assert.deepEqual((await result)[0], { cancelled: true, frames: capacity });

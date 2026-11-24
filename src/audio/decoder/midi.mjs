@@ -148,6 +148,9 @@ export async function streamMidi({
       // Tick-based seeks preserve events exactly at the loop start after tempo changes.
       synth.stopAll(true);
       sequencer.setTimeTicks(midi.loop.start);
+      // The sequencer can reach its own EOF before the rounded PCM boundary.
+      // A tick seek restores MIDI state but leaves an EOF-paused sequencer paused.
+      if (sequencer.paused) sequencer.play();
     };
     sequencer.currentTime = Math.min(sourceFrame / rate, midi.duration);
     sequencer.play();

@@ -1,6 +1,6 @@
 import { readLoopMetadata } from '../loop-metadata.cjs';
 import { FloatWavStream } from './wav-stream.cjs';
-import { metadataFromProbe } from '../formats.cjs';
+import { hasMidiHeader, metadataFromProbe } from '../formats.cjs';
 const coreURL = new URL(
   '../../../vendor/ffmpeg/ffmpeg-core.js',
   import.meta.url,
@@ -165,6 +165,18 @@ self.onmessage = async ({ data }) => {
   try {
     if (op === 'loops') {
       self.postMessage({ id, result: await readLoopMetadata(file) });
+      return;
+    }
+    if (
+      (op === 'probe' && (await hasMidiHeader(file))) ||
+      (op === 'stream' && data.codec === 'midi')
+    ) {
+      const { probeMidi, streamMidi } = await import(
+        /* webpackMode: "eager" */ './midi.mjs'
+      );
+      const result =
+        op === 'probe' ? await probeMidi(file) : await streamMidi(data);
+      self.postMessage({ id, result });
       return;
     }
     await initialize();

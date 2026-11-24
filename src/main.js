@@ -24,6 +24,8 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 import { LibraryStore } from './library/store.cjs';
+import { readSoundFont } from './audio/soundfont-files.cjs';
+import { realpath } from 'node:fs/promises';
 import { readSelectedAudio } from './audio/local-files.cjs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -112,6 +114,7 @@ app.on('before-quit', (event) => {
 libraryHandler('checkpoint', () => library.save());
 libraryHandler('snapshot', () => library.snapshot());
 libraryHandler('read', (id) => library.read(id));
+libraryHandler('sound-font', (id) => library.soundFont(id));
 libraryHandler('artwork', (id) => library.artwork(id));
 libraryHandler('index', (id, metadata, artwork, modified) =>
   library.index(id, metadata, artwork, modified),
@@ -150,7 +153,6 @@ libraryHandler('scan', async (addFolder, force) => {
       properties: ['openDirectory', 'multiSelections'],
     });
     if (result.canceled) return { cancelled: true, found: 0, errors: [] };
-    const { realpath } = await import('node:fs/promises');
     for (const folder of result.filePaths) {
       const canonical = await realpath(folder);
       if (!library.data.roots.includes(canonical))
@@ -239,6 +241,23 @@ ipcMain.handle('audio:open', async (event) => {
   });
   return readSelectedAudio(result.filePaths);
 });
+async function chooseDefaultSoundFont() {
+  try {
+    await libraryReady;
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose Default MIDI SoundFont',
+      properties: ['openFile'],
+      filters: [{ name: 'SoundFont 2', extensions: ['sf2'] }],
+    });
+    if (result.canceled || !result.filePaths.length) return;
+    const file = await realpath(result.filePaths[0]);
+    await readSoundFont(file, true);
+    await library.setDefaultSoundFont(file);
+  } catch (error) {
+    dialog.showErrorBox('SoundFont could not be selected', error.message);
+  }
+}
+
 app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -292,6 +311,10 @@ app.whenReady().then(() => {
           label: 'Open…',
           accelerator: 'CmdOrCtrl+O',
           click: () => mainWindow?.webContents.send('audio:open-request'),
+        },
+        {
+          label: 'Choose Default MIDI SoundFont…',
+          click: chooseDefaultSoundFont,
         },
         { role: 'close' },
       ],

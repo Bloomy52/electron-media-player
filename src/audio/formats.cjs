@@ -11,6 +11,8 @@ const extensions = [
   'aif',
   'aiff',
   'opus',
+  'mid',
+  'midi',
 ];
 const supportedCodecs = new Set([
   'mp3',
@@ -40,6 +42,12 @@ const supportedCodecs = new Set([
 ]);
 function acceptsFile(name) {
   return extensions.includes(String(name).split('.').pop().toLowerCase());
+}
+async function hasMidiHeader(file) {
+  const header = await file.slice(0, 4).arrayBuffer();
+  return (
+    header.byteLength === 4 && new DataView(header).getUint32(0) === 0x4d546864
+  );
 }
 function metadataFromProbe(probe, name) {
   const stream = probe.streams?.find((item) => item.codec_type === 'audio');
@@ -89,6 +97,7 @@ function nativeMime(metadata) {
 module.exports = {
   extensions,
   acceptsFile,
+  hasMidiHeader,
   supportedCodecs,
   metadataFromProbe,
   nativeMime,

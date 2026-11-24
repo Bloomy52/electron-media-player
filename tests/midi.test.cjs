@@ -8,7 +8,7 @@ const { LibraryStore } = require('../src/library/store.cjs');
 test('MIDI sidecars override a persisted default and invalid sidecars report an error', async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'wmp-midi-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
-  const midi = path.join(directory, 'Song.sseq.wav');
+  const midi = path.join(directory, 'Song.sseq.mid');
   const sidecar = path.join(directory, 'Song.sseq.sf2');
   const defaultBank = path.join(directory, 'General.sf2');
   const exampleBank = (sample) => Buffer.from(`RIFF0000sfbk${sample}`);

@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('musicLibrary', {
     ipcRenderer.invoke('library:scan', addFolder, force),
   cancel: () => ipcRenderer.invoke('library:cancel'),
   read: (id) => ipcRenderer.invoke('library:read', id),
+  soundFont: (id) => ipcRenderer.invoke('library:sound-font', id),
   artwork: (id) => ipcRenderer.invoke('library:artwork', id),
   index: (id, metadata, artwork, modified) =>
     ipcRenderer.invoke('library:index', id, metadata, artwork, modified),

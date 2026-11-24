@@ -36,3 +36,95 @@ test('MIDI sidecars override a persisted default and invalid sidecars report an 
     /Invalid library track ID/,
   );
 });
+
+test('virtual GS kits fall back to melodic lookups only in banks without real drums', async () => {
+  const { installDrumPresetFallback } =
+    await import('../src/audio/decoder/midi.mjs');
+  const virtualKit = { keyParams: [] };
+  const melodic = { name: 'Program 127' };
+  const patch = { isGMGSDrum: true, program: 127 };
+  const soundBank = { presets: [melodic] };
+  const calls = [];
+  const soundBankManager = {
+    soundBankList: [{ soundBank }],
+    getPreset(request, system) {
+      calls.push([request, system]);
+      return request.isGMGSDrum ? virtualKit : melodic;
+    },
+  };
+  installDrumPresetFallback({ soundBankManager });
+  assert.equal(soundBankManager.getPreset(patch, 'gs'), melodic);
+  assert.deepEqual(calls.splice(0), [
+    [patch, 'gs'],
+    [{ ...patch, isGMGSDrum: false }, 'gs'],
+  ]);
+  soundBank.presets.push({ isDrum: true });
+  assert.equal(soundBankManager.getPreset(patch, 'gs'), virtualKit);
+  assert.deepEqual(calls, [[patch, 'gs']]);
+});
+
+test('streamed MIDI PCM matches SpessaSynth rendering into fresh samples', async () => {
+  const {
+    BasicMIDI,
+    BasicSoundBank,
+    MIDIBuilder,
+    SoundBankLoader,
+    SpessaLog,
+    SpessaSynthProcessor,
+    SpessaSynthSequencer,
+  } = await import('spessasynth_core');
+  const { installDrumPresetFallback, streamMidi } =
+    await import('../src/audio/decoder/midi.mjs');
+  SpessaLog.setLogLevel(false, false, false);
+  const builder = new MIDIBuilder();
+  builder.noteOn(0, 0, 0, 69, 100);
+  builder.noteOff(240, 0, 0, 69);
+  const midiBytes = builder.writeMIDI();
+  const midi = BasicMIDI.fromArrayBuffer(midiBytes);
+  const bank = BasicSoundBank.getSampleSoundBankFile();
+  const rate = 44100;
+  const frames = Math.round((midi.duration + 1) * rate);
+  const buffer = new SharedArrayBuffer(32 + frames * 2 * 4);
+  const result = await streamMidi({
+    file: new File([midiBytes], 'test.mid'),
+    soundFont: new Blob([bank]),
+    buffer,
+    rate,
+    position: 0,
+  });
+  assert.deepEqual(result, { cancelled: false, frames });
+
+  const synth = new SpessaSynthProcessor(rate, {
+    eventsEnabled: false,
+    effectsEnabled: true,
+  });
+  installDrumPresetFallback(synth);
+  synth.soundBankManager.addSoundBank(
+    SoundBankLoader.fromArrayBuffer(bank),
+    'reference',
+  );
+  await synth.ready;
+  const sequencer = new SpessaSynthSequencer(synth);
+  sequencer.skipToFirstNoteOn = false;
+  sequencer.loadNewSongList([midi]);
+  sequencer.play();
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  try {
+    for (let offset = 0; offset < frames; offset += 128) {
+      sequencer.processTick();
+      synth.process(left, right, offset, Math.min(128, frames - offset));
+    }
+  } finally {
+    synth.destroy();
+  }
+  assert.ok(left.some((sample) => Math.abs(sample) > 0.01));
+  const actual = new Float32Array(buffer, 32);
+  for (let frame = 0; frame < frames; frame++) {
+    const difference = Math.max(
+      Math.abs(left[frame] - actual[frame * 2]),
+      Math.abs(right[frame] - actual[frame * 2 + 1]),
+    );
+    assert.ok(difference <= 1e-6, `MIDI PCM differs at frame ${frame}`);
+  }
+});

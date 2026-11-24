@@ -163,19 +163,21 @@ self.onmessage = async ({ data }) => {
   const { id, op, file } = data;
   let mounted = false;
   try {
-    if (op === 'loops') {
+    if (op === 'loops' && data.codec !== 'midi') {
       self.postMessage({ id, result: await readLoopMetadata(file) });
       return;
     }
     if (
       (op === 'probe' && (await hasMidiHeader(file))) ||
-      (op === 'stream' && data.codec === 'midi')
+      ((op === 'stream' || op === 'loops') && data.codec === 'midi')
     ) {
-      const { probeMidi, streamMidi } = await import(
+      const { probeMidi, readMidiLoop, streamMidi } = await import(
         /* webpackMode: "eager" */ './midi.mjs'
       );
-      const result =
-        op === 'probe' ? await probeMidi(file) : await streamMidi(data);
+      let result;
+      if (op === 'probe') result = await probeMidi(file);
+      else if (op === 'loops') result = await readMidiLoop(file);
+      else result = await streamMidi(data);
       self.postMessage({ id, result });
       return;
     }

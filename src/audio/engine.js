@@ -267,13 +267,13 @@ export class AudioEngine extends EventTarget {
     const token = (this.loopToken = (this.loopToken || 0) + 1);
     this.loopMetadata = null;
     this.loopWarnings = [];
-    this.loopPending = !!track.file && track.codec !== 'midi';
+    this.loopPending = !!track.file;
     this.loopPromise = null;
     this.updateLoopTimer();
     this.emit('loopchange');
     if (!this.loopPending) return;
     this.loopPromise = this.loopDecoder
-      .request('loops', { file: track.file })
+      .request('loops', { file: track.file, codec: track.codec })
       .then((result) => {
         if (this.destroyed || token !== this.loopToken || this.track !== track)
           return;

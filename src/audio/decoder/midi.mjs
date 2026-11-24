@@ -1,5 +1,6 @@
 import {
   BasicMIDI,
+  MIDIMessageTypes,
   SoundBankLoader,
   SpessaLog,
   SpessaSynthProcessor,
@@ -30,6 +31,64 @@ export async function probeMidi(file) {
   };
 }
 
+// MIDI has ticks and tempo changes instead of source samples. Use integer
+// microseconds for the shared PCM clock, retaining ticks for sequencer jumps.
+const midiTimebase = 1_000_000;
+
+export async function readMidiLoop(file) {
+  const midi = await readMidi(file);
+  const { start, end, type } = midi.loop;
+  const markerText = new TextDecoder();
+  let startFound = false;
+  let endFound = false;
+  for (const track of midi.tracks) {
+    for (const event of track.events) {
+      if (event.ticks !== start && event.ticks !== end) continue;
+      if ((event.statusByte & 0xf0) === MIDIMessageTypes.controllerChange) {
+        const controller = event.data[0];
+        if (event.ticks === start && (controller === 116 || controller === 118))
+          startFound = true;
+        if (event.ticks === end && (controller === 117 || controller === 119))
+          endFound = true;
+      } else if (event.statusByte === MIDIMessageTypes.marker) {
+        const marker = markerText.decode(event.data).trim().toLowerCase();
+        if (
+          event.ticks === start &&
+          (marker === 'start' || marker === 'loopstart')
+        )
+          startFound = true;
+        if (event.ticks === end && marker === 'loopend') endFound = true;
+      }
+    }
+  }
+  if (!startFound || !endFound || type !== 'hard')
+    return { loop: null, warnings: [] };
+
+  const startFrame = Math.round(midi.midiTicksToSeconds(start) * midiTimebase);
+  const endFrameExclusive = Math.round(
+    midi.midiTicksToSeconds(end) * midiTimebase,
+  );
+  if (
+    !Number.isSafeInteger(startFrame) ||
+    !Number.isSafeInteger(endFrameExclusive) ||
+    startFrame < 0 ||
+    endFrameExclusive <= startFrame ||
+    endFrameExclusive > Math.round(midi.duration * midiTimebase)
+  )
+    return { loop: null, warnings: ['Invalid MIDI loop bounds.'] };
+
+  return {
+    loop: {
+      enabled: false,
+      source: 'midi',
+      startFrame,
+      endFrameExclusive,
+      sampleRate: midiTimebase,
+    },
+    warnings: [],
+  };
+}
+
 export function installDrumPresetFallback(synth) {
   // Port of the local SpessaSynth fix (60a8701d). getPreset is internal in 4.4.10.
   const manager = synth.soundBankManager;
@@ -49,7 +108,14 @@ export function installDrumPresetFallback(synth) {
   };
 }
 
-export async function streamMidi({ file, soundFont, buffer, rate, position }) {
+export async function streamMidi({
+  file,
+  soundFont,
+  buffer,
+  rate,
+  position,
+  loop,
+}) {
   const midi = await readMidi(file);
   const synth = new SpessaSynthProcessor(rate, {
     eventsEnabled: false,
@@ -67,23 +133,44 @@ export async function streamMidi({ file, soundFont, buffer, rate, position }) {
     sequencer.skipToFirstNoteOn = false;
     sequencer.loadNewSongList([midi]);
     sequencer.loopCount = 0;
-    sequencer.currentTime = Math.min(position, midi.duration);
+    const loopStart = loop
+      ? Math.round((loop.startFrame * rate) / loop.sampleRate)
+      : 0;
+    const end = loop
+      ? Math.max(
+          loopStart + 1,
+          Math.round((loop.endFrameExclusive * rate) / loop.sampleRate),
+        )
+      : Math.round((midi.duration + releaseSeconds) * rate);
+    let sourceFrame = Math.round(position * rate);
+    if (loop && sourceFrame >= end) sourceFrame = loopStart;
+    const jumpToLoopStart = () => {
+      // Tick-based seeks preserve events exactly at the loop start after tempo changes.
+      synth.stopAll(true);
+      sequencer.setTimeTicks(midi.loop.start);
+    };
+    sequencer.currentTime = Math.min(sourceFrame / rate, midi.duration);
     sequencer.play();
+    if (loop && sourceFrame === loopStart) jumpToLoopStart();
 
     const control = new Int32Array(buffer, 0, 8);
     const samples = new Float32Array(buffer, 32);
     const capacity = samples.length / 2;
     const left = new Float32Array(128);
     const right = new Float32Array(128);
-    const total = Math.max(
-      0,
-      Math.round((midi.duration + releaseSeconds) * rate) -
-        Math.round(position * rate),
-    );
     let frames = 0;
-    while (frames < total && !Atomics.load(control, 4)) {
+    while (!Atomics.load(control, 4)) {
+      if (sourceFrame >= end) {
+        if (!loop) break;
+        sourceFrame = loopStart;
+        jumpToLoopStart();
+      }
       const available = Atomics.load(control, 2);
-      const count = Math.min(left.length, total - frames, capacity - available);
+      const count = Math.min(
+        left.length,
+        end - sourceFrame,
+        capacity - available,
+      );
       if (count === 0) {
         Atomics.wait(control, 2, available, 100);
         continue;
@@ -102,6 +189,7 @@ export async function streamMidi({ file, soundFont, buffer, rate, position }) {
       Atomics.store(control, 1, (write + count) % capacity);
       Atomics.add(control, 2, count);
       frames += count;
+      sourceFrame += count;
     }
     const cancelled = !!Atomics.load(control, 4);
     if (!cancelled) Atomics.store(control, 5, 1);

@@ -128,3 +128,85 @@ test('streamed MIDI PCM matches SpessaSynth rendering into fresh samples', async
     assert.ok(difference <= 1e-6, `MIDI PCM differs at frame ${frame}`);
   }
 });
+
+test('explicit MIDI markers wrap the PCM producer without ending the stream', async (t) => {
+  const { once } = require('node:events');
+  const { pathToFileURL } = require('node:url');
+  const { Worker } = require('node:worker_threads');
+  const { BasicSoundBank, MIDIBuilder, SpessaLog } =
+    await import('spessasynth_core');
+  const { readMidiLoop } = await import('../src/audio/decoder/midi.mjs');
+  SpessaLog.setLogLevel(false, false, false);
+  const midi = new MIDIBuilder();
+  midi.noteOn(0, 0, 0, 60, 100);
+  midi.noteOff(240, 0, 0, 60);
+  const file = new File([midi.writeMIDI()], 'loop.mid');
+  assert.equal((await readMidiLoop(file)).loop, null);
+  midi.setTempo(240, 60);
+  midi.controllerChange(240, 0, 0, 116, 0);
+  midi.noteOn(240, 0, 0, 72, 100);
+  midi.noteOff(480, 0, 0, 72);
+  midi.controllerChange(480, 0, 0, 117, 0);
+  const marked = new File([midi.writeMIDI()], 'loop.mid');
+  const { loop, warnings } = await readMidiLoop(marked);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(loop, {
+    enabled: false,
+    source: 'midi',
+    startFrame: 250000,
+    endFrameExclusive: 750000,
+    sampleRate: 1000000,
+  });
+  const rate = 44100;
+  const start = Math.round((loop.startFrame * rate) / loop.sampleRate);
+  const end = Math.round((loop.endFrameExclusive * rate) / loop.sampleRate);
+  const capacity = 2 * end - start;
+  const buffer = new SharedArrayBuffer(32 + capacity * 8);
+  const control = new Int32Array(buffer, 0, 8);
+  const worker = new Worker(
+    `const { parentPort, workerData } = require('node:worker_threads');
+    (async () => {
+      const { moduleUrl, bytes, ...request } = workerData;
+      const { streamMidi } = await import(moduleUrl);
+      const file = new File([bytes], 'loop.mid');
+      parentPort.postMessage(await streamMidi({ ...request, file }));
+    })().catch((error) => { throw error; });`,
+    {
+      eval: true,
+      workerData: {
+        moduleUrl: pathToFileURL(
+          path.resolve(__dirname, '../src/audio/decoder/midi.mjs'),
+        ).href,
+        bytes: await marked.arrayBuffer(),
+        soundFont: new Blob([BasicSoundBank.getSampleSoundBankFile()]),
+        buffer,
+        position: 0,
+        rate,
+        loop,
+      },
+    },
+  );
+  t.after(() => worker.terminate());
+  const result = once(worker, 'message');
+  const filled = (async () => {
+    for (let count = 0; count < 500; count++) {
+      if (Atomics.load(control, 2) === capacity) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.fail('MIDI loop did not fill the ring past the end marker');
+  })();
+  await Promise.race([
+    filled,
+    result.then(() => assert.fail('Loop stream ended before cancellation')),
+  ]);
+  assert.equal(Atomics.load(control, 5), 0);
+  const samples = new Float32Array(buffer, 32);
+  assert.ok(
+    samples
+      .subarray(2 * end, 2 * capacity)
+      .some((value) => Math.abs(value) > 0.01),
+  );
+  Atomics.store(control, 4, 1);
+  Atomics.notify(control, 2);
+  assert.deepEqual((await result)[0], { cancelled: true, frames: capacity });
+});

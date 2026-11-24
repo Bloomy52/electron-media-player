@@ -98,8 +98,13 @@ selected bank cannot be loaded.
 
 MIDI uses the shared queue, transport, EQ and visualizations. Melodic-only
 SF2 banks can resolve Channel 10 programs as melodic presets when the synth
-would otherwise select a virtual GS drum kit. MIDI has no embedded-loop or
-gapless handoff support. See the [dependency notices](vendor/spessasynth-licenses/NOTICE.md).
+would otherwise select a virtual GS drum kit.
+
+Choose **Embedded loop** in the Repeat menu to use explicit MIDI loop markers
+(paired EMIDI controller events or text markers). The intro plays once and
+playback repeats from the start marker to the exclusive end marker. Gapless
+handoffs between tracks are unavailable for MIDI.
+See the [dependency notices](vendor/spessasynth-licenses/NOTICE.md).
 
 ## Expanded audio decoding
 

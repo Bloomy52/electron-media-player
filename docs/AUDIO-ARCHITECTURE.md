@@ -46,7 +46,12 @@ The metadata worker recognizes the Standard MIDI header and uses SpessaSynth
 Core to read the sequence duration. The playback worker synthesizes against
 the selected SF2 into the same PCM ring. New seeks reconstruct MIDI state and
 reuse the SoundFont bytes from the current playback session. The core is
-disposed after each canceled or finished render. The main process resolves
+disposed after each canceled or finished render. Embedded MIDI loops use
+explicit marker pairs and integrate the tempo map into integer microseconds.
+The worker stops rendering at the device-frame endpoint and rebuilds the
+synthesizer’s MIDI state at the original start tick before continuing. The
+worklet wraps the displayed position at the same device frame.
+The main process resolves
 and validates SoundFonts by registered track ID. See the
 [MIDI documentation](../README.md#midi-and-soundfonts) for bank selection and compatibility.
 

@@ -165,13 +165,18 @@ class PCMOutput extends AudioWorkletProcessor {
         epoch: this.epoch,
       });
     if (this.tapEnabled) {
-      if (this.tapPending) this.tapDiscontinuity = true;
-      else {
+      // Keep collecting during the acknowledgment round trip, which can span
+      // several audio callbacks on Windows without the observer falling behind.
+      {
         for (let i = 0; i < length; i++) {
           this.tapBuffer[this.tapOffset++] = output[0][i];
           this.tapBuffer[this.tapOffset++] = (output[1] || output[0])[i];
         }
-        if (this.tapOffset === this.tapBuffer.length) {
+        if (this.tapOffset === this.tapBuffer.length && this.tapPending) {
+          // Drop only when the observer is a whole block behind; memory stays bounded.
+          this.tapOffset = 0;
+          this.tapDiscontinuity = true;
+        } else if (this.tapOffset === this.tapBuffer.length) {
           const data = this.tapBuffer;
           this.tapPending = true;
           this.port.postMessage(

@@ -15,6 +15,7 @@ const config = {
       './vendor/ffmpeg/AUDIT.md',
       './vendor/ffmpeg/licenses',
       './vendor/wmp-legacy-visualizers',
+      './vendor/spessasynth-licenses',
     ],
   },
   rebuildConfig: {},

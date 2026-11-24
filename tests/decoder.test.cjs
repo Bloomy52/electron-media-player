@@ -244,13 +244,24 @@ test('optional PCM tap delivers contiguous stereo blocks and applies message bac
   assert.equal(pcm[0].data[0], 0.25);
   assert.equal(pcm[0].data[1], -0.25);
   assert.equal(pcm[0].sampleRate, 48000);
+  // Normal acknowledgment latency must preserve contiguous samples.
+  for (let i = 0; i < 4; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  node.port.onmessage({ data: { type: 'tap-ack' } });
+  for (let i = 0; i < 12; i++)
+    node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
+  assert.equal(messages.filter((m) => m.type === 'pcm').length, 2);
+  assert.equal(
+    messages.filter((m) => m.type === 'pcm')[1].discontinuity,
+    false,
+  );
   for (let i = 0; i < 32; i++)
     node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
-  assert.equal(messages.filter((m) => m.type === 'pcm').length, 1);
+  assert.equal(messages.filter((m) => m.type === 'pcm').length, 2);
   node.port.onmessage({ data: { type: 'tap-ack' } });
   for (let i = 0; i < 16; i++)
     node.process(input, [[new Float32Array(128), new Float32Array(128)]]);
-  assert.equal(messages.filter((m) => m.type === 'pcm')[1].discontinuity, true);
+  assert.equal(messages.filter((m) => m.type === 'pcm')[2].discontinuity, true);
   node.port.onmessage({ data: { type: 'tap-ack' } });
   for (let i = 0; i < 8; i++)
     node.process(input, [[new Float32Array(128), new Float32Array(128)]]);

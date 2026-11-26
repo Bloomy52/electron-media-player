@@ -140,8 +140,8 @@ node scripts/interfaces-smoke.cjs
 node scripts/visualization-performance.cjs
 ```
 
-These replace that session's playlist and restore its saved preferences. The legacy suite uses the local
-ignored `test_music/Electrodrome.wav` and `title.wma`, checks version filtering, initial families/presets,
+These replace that session's playlist and restore its saved preferences. The legacy suite uses a looping WAV and a WMA
+from the ignored local `test_music/` folder (see [TESTING.md](TESTING.md)), checks version filtering, initial families/presets,
 actual PCM spectrum, both backends, scaling, fullscreen, pause/resume, optional engines, persistence and
 cleanup. It writes screenshots and a performance report to a temporary directory. Automated unit tests
 compare real upstream rendering on PCM versus silence for the six initial families and verify analyzer bytes

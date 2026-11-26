@@ -1,0 +1,89 @@
+# Testing
+
+## Unit Tests and Linting
+
+```sh
+npm test
+npm run lint
+```
+
+`npm test` runs the Node test suites in `tests/`. `npm run lint` runs oxlint and checks formatting with oxfmt (`npm run lint:fix` fixes what it can).
+
+## Integration Tests
+
+The scripts in `scripts/` take control of a running copy of the player through the Chrome DevTools Protocol. They load music, click through every interface, and save screenshots and reports to a temporary folder.
+
+> [!WARNING]
+> These tests change the library, queue, and playlists of whatever profile they run against. **Always** start the player with its own `--user-data-dir`, and never point it at the profile you actually listen to music with.
+
+### Test Music
+
+No music comes with this repo, so the tests run on music from your own library. Copy a few songs into a `test_music/` folder at the root of the repo. That folder is git-ignored, so nothing in it gets committed or packaged.
+
+The scripts don't care what your songs are called. They pick what they need from `test_music/` by type:
+
+- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. Keep the loop shorter than a minute, or the loop test times out waiting for it to come around twice, and keep the song at least 23 seconds long for the library fixtures.
+- **A WMA**, for the WASM decoder and the stress test.
+- **An M4A**, ideally with tags and embedded album art, for the library and artwork tests.
+- Anything else you want the format check to try. It plays every song in the folder.
+
+If a script can't find what it needs, it tells you what to add. Want a specific song instead of the first match? Use the variables below.
+
+### Running Them
+
+Start a dedicated player in one terminal:
+
+```sh
+npm start -- -- --remote-debugging-port=9223 --user-data-dir=/private/tmp/wmp-regression-profile
+```
+
+Then run the checks one at a time in another terminal.
+
+| What it checks       | Scripts                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interfaces and menus | `interfaces-smoke.cjs`, `generations-smoke.cjs`, `generation-presets-smoke.cjs`, `player-menus-smoke.cjs`, `menu-interaction-smoke.cjs`, `about-smoke.cjs` |
+| Formats and decoding | `formats-smoke.cjs`, `audio-failures.cjs`, `audio-stress.cjs`                                                                                              |
+| Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs` (run `loop-fixtures.mjs` first)                                                       |
+| Visualizations       | `visualization-refinement-smoke.cjs`, `legacy-visualizations-smoke.cjs`                                                                                    |
+
+For example:
+
+```sh
+node scripts/interfaces-smoke.cjs
+```
+
+### Library at Scale
+
+This one makes its own fixtures from your test music and uses its own profile on port 9225:
+
+```sh
+node scripts/library-fixtures.mjs /private/tmp/wmp-m10-check
+npm start -- -- --remote-debugging-port=9225 --user-data-dir=/private/tmp/wmp-m10-check/profile
+# In another terminal, one at a time:
+WMP_TEST_PORT=9225 node scripts/library-smoke.cjs /private/tmp/wmp-m10-check
+WMP_TEST_PORT=9225 node scripts/library-scale-smoke.cjs /private/tmp/wmp-m10-check
+```
+
+The scale check adds 1,000 tiny WAV files, makes sure the app stays responsive while it scans, and tests cancelling and resuming a scan.
+
+### Other Scripts
+
+- `generate-format-fixtures.mjs` turns one of your songs into a set of temporary files in other formats (including a 20-minute WMA and a 99 MB WAV) and prints where it put them.
+- `audit-ffmpeg.mjs` checks the bundled FFmpeg core's configuration and licenses.
+
+## Environment Variables
+
+| Variable             | What it does                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `WMP_TEST_WAV`       | The looping WAV to use instead of the first one found                               |
+| `WMP_TEST_WMA`       | The WMA to use instead of the first one found                                       |
+| `WMP_TEST_M4A`       | The M4A to use instead of the first one found                                       |
+| `WMP_TEST_MUSIC`     | Play a specific song in the interface, stress, and visualization performance checks |
+| `WMP_TEST_MUSIC_DIR` | Use a different folder instead of `test_music/`                                     |
+| `WMP_TEST_PORT`      | Change the remote debugging port (default `9223`)                                   |
+| `WMP_FORCE_WASM=1`   | Force the WASM decoder even for formats Chromium can play                           |
+| `WMP_STRESS_SECONDS` | Change how long the stress test plays (default 120 seconds)                         |
+
+## Still Manual
+
+These tests check that the audio is actually there, not that it sounds right. Listening to it is still on you. So are the native file pickers, physical media keys, and sessions that run for hours.

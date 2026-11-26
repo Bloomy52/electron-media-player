@@ -86,7 +86,7 @@ export class Visualizations extends EventTarget {
     };
     this.visibility = () => {
       this.resetPCM();
-      this.invalidate();
+      this.refresh();
     };
     document.addEventListener('visibilitychange', this.visibility);
     this.observer = new ResizeObserver(() => this.resize());
@@ -171,7 +171,13 @@ export class Visualizations extends EventTarget {
     this.visibilityRevision = (this.visibilityRevision || 0) + 1;
     this.windowVisible = visible === true;
     this.resetPCM();
-    this.invalidate();
+    this.refresh();
+  }
+  // Stage size changes while undrawable (e.g. the macOS full-screen Space transition hides the
+  // document) are deferred; apply them on return so the canvas is not left at its old size/offset.
+  refresh() {
+    if (this.layoutPending) this.resize();
+    else this.invalidate();
   }
   setViewVisible(visible) {
     if (this.viewVisible === visible) return;
@@ -405,6 +411,7 @@ export class Visualizations extends EventTarget {
     // Canvas positioning uses the inner box; the classic inset border must not crop the picture.
     this.width = stage.clientWidth;
     this.height = stage.clientHeight;
+    this.layoutPending = !!this.legacy && !this.canDraw;
     if (this.legacy && this.canDraw) {
       const width = Math.max(16, this.width),
         height = Math.max(16, this.height);

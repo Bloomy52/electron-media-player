@@ -195,3 +195,70 @@ test('all six initial families render real PCM differently from silence through 
   }
   delete global.document;
 });
+test('stage resizes while the document is hidden are applied once the visualization is drawable again', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { pathToFileURL } = require('node:url');
+  global.document = new EventTarget();
+  document.hidden = false;
+  document.createElement = () => {
+    const element = canvas();
+    element.style = {};
+    element.setAttribute = () => {};
+    element.remove = () => {};
+    return element;
+  };
+  global.window = {};
+  global.requestAnimationFrame = () => 1;
+  global.cancelAnimationFrame = () => {};
+  global.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  const stage = { clientWidth: 400, clientHeight: 300 };
+  const host = { parentElement: stage, after() {} };
+  const audio = new EventTarget();
+  Object.assign(audio, {
+    paused: true,
+    ended: false,
+    track: null,
+    context: { sampleRate: 48000 },
+    subscribePCM: () => () => {},
+  });
+  const source = fs
+    .readFileSync('src/visualizations/legacy-engine.js', 'utf8')
+    .replace(/from '(\.[^']+)'/g, (_, file) => {
+      const resolved = path.resolve('src/visualizations', file);
+      return `from '${pathToFileURL(fs.existsSync(resolved) ? resolved : `${resolved}.js`).href}'`;
+    });
+  const { Visualizations } = await import(
+    `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+  );
+  const visuals = new Visualizations(host, audio);
+  const legacy = visuals.legacyCanvas;
+  assert.equal(legacy.style.width, '400px');
+  // Entering full screen on macOS hides the document while the stage grows.
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.assign(stage, { clientWidth: 1440, clientHeight: 900 });
+  visuals.resize();
+  assert.equal(legacy.style.width, '400px');
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(
+    [
+      legacy.style.width,
+      legacy.style.height,
+      legacy.style.left,
+      legacy.style.top,
+    ],
+    ['1440px', '900px', '0px', '0px'],
+  );
+  // The same applies when the main process reports the native window hidden/minimized.
+  visuals.setWindowVisible(false);
+  Object.assign(stage, { clientWidth: 800, clientHeight: 600 });
+  visuals.resize();
+  visuals.setWindowVisible(true);
+  assert.equal(legacy.style.width, '800px');
+  visuals.destroy();
+});

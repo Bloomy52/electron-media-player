@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 const metadata = require('../package.json');
 async function main() {
   const c = await connectPlayer();
@@ -17,7 +18,7 @@ async function main() {
     await c.until('!!document.getElementById("generation")');
     await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    await dropFiles(c, [path.resolve('test_music/Electrodrome.wav')]);
+    await dropFiles(c, [(await music.loopWav()).file]);
     await c.until('!!__test.engine?.track');
     await c.evaluate('__test.engine.play()');
     await c.until('__test.engine.currentTime > .2');

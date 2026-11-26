@@ -1,12 +1,13 @@
-// Dedicated Electron session only. Uses the owner's ignored local music fixture.
+// Dedicated Electron session only. Uses local music from test_music/ (see test-music.cjs).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const music = require('./test-music.cjs');
 async function main() {
-  const fixture = path.resolve(
-    process.env.WMP_TEST_MUSIC || 'test_music/Electrodrome.wav',
-  );
+  const fixture = process.env.WMP_TEST_MUSIC
+    ? path.resolve(process.env.WMP_TEST_MUSIC)
+    : (await music.loopWav()).file;
   assert.ok(fs.existsSync(fixture), `Missing local music fixture: ${fixture}`);
   const targets = await (
     await fetch(

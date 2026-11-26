@@ -2,11 +2,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const c = await connectPlayer();
   const { send, evaluate, until, delay } = c;
   let hook;
   const results = [];
+  const song = await music.loopWav();
+  const { startFrame, endFrameExclusive, sampleRate } = song.loop;
   try {
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {
       source: require('./audio-hooks.cjs'),
@@ -15,9 +18,9 @@ async function main() {
     await delay(700);
     await until('!!window.__test && !!document.getElementById("repeat")');
     await evaluate("document.getElementById('clear').click()");
-    await dropFiles(c, [path.resolve('test_music/Electrodrome.wav')]);
+    await dropFiles(c, [song.file]);
     await until(
-      '__test.engine?.track?.name==="Electrodrome.wav" && !!__test.engine.loopMetadata',
+      `__test.engine?.track?.name===${JSON.stringify(song.name)} && !!__test.engine.loopMetadata`,
     );
     for (const route of ['native', 'pcm']) {
       await evaluate(
@@ -26,9 +29,9 @@ async function main() {
       await until('__test.engine.loopMetadata !== null');
       assert.deepEqual(await evaluate('__test.engine.loopMetadata'), {
         enabled: false,
-        startFrame: 158054,
-        endFrameExclusive: 2458928,
-        sampleRate: 44100,
+        startFrame,
+        endFrameExclusive,
+        sampleRate,
         source: 'wav-smpl',
       });
       await evaluate('__test.engine.play()');
@@ -46,11 +49,11 @@ async function main() {
         );
       }
       await evaluate(
-        '__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/44100-.3)',
+        `__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/${sampleRate}-.3)`,
       );
       await until('__realLoop.cycles.length>=1');
       console.log(
-        `${route}: real Electrodrome boundary passed; waiting one complete embedded region`,
+        `${route}: real loop boundary passed; waiting one complete embedded region`,
       );
       await until('__realLoop.cycles.length>=2', 60);
       const record = await evaluate(
@@ -60,7 +63,7 @@ async function main() {
       assert.equal(record.contexts, 1);
       assert.ok(record.taps > 0);
       const interval = (record.cycles[1].wall - record.cycles[0].wall) / 1000;
-      const expected = (2458928 - 158054) / 44100;
+      const expected = (endFrameExclusive - startFrame) / sampleRate;
       assert.ok(Math.abs(interval - expected) < 0.2);
       results.push({ ...record, interval, expected });
       console.log(JSON.stringify(results.at(-1)));
@@ -71,10 +74,7 @@ async function main() {
       "document.getElementById('repeat').value='one';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.seek(__test.engine.duration-.2);__test.engine.play()",
     );
     await until('__test.engine.currentTime<1 && !__test.engine.paused');
-    assert.equal(
-      await evaluate('__test.engine.track.name'),
-      'Electrodrome.wav',
-    );
+    assert.equal(await evaluate('__test.engine.track.name'), song.name);
     await evaluate(
       "document.getElementById('repeat').value='embedded';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.pause()",
     );
@@ -82,7 +82,7 @@ async function main() {
     await send('Page.reload');
     await delay(700);
     await until(
-      '__test.engine?.track?.name==="Electrodrome.wav" && !!__test.engine.loopMetadata',
+      `__test.engine?.track?.name===${JSON.stringify(song.name)} && !!__test.engine.loopMetadata`,
     );
     assert.equal(await evaluate('__test.engine.loopMode'), 'embedded');
     assert.equal(await evaluate('__test.engine.paused'), true);

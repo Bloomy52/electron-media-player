@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { connectPlayer, dropFiles, processSnapshot } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const c = await connectPlayer();
   const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-refinement-'));
@@ -55,12 +56,8 @@ async function main() {
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
     await change('visual-pacing', 'wmp');
-    await dropFiles(
-      c,
-      ['Electrodrome.wav', 'title.wma', 'Glf_result.ry.32.m4a'].map((f) =>
-        path.resolve('test_music', f),
-      ),
-    );
+    const songs = [(await music.loopWav()).file, music.wma(), music.m4a()];
+    await dropFiles(c, songs);
     await c.until(
       `document.querySelectorAll('#playlist .track-select').length===3`,
     );

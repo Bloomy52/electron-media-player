@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { connectPlayer, dropFiles, processSnapshot } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const client = await connectPlayer();
   const { send, evaluate, until, delay } = client;
@@ -16,9 +17,9 @@ async function main() {
     await send('Page.reload');
     await delay(500);
     await until('!!window.__test && !!document.getElementById("generation")');
-    const fixture = path.resolve(
-      process.env.WMP_TEST_MUSIC || 'test_music/title.wma',
-    );
+    const fixture = process.env.WMP_TEST_MUSIC
+      ? path.resolve(process.env.WMP_TEST_MUSIC)
+      : music.wma();
     await dropFiles(client, [fixture]);
     await until('document.querySelectorAll("#playlist li").length===1');
     await evaluate('document.getElementById("play").click()');

@@ -2,7 +2,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-const source = path.resolve(process.argv[2] || 'test_music/Electrodrome.wav');
+import { createRequire } from 'node:module';
+const testMusic = createRequire(import.meta.url)('./test-music.cjs');
+const source = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : (await testMusic.loopWav()).file;
 const output =
   process.argv[3] ||
   fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-format-fixtures-'));

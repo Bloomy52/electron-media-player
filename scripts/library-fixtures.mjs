@@ -4,6 +4,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { LibraryStore } = require('../src/library/store.cjs');
+const testMusic = require('./test-music.cjs');
+const { file: sourceWav } = await testMusic.loopWav();
 const root =
   process.argv[2] || fs.mkdtempSync('/private/tmp/wmp-m10-fixtures-');
 const music = path.join(root, 'music');
@@ -21,7 +23,7 @@ core.setLogger(({ message }) => {
   logs.push(message);
   if (logs.length > 15) logs.shift();
 });
-core.FS.writeFile('/source', fs.readFileSync('test_music/Electrodrome.wav'));
+core.FS.writeFile('/source', fs.readFileSync(sourceWav));
 const formats = [
   ['song.wav', 'pcm_s16le', 'wav'],
   ['song.wma', 'wmav2', 'asf'],
@@ -69,20 +71,12 @@ fs.copyFileSync(
   path.join(music, 'song.wav'),
   path.join(music, 'nested', 'duplicate.wav'),
 );
-fs.copyFileSync('test_music/Electrodrome.wav', path.join(music, 'long.wav'));
-const covers = fs
-  .readdirSync('test_music')
-  .filter((name) => name.endsWith('.m4a'));
+fs.copyFileSync(sourceWav, path.join(music, 'long.wav'));
+const covers = testMusic.m4aFiles();
 for (let i = 0; i < covers.length; i++)
-  fs.copyFileSync(
-    path.join('test_music', covers[i]),
-    path.join(music, `cover-${i}.m4a`),
-  );
+  fs.copyFileSync(covers[i], path.join(music, `cover-${i}.m4a`));
 fs.writeFileSync(path.join(music, 'corrupt.wma'), 'Not valid audio');
-fs.copyFileSync(
-  'test_music/34 - Haruko Torii, Takuhiro Honda - Staff Credits.m4a',
-  path.join(music, 'song.m4a'),
-);
+fs.copyFileSync(testMusic.m4a(), path.join(music, 'song.m4a'));
 const store = await new LibraryStore(
   path.join(profile, 'music-library'),
 ).open();

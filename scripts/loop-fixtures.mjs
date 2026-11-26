@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { wav, aiff } = require('../tests/loop-fixtures.cjs');
+const testMusic = require('./test-music.cjs');
 const folder = path.resolve(
   process.argv[2] || '/private/tmp/wmp-loop-fixtures',
 );
@@ -17,7 +18,7 @@ const core = await create({
 });
 const logs = [];
 core.setLogger(({ message }) => logs.push(message));
-core.FS.writeFile('/input', fs.readFileSync('test_music/Electrodrome.wav'));
+core.FS.writeFile('/input', fs.readFileSync((await testMusic.loopWav()).file));
 for (const [name, codec, format, rate] of [
   ['loop.wav', 'pcm_s16le', 'wav', 44100],
   ['loop.aiff', 'pcm_s16be', 'aiff', 44100],

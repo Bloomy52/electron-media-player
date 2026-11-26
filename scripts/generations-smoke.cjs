@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const c = await connectPlayer();
   let hook, saved;
@@ -57,19 +58,15 @@ async function main() {
     );
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
-    await dropFiles(
-      c,
-      ['Electrodrome.wav', 'title.wma', 'Glf_result.ry.32.m4a'].map((f) =>
-        path.resolve('test_music', f),
-      ),
-    );
+    const songs = [(await music.loopWav()).file, music.wma(), music.m4a()];
+    await dropFiles(c, songs);
     await c.until(`document.querySelectorAll('#playlist li').length===3`);
     const play = async (i) => {
       await click('[data-view="now"]');
       await c.evaluate(
         `document.querySelectorAll('#playlist .track-select')[${i}].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`,
       );
-      const name = ['Electrodrome.wav', 'title.wma', 'Glf_result.ry.32.m4a'][i];
+      const name = path.basename(songs[i]);
       await c.until(
         `__ui().engine.track?.name===${JSON.stringify(name)} && __ui().active && __ui().level.freq[0].some(x=>x>0)`,
       );

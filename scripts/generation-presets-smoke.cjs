@@ -1,7 +1,7 @@
 // Exercise every built-in WMP 10/11/12 preset with both native WAV and WASM WMA PCM.
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 (async () => {
   const c = await connectPlayer();
   let saved, hook;
@@ -22,12 +22,7 @@ const { connectPlayer, dropFiles } = require('./cdp.cjs');
     await c.until(`!!document.getElementById('generation') && !!__visual()`);
     await change('generation', '10');
     await change('visual-scope', 'period');
-    await dropFiles(
-      c,
-      ['Electrodrome.wav', 'title.wma'].map((f) =>
-        path.resolve('test_music', f),
-      ),
-    );
+    await dropFiles(c, [(await music.loopWav()).file, music.wma()]);
     await c.until(`document.querySelectorAll('#playlist li').length===2`);
     for (const [index, backend] of [
       [0, 'native'],

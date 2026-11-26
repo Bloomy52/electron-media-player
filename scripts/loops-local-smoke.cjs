@@ -27,7 +27,7 @@ async function main() {
     for (const route of ['native', 'pcm']) {
       const backend = loopSeconds < 0.1 ? 'pcm' : route;
       await evaluate(
-        `(() => { const e=__test.engine; e.setLoopMode('embedded'); e.load({...e.track,forceWasm:${route === 'pcm'}},false); window.__realLoop={cycles:[],ended:0}; if(!e.__realInstalled){e.__realInstalled=true;e.addEventListener('loopcycle',()=>__realLoop.cycles.push({time:e.currentTime,wall:performance.now()}));e.addEventListener('ended',()=>__realLoop.ended++)} })()`,
+        `(() => { const e=__test.engine; e.setLoopMode('embedded'); e.load({...e.track,forceWasm:${route === 'pcm'}},false); window.__realLoop={cycles:[],ended:0,transitions:0}; if(!e.__realInstalled){e.__realInstalled=true;e.addEventListener('loopcycle',()=>__realLoop.cycles.push({time:e.currentTime,wall:performance.now()}));e.addEventListener('ended',()=>__realLoop.ended++);e.addEventListener('tracktransition',()=>__realLoop.transitions++)} })()`,
       );
       await until('__test.engine.loopMetadata !== null');
       assert.deepEqual(await evaluate('__test.engine.loopMetadata'), {
@@ -73,12 +73,27 @@ async function main() {
       console.log(JSON.stringify(results.at(-1)));
       await evaluate('__test.engine.pause()');
     }
-    // Off permits the original EOF; Repeat Track retains the same queue occurrence.
-    await evaluate(
-      "document.getElementById('repeat').value='one';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.seek(__test.engine.duration-.2);__test.engine.play()",
+    // Repeat Track must reach the boundary and resume the same queue occurrence.
+    // A gapless PCM handoff reports tracktransition instead of ended.
+    const repeatFrom = await evaluate(
+      'Math.max(__test.engine.duration - 0.2, __test.engine.duration * 0.75)',
     );
-    await until('__test.engine.currentTime<1 && !__test.engine.paused');
-    assert.equal(await evaluate('__test.engine.track.name'), song.name);
+    const repeatBefore = await evaluate(
+      '({boundaries:__realLoop.ended+__realLoop.transitions,id:__test.engine.track.id,index:[...document.querySelectorAll("#playlist li")].findIndex(item=>item.querySelector(".current"))})',
+    );
+    await evaluate(
+      `document.getElementById('repeat').value='one';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.seek(${repeatFrom});__test.engine.play()`,
+    );
+    await until(
+      `__realLoop.ended+__realLoop.transitions>${repeatBefore.boundaries} && __test.engine.currentTime<${Math.min(1, repeatFrom)} && !__test.engine.paused`,
+    );
+    assert.equal(await evaluate('__test.engine.track.id'), repeatBefore.id);
+    assert.equal(
+      await evaluate(
+        '[...document.querySelectorAll("#playlist li")].findIndex(item=>item.querySelector(".current"))',
+      ),
+      repeatBefore.index,
+    );
     await evaluate(
       "document.getElementById('repeat').value='embedded';document.getElementById('repeat').dispatchEvent(new Event('change'));__test.engine.pause()",
     );

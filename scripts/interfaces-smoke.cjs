@@ -15,8 +15,7 @@ async function main() {
     )
   ).json();
   const target = targets.find(
-    (item) =>
-      item.type === 'page' && item.title === 'Electron Media Player',
+    (item) => item.type === 'page' && item.title === 'Electron Media Player',
   );
   assert.ok(
     target,

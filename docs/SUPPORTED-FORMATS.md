@@ -17,7 +17,7 @@ A recognized extension permits file selection; the **probed container and codec*
 | Opus           | `.opus`         | Chromium                                        | Ogg Opus played natively and with forced WASM                                                           |
 | Standard MIDI  | `.mid`, `.midi` | SpessaSynth Core worker with a local SF2        | Both local MIDI/SF2 pairs exercise playback, including the melodic-only Channel 10 fallback             |
 
-`Title Theme.flac` in the local fixtures is a WAV/PCM file despite its extension. The app detects it correctly; genuine FLAC verification uses the separately generated FLAC fixtures. The source music and generated fixtures remain local, are not committed, and do not ship in application packages.
+Sometimes, a file may be a WAV/PCM file despite its extension. This app detects the actual container and codec, so it can play a file even if the extension is wrong. The same goes for WMA, FLAC, and other formats.
 
 ## Limits and unsupported variants
 
@@ -27,7 +27,6 @@ A recognized extension permits file selection; the **probed container and codec*
 - Playback is stereo output, with mono duplication/upmix and FFmpeg downmix/resampling as needed. Bit-exact passthrough, multichannel output and gapless album transitions are not promised.
 - Each selected file is limited to 200 MB. Encoded blob/File storage and the session playlist remain distinct from the fixed eight-second PCM buffer.
 - Seek positions use FFmpeg's accurate seeking with preroll, subject to codec/container granularity. Raw AAC duration can remain approximate until decoded EOF establishes the sample count.
-- Windows runtime, human listening output and sessions lasting hours still need manual validation. The current measurements and stress checks are not a claim of identical performance across systems.
 
 ## Embedded loop metadata
 
@@ -47,4 +46,4 @@ Unsupported WAV modes/fractional positions/finite repeat counts are skipped. The
 
 MP3, AAC, ALAC/MPEG-4 and WMA/ASF retain ordinary playback and whole-track repeat. No undocumented custom loop fields in those formats are implemented.
 
-Native seeks can introduce gaps and drift. Sub-100 ms loops use the existing WASM route. PCM output rounds boundaries to output-device frames (at least one output frame for a valid region); source and device rates can differ. Decoder preroll, resampling, codec priming/padding, source endpoint discontinuities and underruns can affect audible joins. There is no automatic crossfade or sample-accuracy guarantee. Actual loop playback was verified on macOS arm64 Electron 45: WAV, FLAC, Vorbis and Opus with native and forced WASM routes; AIFF through WASM. Local Electrodrome smpl markers also completed full region cycles on both routes. Two-second generated PCM cycles stayed within 0.3 ms in observed renderer notifications; native cycles commonly added about 10 ms. These are notification timing measurements, not acoustic latency or sample-identity measurements. Detailed local results are in `plans/EMBEDDED_AUDIO_LOOPS.md`.
+Native seeks can introduce gaps and drift. Sub-100 ms loops use the existing WASM route. PCM output rounds boundaries to output-device frames (at least one output frame for a valid region); source and device rates can differ. Decoder preroll, resampling, codec priming/padding, source endpoint discontinuities and underruns can affect audible joins. There is no automatic crossfade or sample-accuracy guarantee. 

@@ -29,11 +29,13 @@ The scripts don't care what your songs are called. They pick what they need from
 
 If a script can't find what it needs, it tells you what to add. Want a specific song instead of the first match? Use the variables below.
 
+Need to do some looping or conversions? Use [Audio Lab](https://bloomy52.github.io/audio-lab/) to add looping points or convert between formats! It runs in your browser so your data stays private. 
+
 ### Running Them
 
 Start a dedicated player with a fresh profile for each smoke script in this section. Run the player in one terminal and the script in another. Close the player before starting the next script.
 
-```sh
+```bash
 npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"
 ```
 
@@ -55,7 +57,7 @@ Run `node scripts/loop-fixtures.mjs` before the loop and loop-policy smoke tests
 
 For example:
 
-```sh
+```bash
 node scripts/interfaces-smoke.cjs
 ```
 
@@ -63,7 +65,7 @@ node scripts/interfaces-smoke.cjs
 
 This one makes its own fixtures from your test music and uses its own profile on port 9225:
 
-```sh
+```bash
 export TEST_ROOT="$(mktemp -d)"
 node scripts/library-fixtures.mjs "$TEST_ROOT"
 npm start -- -- --remote-debugging-port=9225 --user-data-dir="$TEST_ROOT/profile"

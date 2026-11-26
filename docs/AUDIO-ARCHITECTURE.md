@@ -38,7 +38,7 @@ The worker sleeps with `Atomics.wait` when the ring is full. The worklet never b
 
 Seek/track changes invalidate an epoch, signal cancellation in shared memory, and discard obsolete queues. The custom output device returns an I/O error on cancellation, allowing FFmpeg to exit and free its C resources rather than throwing through WASM or decoding the obsolete whole track. Only the latest queued stream request is retained. Normal seeks keep the worker/module; it seeks before the input with up to two seconds of decoder preroll and trims to the requested time. Codec/container seek granularity and priming still apply; this is not a claim of sample-exact seeking for every codec.
 
-A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. Playback owns a current decoder and, when preparing a PCM handoff, one successor decoder; metadata uses its separate worker. Cancelled successors wait for worklet acknowledgement before their workers are destroyed, so an already audible handoff can be promoted safely. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling between commands after 128 calls or a reported heap above 128 MB. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
+A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. Playback owns a current decoder and, when preparing a PCM handoff, one successor decoder; metadata uses its separate worker. Canceled successors wait for worklet acknowledgement before their workers are destroyed, so an already audible handoff can be promoted safely. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling between commands after 128 calls or a reported heap above 128 MB. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
 
 ## MIDI synthesis
 
@@ -51,9 +51,7 @@ explicit marker pairs and integrate the tempo map into integer microseconds.
 The worker stops rendering at the device-frame endpoint and rebuilds the
 synthesizer’s MIDI state at the original start tick before continuing. The
 worklet wraps the displayed position at the same device frame.
-The main process resolves
-and validates SoundFonts by registered track ID. See the
-[MIDI documentation](../README.md#midi-and-soundfonts) for bank selection and compatibility.
+The main process resolves and validates SoundFonts by registered track ID.
 
 ## PCM representation and timing
 
@@ -120,6 +118,6 @@ For PCM, the existing worker first decodes from the requested position to the lo
 
 The worklet wraps the consumed frame clock at the corresponding rounded output-frame boundary within a render quantum, without inserting silence when buffered data is ready. Valid regions shorter than one output frame occupy one output frame. Very short-loop cycle messages are batched per quantum to bound message traffic. Neither decoder nor visualization algorithms run on the audio thread. Historical PCM taps and post-EQ custom analysis observe the same actual output. This frame-count contract is not a claim of bit-exact source seeking, universal gapless loops or click-free joins; resampling, codec priming, starvation and discontinuous source samples still matter.
 
-See [supported loop metadata](SUPPORTED-FORMATS.md#embedded-loop-metadata) (detailed local verification is in `plans/EMBEDDED_AUDIO_LOOPS.md`). Audio Lab's full-buffer AudioBufferSourceNode player, crossfade preparation and export service were reviewed but not introduced here.
+See [supported loop metadata](SUPPORTED-FORMATS.md#embedded-loop-metadata) for details. Audio Lab's full-buffer AudioBufferSourceNode player, crossfade preparation and export service were reviewed but not introduced here.
 
 The reference review covered [Audio Lab audioMetadata.ts](https://github.com/Bloomy52/audio-lab/blob/main/src/utils/audioMetadata.ts) (blob `0ef93776707b561d419137624b6a994d72e75c80`), [audioPlayer.ts](https://github.com/Bloomy52/audio-lab/blob/main/src/utils/audioPlayer.ts), [LoopStudio.tsx](https://github.com/Bloomy52/audio-lab/blob/main/src/components/LoopStudio.tsx), [ffmpegService.ts](https://github.com/Bloomy52/audio-lab/blob/main/src/services/ffmpegService.ts) and [prepareAudio.ts](https://github.com/Bloomy52/audio-lab/blob/main/src/utils/prepareAudio.ts). Container/endpoint/comment algorithms and detected-versus-enabled separation were adapted. Whole-file reads, permissive conversion of unsupported WAV modes, last-tag-wins conflicts and full-buffer playback were replaced to preserve this player's validation policy, bounded memory, shared graph and streaming cancellation. Crossfade/export preparation is not part of playback. Audio Lab was not modified.

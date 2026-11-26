@@ -74,33 +74,6 @@ chrome and a tabbed Now Playing view, not WMP 12's separate compact window. Rip,
 Online Stores, Year browsing and unsupported device/service functions are not implemented. Genre organization, shuffle/repeat, saved playlists and EQ are available through shared library/playback tools. Unavailable task/category controls are disabled; no proprietary skins, DLLs or logo assets
 are distributed. Metadata editing and automatic folder watching are absent; Refresh/Rescan explicitly update the persistent library.
 
-## Verification
-
-```sh
-npm test
-npm run lint
-npm run package
-# Run a dedicated player with --remote-debugging-port=9223, then one check at a time:
-node scripts/generations-smoke.cjs
-node scripts/generation-presets-smoke.cjs
-node scripts/interfaces-smoke.cjs
-node scripts/formats-smoke.cjs
-```
-
-These tests replace the dedicated session's playlist and restore saved preferences. They use ignored
-`test_music/` fixtures and write screenshots/reports to temporary directories. The generation suite checks
-native WAV and WASM WMA across all six interfaces during playback/pause, menus, search, album browsing,
-artwork, preset mapping, persistence, 760×560 layout and fullscreen. The preset suite exercises every WMP
-10/11 built-in preset with both native and WASM PCM. Deterministic tests cover grouping/index integrity and
-catalog variants. Detailed milestone evidence is kept locally in `plans/MILESTONE-7.md`.
-
-Milestone 7 on macOS arm64: 27 automated tests, lint and packaging passed. The packaged generation and
-interface suites passed; all 174 WMP 10/11 preset/backend combinations produced real audio-reactive output.
-
-macOS arm64 is the locally verified platform. Windows, physical listening, native file-picker interaction,
-actual OS minimize/restore and hours-long runs remain manual verification. Upstream historical exactness
-claims are not independently recertified by these host integration tests.
-
 ## WMP 12 (Windows 7)
 
 The light-blue Library replaces WMP 11 task tabs with Organize/Stream/Create playlist commands and a
@@ -119,17 +92,6 @@ This is an original interpretation in the same application window, preserving it
 It does not reproduce native Aero transparency or independently resize a compact OS window.
 WMP 12 uses Alchemy, Bars and Waves and Battery with upstream WMP 12 presets/analyzer. Album Art stays
 a static display mode and suspends PCM/render work. Optional packs retain compatibility/distribution labels.
-
-## Milestone 8 verification
-
-On macOS arm64, 28 automated tests, lint and packaging passed. Development and packaged checks cover
-all 36 directed generation transitions with both native WAV and FFmpeg WMA, paused switching,
-shared context/playlist/volume/position, library access, real visualization signal, fullscreen, resize and
-persisted WMP 12 selection. WMP 12 artwork suspension, menus and settings also passed.
-The packaged preset sweep passed 236 WMP 10/11/12 preset/backend combinations, including all 31 WMP 12
-built-ins with both native and FFmpeg audio. Six supplied native/FFmpeg format fixtures passed seeking, pause/resume, shared analysis and bounded-buffer checks.
-All six layouts were inspected at 760×560. Windows, physical listening and native OS interactions remain
-manual checks. Local milestone research and reports are recorded in `plans/MILESTONE-8.md`.
 
 ## Current library/playback integration
 

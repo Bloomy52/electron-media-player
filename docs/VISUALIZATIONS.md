@@ -8,8 +8,7 @@ build-only dependency for upstream sources. `npm ci`, `npm test`, `npm run lint`
 use the normal project workflow. Core rendering algorithms are unchanged.
 
 ## Version compatibility
-
-The default **Period built-ins** catalog follows the owner-maintained `plans/VISUALIZATION_VERSIONS.md`:
+The following table shows which visualization families are available in each historical WMP version.
 
 | Family              |       WMP 7/7.1        | WMP 8 | WMP 9 | WMP 10 | WMP 11 | WMP 12 |
 | ------------------- | :--------------------: | :---: | :---: | :----: | :----: | :----: |
@@ -52,7 +51,7 @@ these samples to its historical 16-bit analyzer input, hop-aligned at 30 snapsho
 1024 frequency/waveform bytes per channel and WMP timestamps. Musical Colors requests
 the fixed-step spectrum layout, matching the upstream host capability selection. WMP 7/8 use the upstream `wmp7` arithmetic; WMP 9/10 use `wmp9`; WMP 11 uses `wmp11`; WMP 12 uses `wmp12`. Unrestricted
 version variants select their corresponding upstream analyzer build. No extra AudioContext or competing
-playback path is created. The generic analyser remains for existing custom effects and diagnostics.
+playback path is created. The generic analyzer remains for existing custom effects and diagnostics.
 
 PCM is captured before output volume/mute and the shared equalizer, so visualization sensitivity is independent of listening volume.
 Sensitivity defaults to 1; increasing it explicitly changes analyzer input gain. Historical palettes are kept
@@ -117,7 +116,7 @@ custom effects use a 30 fps cap for the WMP selection because they have no histo
 The renderer explicitly suspends frames/timers and unsubscribes historical PCM when the visualization
 view is hidden, the document is hidden, the native window is hidden/minimized, or playback is idle.
 PCM analysis restarts on visibility/resume instead of processing invisible audio. Custom effects share the
-visibility gate and do not sample their analyser while suspended. Electron provides a narrowly scoped
+visibility gate and do not sample their analyzer while suspended. Electron provides a narrowly scoped
 visibility notification/query; context isolation, sandboxing and disabled renderer Node integration remain.
 A revision guard prevents a delayed initial visibility query from overriding a more recent event.
 
@@ -147,7 +146,7 @@ from the ignored local `test_music/` folder (see [TESTING.md](TESTING.md)), chec
 actual PCM spectrum, both backends, scaling, fullscreen, pause/resume, optional engines, persistence and
 cleanup. It writes screenshots and a performance report to a temporary directory. Automated unit tests
 compare real upstream rendering on PCM versus silence for the six initial families and verify analyzer bytes
-and historical selection. Detailed local results are recorded in `plans/MILESTONE-5.md` and `plans/MILESTONE-6.md`.
+and historical selection. 
 
 Milestone 6 verification on macOS arm64: 26 automated tests, lint and packaging passed. The refinement
 suite covers actual menu/keyboard selection, 100 rapid preset changes, 18 rapid track switches, WMP 7/8/9,

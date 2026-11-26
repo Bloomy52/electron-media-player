@@ -22,8 +22,8 @@ No music comes with this repo, so the tests run on music from your own library. 
 
 The scripts don't care what your songs are called. They pick what they need from `test_music/` by type:
 
-- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. It needs to be at least 23 seconds long for the library fixtures.
-- **A WMA**, for the WASM decoder and the stress test. The stress test plays it for up to 2 minutes, or until just before it ends if it's shorter.
+- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. Use at least 23 seconds for the library fixtures and at least 30 seconds for `generations-smoke.cjs`.
+- **A WMA**, for the WASM decoder and the stress test. Use at least 30 seconds for `generations-smoke.cjs`. The stress test plays for up to 2 minutes and needs at least 10 seconds of measured playback after setup.
 - **An M4A with embedded album art**, for the artwork tests. The first M4A that has art gets used.
 - Anything else you want the format check to try. It plays every song in the folder.
 
@@ -31,22 +31,27 @@ If a script can't find what it needs, it tells you what to add. Want a specific 
 
 ### Running Them
 
-Start a dedicated player in one terminal:
+Start a dedicated player with a fresh profile for each smoke script in this section. Run the player in one terminal and the script in another. Close the player before starting the next script.
 
 ```sh
 npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"
 ```
 
-On Windows (PowerShell), use `--user-data-dir="$env:TEMP\wmp-regression-profile"` instead.
+On Windows, run this PowerShell command each time to create a new profile path.
 
-Then run the checks one at a time in another terminal.
+```powershell
+$profilePath = Join-Path $env:TEMP ("wmp-regression-" + [guid]::NewGuid())
+npm start -- -- --remote-debugging-port=9223 --user-data-dir="$profilePath"
+```
 
 | What it checks       | Scripts                                                                                                                                                    |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interfaces and menus | `interfaces-smoke.cjs`, `generations-smoke.cjs`, `generation-presets-smoke.cjs`, `player-menus-smoke.cjs`, `menu-interaction-smoke.cjs`, `about-smoke.cjs` |
 | Formats and decoding | `formats-smoke.cjs`, `audio-failures.cjs`, `audio-stress.cjs`                                                                                              |
-| Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs` (run `loop-fixtures.mjs` first)                                                       |
+| Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs`                                                                                       |
 | Visualizations       | `visualization-refinement-smoke.cjs`, `legacy-visualizations-smoke.cjs`                                                                                    |
+
+Run `node scripts/loop-fixtures.mjs` before the loop and loop-policy smoke tests. The local loop smoke test reads the WAV from your test music and prints the path to its report.
 
 For example:
 

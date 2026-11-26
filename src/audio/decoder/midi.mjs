@@ -152,8 +152,10 @@ export async function streamMidi({
       // A tick seek restores MIDI state but leaves an EOF-paused sequencer paused.
       if (sequencer.paused) sequencer.play();
     };
-    sequencer.currentTime = Math.min(sourceFrame / rate, midi.duration);
+    // A paused seek only records pausedTime, which play() would resume from
+    // the next event; seek after play() so the requested time is honoured.
     sequencer.play();
+    sequencer.currentTime = Math.min(sourceFrame / rate, midi.duration);
     if (loop && sourceFrame === loopStart) jumpToLoopStart();
 
     const control = new Int32Array(buffer, 0, 8);

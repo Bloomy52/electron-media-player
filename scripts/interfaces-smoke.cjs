@@ -16,7 +16,7 @@ async function main() {
   ).json();
   const target = targets.find(
     (item) =>
-      item.type === 'page' && item.title === 'Windows Media Player Reimagined',
+      item.type === 'page' && item.title === 'Electron Media Player',
   );
   assert.ok(
     target,
@@ -115,7 +115,7 @@ async function main() {
     await evaluate('document.getElementById("play").click()');
     await until('!__test.audio[0].paused && __test.audio[0].currentTime>.3');
     await evaluate(
-      '__test.audio[0].currentTime=30;document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("visual-scope").value="all";document.getElementById("visual-scope").dispatchEvent(new Event("change"));document.getElementById("mode").value="custom:flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
+      '__test.audio[0].currentTime=Math.min(30,__test.audio[0].duration*.25);document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("visual-scope").value="all";document.getElementById("visual-scope").dispatchEvent(new Event("change"));document.getElementById("mode").value="custom:flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
     );
     await delay(300);
     assert.ok(

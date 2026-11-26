@@ -1,23 +1,20 @@
 # Electron Media Player
-
-Every Windows Media Player from 7 to 12, now with less Windows.
-
-**Electron Media Player** is a desktop music player for your local music library that lets you use it the way you did back in the day: through Windows Media Player. All six of them. Pick between **7/7.1**, **8**, **9 Series**, **10**, **11**, and **12**, and switch between them mid-song without missing a beat.
+Every Windows Media Player from version 7 to version 12, now with less Windows.
 
 ## Why This Exists
 
-Windows Media Player changed its look with almost every version of Windows. The silver blob of 7, the Quick Access toolbar of 9, the glossy black of 11, and then the Library/Now Playing split of 12. Then Microsoft replaced it with the new Media Player, and the visualizations I used to stare at for way too long went with it.
+Windows Media Player changed its look with almost every version of Windows. The silver blob of version 7, the Quick Access toolbar of version 9, the glossy black of version 11, and then the Library/Now Playing split of version 12. Then Microsoft replaced it with the new Media Player, and the visualizations I used to stare at for way too long went with it (specifically Alchemy).
 
-So I brought them back. All six of them run on top of the same player, so they share the same library, queue, playlists, and visualizations. Want to start a song in WMP 7 and finish it in WMP 12? Go for it. Nobody is stopping you.
+So I brought them back. All six of them run on top of the same player, so they share the same library, queue, playlists, and visualizations. Want to start a song in WMP 7 and finish it in WMP 12? Go for it. Nobody is stopping you. (but the visualizations might)
 
 ## How This Program Works
 
-There is only one player. Each Windows Media Player version is just a different coat of paint on top of it.
+There is only one player. Each version is just a different coat of paint on top of it.
 
 1. When you open a song, the app checks what it actually is, not just what the file extension says.
 2. If Chromium can play it, Chromium plays it.
 3. If it can't (looking at you, WMA), a custom audio-only build of FFmpeg compiled to WebAssembly decodes it instead.
-4. MIDI files are played with [SpessaSynth](https://github.com/spessasus/spessasynth_core) and a SoundFont of your choice.
+4. MIDI files are played with the SpessaSynth Core library [spessasynth_core](https://github.com/spessasus/spessasynth_core) and a SoundFont of your choice.
 5. Everything goes through the same equalizer and visualizations, no matter how it was decoded.
 
 When you switch versions, the app moves the existing player into the new layout instead of starting over. That's why your song keeps playing.
@@ -32,6 +29,8 @@ With it, you can:
 - Watch the original visualizations, including Alchemy, Battery, Bars and Waves, and Musical Colors, frame for frame the way WMP drew them
 
 And don't worry, your music files stay exactly where they are. The app never moves, edits, or deletes them.
+
+Oh, I think I forgot to mention that this is built with Electron. Why is your RAM gone? I don't know. Not my problem. But at least I didn't have to build it with C++. :)
 
 ## Quick Start
 
@@ -61,7 +60,7 @@ npm start
 Once it's open, drag some music onto the player or use **File → Open**. Use **Player version** to switch between versions.
 
 > [!NOTE]
-> MIDI files need a SoundFont (`.sf2`), and I'm not giving you one. If a SoundFont has the same name as the MIDI file and is in the same folder, it gets used automatically. Otherwise, set one with **File → Choose Default MIDI SoundFont…**
+> MIDI files need a SoundFont (`.sf2`). This is a Bring Your Own SoundFont (BYOSF) project. If a SoundFont has the same name as the MIDI file and is in the same folder, it gets used automatically. Otherwise, set one with **File → Choose Default MIDI SoundFont…** 
 
 ### Packaging
 

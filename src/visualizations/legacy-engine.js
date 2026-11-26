@@ -14,7 +14,12 @@ import {
   Visualizations as CustomVisualizations,
   registry as customRegistry,
 } from './engine';
-import { wmpDelay, presentationRect, nextSelection } from './presentation.cjs';
+import {
+  wmpDelay,
+  presentationRect,
+  renderSize,
+  nextSelection,
+} from './presentation.cjs';
 import { normalizeSettings } from './registry.cjs';
 
 export class Visualizations extends EventTarget {
@@ -433,7 +438,14 @@ export class Visualizations extends EventTarget {
       this.legacy.setScale(
         this.presentation === 'native' ? 'original' : this.scale,
       );
-      this.legacy.resize(box.width, box.height);
+      this.legacy.resize(
+        ...renderSize(
+          this.definition.vis,
+          box.width,
+          box.height,
+          this.presentation,
+        ),
+      );
       Object.assign(this.legacyCanvas.style, {
         width: `${box.width}px`,
         height: `${box.height}px`,

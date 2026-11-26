@@ -27,6 +27,17 @@ function presentationRect(width, height, viewWidth, viewHeight, mode) {
     top: Math.round((viewHeight - h) / 2),
   };
 }
+// wmpvis.dll scales Musical Colors' 350x320 canvas at most 3x per axis and pads a larger window
+// black from the top-left (kept unchanged upstream). Outside native layout, render within that
+// limit and let the canvas stretch the picture over the whole view.
+function renderSize(kind, width, height, mode) {
+  if (kind !== 'musical' || mode === 'native') return [width, height];
+  const k = Math.min(1, 1050 / width, 960 / height);
+  return [
+    Math.max(16, Math.round(width * k)),
+    Math.max(16, Math.round(height * k)),
+  ];
+}
 function nextSelection(definitions, mode, preset, direction, family = false) {
   const index = Math.max(
     0,
@@ -51,4 +62,4 @@ function nextSelection(definitions, mode, preset, direction, family = false) {
       ].id,
   };
 }
-module.exports = { wmpDelay, presentationRect, nextSelection };
+module.exports = { wmpDelay, presentationRect, renderSize, nextSelection };

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   wmpDelay,
   presentationRect,
+  renderSize,
   nextSelection,
 } = require('../src/visualizations/presentation.cjs');
 test('WMP adaptive timer keeps eight render costs and budgets slow renderers without changing pixels', () => {
@@ -40,6 +41,13 @@ test('native presentation keeps pixel dimensions while aspect layout letterboxes
     left: 0,
     top: 0,
   });
+});
+test('Musical Colors renders within its 3x canvas limit outside native layout', () => {
+  assert.deepEqual(renderSize('musical', 1440, 900, 'stretch'), [1050, 656]);
+  assert.deepEqual(renderSize('musical', 1920, 1080, 'aspect'), [1050, 591]);
+  assert.deepEqual(renderSize('musical', 800, 600, 'stretch'), [800, 600]);
+  assert.deepEqual(renderSize('musical', 1440, 900, 'native'), [1440, 900]);
+  assert.deepEqual(renderSize('bars', 1440, 900, 'stretch'), [1440, 900]);
 });
 test('family and preset navigation wraps in catalog order without inventing names or losing family presets', () => {
   const defs = [

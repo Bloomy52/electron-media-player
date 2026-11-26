@@ -95,6 +95,10 @@ Settings separates **Picture layout** from **Rendering scale**:
 - **Original dimensions**, **Fit (bounded)** and **Half resolution** use upstream scale APIs; fixed-size
   families retain upstream native-size rules. Resolution/layout/backend choices apply to historical ports;
   custom effects have no historical native surface and retain their responsive Canvas layout.
+- Musical Colors scales its 350x320 canvas at most 3x per axis and pads larger windows black from the
+  top-left, so a full-screen window was only partly covered. Outside Native pixels the host renders it
+  within 1050x960, keeping the view's shape, and stretches that over the view. This is a host-side
+  approximation: the upstream algorithm is unchanged, and Native pixels still shows the padded 1:1 output.
 
 WebGL2 presentation is automatic on a supported hardware GPU; upstream falls back to Canvas 2D when
 unavailable or software-rendered. Settings can explicitly select Canvas 2D. These are output backends for

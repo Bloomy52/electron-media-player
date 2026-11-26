@@ -262,3 +262,65 @@ test('stage resizes while the document is hidden are applied once the visualizat
   assert.equal(legacy.style.width, '800px');
   visuals.destroy();
 });
+test('Musical Colors fills its surface at the host render size but pads a full-screen window', () => {
+  const { renderSize } = require('../src/visualizations/presentation.cjs');
+  let image;
+  const surface = (width, height) => ({
+    ...canvas(),
+    width,
+    height,
+    getContext: (type) =>
+      type === '2d'
+        ? {
+            createImageData: (w, h) => ({
+              width: w,
+              height: h,
+              data: new Uint8ClampedArray(w * h * 4),
+            }),
+            putImageData(data) {
+              image = data;
+            },
+            drawImage() {},
+            clearRect() {},
+          }
+        : null,
+  });
+  global.document = { createElement: () => surface(16, 16) };
+  const pcm = createPcmSource(48000);
+  pcm.setBuild('wmp7', true);
+  pcm.push(
+    Float32Array.from(
+      { length: 96000 },
+      (_, i) => 0.8 * Math.sin(((i >> 1) * 2 * Math.PI * 330) / 48000),
+    ),
+  );
+  const extent = (width, height) => {
+    const engine = createEngine('musical', surface(width, height), {
+      preset: 0,
+      scale: 'original',
+    });
+    engine.resize(width, height);
+    const level = makeLevel();
+    pcm.fill(level);
+    level.state = 2;
+    for (let i = 0; i < 20; i++) engine.render(level);
+    engine.present();
+    let right = 0,
+      bottom = 0;
+    for (let y = 0; y < image.height; y++)
+      for (let x = 0; x < image.width; x++) {
+        const o = (y * image.width + x) * 4;
+        if (image.data[o] | image.data[o + 1] | image.data[o + 2]) {
+          right = Math.max(right, x + 1);
+          bottom = Math.max(bottom, y + 1);
+        }
+      }
+    return [right, bottom];
+  };
+  // wmpvis.dll leaves a full-screen window black beyond 3x its 350x320 canvas...
+  assert.ok(extent(1440, 900)[0] < 1100);
+  // ...but fills the host's reduced surface to its edges (the outermost pixel row/column is dark).
+  const [width, height] = renderSize('musical', 1440, 900, 'stretch');
+  const [right, bottom] = extent(width, height);
+  assert.ok(right >= width - 1 && bottom >= height - 1);
+});

@@ -87,6 +87,25 @@ To check embedded loops with a dedicated test profile, generate local fixtures w
 
 No new frameworks or dependencies were added for historical interfaces. Detailed milestone plans, reference notes and verification records are kept in the local `plans/` directory.
 
+## MIDI and SoundFonts
+
+Open or drop a Standard MIDI File (`.mid` or `.midi`) like other local music. A
+same-folder SoundFont with the same basename takes precedence. For example,
+`Race.sseq.mid` uses `Race.sseq.sf2`. Choose **File → Choose Default MIDI
+SoundFont…** for MIDI tracks without a matching bank. The default persists
+across launches. Provide your own SF2 files. The player reports an error if the
+selected bank cannot be loaded.
+
+MIDI uses the shared queue, transport, EQ and visualizations. Melodic-only
+SF2 banks can resolve Channel 10 programs as melodic presets when the synth
+would otherwise select a virtual GS drum kit.
+
+Choose **Embedded loop** in the Repeat menu to use explicit MIDI loop markers
+(paired EMIDI controller events or text markers). The intro plays once and
+playback repeats from the start marker to the exclusive end marker. Gapless
+handoffs between tracks are unavailable for MIDI.
+See the [dependency notices](vendor/spessasynth-licenses/NOTICE.md).
+
 ## Expanded audio decoding
 
 Chromium remains the first choice for reliable native formats. The supplied audio-only FFmpeg 5.1.4 WASM core handles fallback decoding in a worker, with continuous PCM sent to an eight-second shared ring and a common AudioWorklet. No whole-track temporary WAV is created and no native decoder executable is required. The core's JS/WASM pair is unchanged. All six interfaces use the same controls, analysis and playback state.

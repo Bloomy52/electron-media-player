@@ -15,6 +15,7 @@ A recognized extension permits file selection; the **probed container and codec*
 | Apple Lossless | `.m4a`          | WASM                                            | Supplied ALAC played, paused/resumed and sought                                                         |
 | AIFF PCM       | `.aif`, `.aiff` | WASM                                            | Supplied big-endian PCM AIFF played and sought; `.aif` is accepted as the same format's extension alias |
 | Opus           | `.opus`         | Chromium                                        | Ogg Opus played natively and with forced WASM                                                           |
+| Standard MIDI  | `.mid`, `.midi` | SpessaSynth Core worker with a local SF2        | Both local MIDI/SF2 pairs exercise playback, including the melodic-only Channel 10 fallback             |
 
 `Title Theme.flac` in the local fixtures is a WAV/PCM file despite its extension. The app detects it correctly; genuine FLAC verification uses the separately generated FLAC fixtures. The source music and generated fixtures remain local, are not committed, and do not ship in application packages.
 

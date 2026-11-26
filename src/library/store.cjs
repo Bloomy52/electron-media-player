@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const { createReadStream } = require('node:fs');
 const { createHash, randomUUID } = require('node:crypto');
 const path = require('node:path');
+const { soundFontFor } = require('../audio/soundfont-files.cjs');
 const { acceptsFile } = require('../audio/formats.cjs');
 const LIMIT = 200 * 1024 * 1024;
 const text = (value) => (typeof value === 'string' ? value.slice(0, 2000) : '');
@@ -139,8 +140,10 @@ class LibraryStore {
   }
   snapshot() {
     this.duplicates();
+    const data = { ...this.data };
+    delete data.defaultSoundFont;
     return {
-      ...this.data,
+      ...data,
       tracks: this.data.tracks.map((track) => this.publicTrack(track)),
     };
   }
@@ -347,6 +350,17 @@ class LibraryStore {
       await this.journalTrack(track);
       throw error;
     }
+  }
+  async soundFont(id) {
+    const track = this.track(id);
+    if (track.codec !== 'midi') throw new Error('Choose a MIDI track.');
+    if ((await fs.realpath(track.path)) !== track.path)
+      throw new Error('File location changed; rescan the folder');
+    return soundFontFor(track.path, this.data.defaultSoundFont);
+  }
+  async setDefaultSoundFont(file) {
+    this.data.defaultSoundFont = file;
+    await this.save();
   }
   async index(id, metadata, artwork, modified) {
     const track = this.track(id);

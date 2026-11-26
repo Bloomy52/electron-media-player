@@ -4,12 +4,12 @@
 
 `AudioEngine` is the shared EventTarget used by the renderer and all WMP presentations. Its `audio` property is a compatibility alias to the engine, **not** an HTMLAudioElement. Consumers use `load(track)`, `play()`, `pause()`, `stop()`, `seek(seconds)`, `clear()`, `volume`, `muted`, `duration`, `currentTime`, `paused`, `ended`, events and `destroy()`. The engine alone owns its internal `element`. A track contains a local `File`, its blob URL and separately probed metadata.
 
-There is one AudioContext, a shared volume gain, an equalizer headroom gain/ten peaking filters and one AnalyserNode. Native and WASM playback both pass through the same AudioWorklet:
+There is one AudioContext, a shared volume gain, an equalizer headroom gain/ten peaking filters and one AnalyserNode. Native, WASM and MIDI playback pass through the same AudioWorklet:
 
 ```text
-Local File → bounded FFprobe worker → detected container/codec + metadata
+Local File → bounded metadata worker → detected container/codec + metadata
                                       ↓
-                  Chromium native decoder OR FFmpeg streaming worker
+                  Chromium native decoder OR FFmpeg / MIDI streaming worker
                          ↓                         ↓
                   MediaElementSource       shared PCM ring
                          └────────────┬────────────┘
@@ -39,6 +39,21 @@ The worker sleeps with `Atomics.wait` when the ring is full. The worklet never b
 Seek/track changes invalidate an epoch, signal cancellation in shared memory, and discard obsolete queues. The custom output device returns an I/O error on cancellation, allowing FFmpeg to exit and free its C resources rather than throwing through WASM or decoding the obsolete whole track. Only the latest queued stream request is retained. Normal seeks keep the worker/module; it seeks before the input with up to two seconds of decoder preroll and trims to the requested time. Codec/container seek granularity and priming still apply; this is not a claim of sample-exact seeking for every codec.
 
 A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. Playback owns a current decoder and, when preparing a PCM handoff, one successor decoder; metadata uses its separate worker. Cancelled successors wait for worklet acknowledgement before their workers are destroyed, so an already audible handoff can be promoted safely. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling between commands after 128 calls or a reported heap above 128 MB. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
+
+## MIDI synthesis
+
+The metadata worker recognizes the Standard MIDI header and uses SpessaSynth
+Core to read the sequence duration. The playback worker synthesizes against
+the selected SF2 into the same PCM ring. New seeks reconstruct MIDI state and
+reuse the SoundFont bytes from the current playback session. The core is
+disposed after each canceled or finished render. Embedded MIDI loops use
+explicit marker pairs and integrate the tempo map into integer microseconds.
+The worker stops rendering at the device-frame endpoint and rebuilds the
+synthesizer’s MIDI state at the original start tick before continuing. The
+worklet wraps the displayed position at the same device frame.
+The main process resolves
+and validates SoundFonts by registered track ID. See the
+[MIDI documentation](../README.md#midi-and-soundfonts) for bank selection and compatibility.
 
 ## PCM representation and timing
 

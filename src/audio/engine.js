@@ -271,9 +271,9 @@ export class AudioEngine extends EventTarget {
     this.loopPromise = null;
     this.updateLoopTimer();
     this.emit('loopchange');
-    if (!track.file) return;
+    if (!this.loopPending) return;
     this.loopPromise = this.loopDecoder
-      .request('loops', { file: track.file })
+      .request('loops', { file: track.file, codec: track.codec })
       .then((result) => {
         if (this.destroyed || token !== this.loopToken || this.track !== track)
           return;
@@ -378,7 +378,14 @@ export class AudioEngine extends EventTarget {
     )
       return;
     this.cancelNext();
-    if (!track || this.backend !== 'pcm' || !this.context || this.failed)
+    if (
+      !track ||
+      track.codec === 'midi' ||
+      this.track?.codec === 'midi' ||
+      this.backend !== 'pcm' ||
+      !this.context ||
+      this.failed
+    )
       return;
     const decoder = new DecoderClient();
     const rate = this.context.sampleRate;
@@ -510,6 +517,14 @@ export class AudioEngine extends EventTarget {
       if (epoch !== this.epoch || this.destroyed) return;
       await this.ensureGraph();
       if (epoch !== this.epoch || this.destroyed) return;
+      let soundFont;
+      if (this.track.codec === 'midi') {
+        this.soundFont ??= window.musicLibrary
+          .soundFont(this.track.id)
+          .then((bytes) => new Blob([bytes]));
+        soundFont = await this.soundFont;
+      }
+      if (epoch !== this.epoch || this.destroyed) return;
       const loop = this.activeLoop;
       if (loop && position >= loop.endFrameExclusive / loop.sampleRate)
         position = loop.startFrame / loop.sampleRate;
@@ -549,6 +564,8 @@ export class AudioEngine extends EventTarget {
       this.decoder
         .request('stream', {
           file: this.track.file,
+          codec: this.track.codec,
+          soundFont,
           buffer,
           rate,
           position,
@@ -604,6 +621,7 @@ export class AudioEngine extends EventTarget {
     this.decoder.cancel();
     this.backend = 'none';
     this.track = null;
+    this.soundFont = null;
     this.loopDecoder.cancel();
     this.loopPending = false;
     this.loopPromise = null;
@@ -629,6 +647,7 @@ export class AudioEngine extends EventTarget {
   report(error) {
     this.cancelNext();
     this.failed = true;
+    this.soundFont = null;
     this.pause();
     this.decoder.cancel();
     this.onError(error.message || String(error));

@@ -111,6 +111,13 @@ async function main() {
     await until(
       'document.querySelectorAll("#playlist li").length===3 && __test.audio[0].readyState>=1',
     );
+    // The playing pass has 2.7s of fixed delays plus screenshots and CDP work.
+    const minimumSeconds = 10;
+    const duration = await evaluate('__test.audio[0].duration');
+    assert.ok(
+      Number.isFinite(duration) && duration >= minimumSeconds,
+      `The interface smoke test needs at least ${minimumSeconds} seconds of native audio: ${fixture}`,
+    );
     await evaluate('document.getElementById("play").click()');
     await until('!__test.audio[0].paused && __test.audio[0].currentTime>.3');
     await evaluate(

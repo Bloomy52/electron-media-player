@@ -22,7 +22,7 @@ No music comes with this repo, so the tests run on music from your own library. 
 
 The scripts don't care what your songs are called. They pick what they need from `test_music/` by type:
 
-- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. Use at least 23 seconds for the library fixtures and at least 30 seconds for `generations-smoke.cjs`.
+- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. Use at least 10 seconds for `interfaces-smoke.cjs`, 23 seconds for the library fixtures, and 30 seconds for `generations-smoke.cjs`.
 - **A WMA**, for the WASM decoder and the stress test. Use at least 30 seconds for `generations-smoke.cjs`. The stress test plays for up to 2 minutes and needs at least 10 seconds of measured playback after setup.
 - **An M4A with embedded album art**, for the artwork tests. The first M4A that has art gets used.
 - Anything else you want the format check to try. It plays every song in the folder.

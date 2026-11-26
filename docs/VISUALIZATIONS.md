@@ -130,7 +130,8 @@ sensitivity, palette, backend, layout, resolution and pacing; resize/fullscreen 
 
 ## Verification and limits
 
-Run a dedicated player with `npm start -- -- --remote-debugging-port=9223`, then run checks one at a time:
+Run a dedicated player with its own profile, `npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"`
+(see [TESTING.md](TESTING.md) for Windows), then run checks one at a time:
 
 ```sh
 node scripts/visualization-refinement-smoke.cjs

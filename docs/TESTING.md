@@ -2,7 +2,7 @@
 
 ## Unit Tests and Linting
 
-```sh
+```bash
 npm test
 npm run lint
 ```
@@ -22,9 +22,9 @@ No music comes with this repo, so the tests run on music from your own library. 
 
 The scripts don't care what your songs are called. They pick what they need from `test_music/` by type:
 
-- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. Keep the loop shorter than a minute, or the loop test times out waiting for it to come around twice, and keep the song at least 23 seconds long for the library fixtures.
-- **A WMA**, for the WASM decoder and the stress test.
-- **An M4A**, ideally with tags and embedded album art, for the library and artwork tests.
+- **A WAV with an embedded loop** (a `smpl` chunk). This is the main song for most of the tests, including the loop tests. The first WAV (alphabetically) with a valid loop gets used. It needs to be at least 23 seconds long for the library fixtures.
+- **A WMA**, for the WASM decoder and the stress test. The stress test plays it for up to 2 minutes, or until just before it ends if it's shorter.
+- **An M4A with embedded album art**, for the artwork tests. The first M4A that has art gets used.
 - Anything else you want the format check to try. It plays every song in the folder.
 
 If a script can't find what it needs, it tells you what to add. Want a specific song instead of the first match? Use the variables below.
@@ -34,8 +34,10 @@ If a script can't find what it needs, it tells you what to add. Want a specific 
 Start a dedicated player in one terminal:
 
 ```sh
-npm start -- -- --remote-debugging-port=9223 --user-data-dir=/private/tmp/wmp-regression-profile
+npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"
 ```
+
+On Windows (PowerShell), use `--user-data-dir="$env:TEMP\wmp-regression-profile"` instead.
 
 Then run the checks one at a time in another terminal.
 
@@ -57,11 +59,24 @@ node scripts/interfaces-smoke.cjs
 This one makes its own fixtures from your test music and uses its own profile on port 9225:
 
 ```sh
-node scripts/library-fixtures.mjs /private/tmp/wmp-m10-check
-npm start -- -- --remote-debugging-port=9225 --user-data-dir=/private/tmp/wmp-m10-check/profile
-# In another terminal, one at a time:
-WMP_TEST_PORT=9225 node scripts/library-smoke.cjs /private/tmp/wmp-m10-check
-WMP_TEST_PORT=9225 node scripts/library-scale-smoke.cjs /private/tmp/wmp-m10-check
+export TEST_ROOT="$(mktemp -d)"
+node scripts/library-fixtures.mjs "$TEST_ROOT"
+npm start -- -- --remote-debugging-port=9225 --user-data-dir="$TEST_ROOT/profile"
+# In another terminal with the same TEST_ROOT, one at a time:
+WMP_TEST_PORT=9225 node scripts/library-smoke.cjs "$TEST_ROOT"
+WMP_TEST_PORT=9225 node scripts/library-scale-smoke.cjs "$TEST_ROOT"
+```
+
+On Windows (PowerShell):
+
+```powershell
+$env:TEST_ROOT = "$env:TEMP\wmp-library-check"
+node scripts/library-fixtures.mjs $env:TEST_ROOT
+npm start -- -- --remote-debugging-port=9225 --user-data-dir="$env:TEST_ROOT\profile"
+# In another terminal with the same TEST_ROOT, one at a time:
+$env:WMP_TEST_PORT = 9225
+node scripts/library-smoke.cjs $env:TEST_ROOT
+node scripts/library-scale-smoke.cjs $env:TEST_ROOT
 ```
 
 The scale check adds 1,000 tiny WAV files, makes sure the app stays responsive while it scans, and tests cancelling and resuming a scan.
@@ -77,7 +92,7 @@ The scale check adds 1,000 tiny WAV files, makes sure the app stays responsive w
 | -------------------- | ----------------------------------------------------------------------------------- |
 | `WMP_TEST_WAV`       | The looping WAV to use instead of the first one found                               |
 | `WMP_TEST_WMA`       | The WMA to use instead of the first one found                                       |
-| `WMP_TEST_M4A`       | The M4A to use instead of the first one found                                       |
+| `WMP_TEST_M4A`       | The M4A (with album art) to use instead of the first one found                      |
 | `WMP_TEST_MUSIC`     | Play a specific song in the interface, stress, and visualization performance checks |
 | `WMP_TEST_MUSIC_DIR` | Use a different folder instead of `test_music/`                                     |
 | `WMP_TEST_PORT`      | Change the remote debugging port (default `9223`)                                   |

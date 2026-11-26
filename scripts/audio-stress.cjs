@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { connectPlayer, dropFiles, processSnapshot } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const client = await connectPlayer();
   const { send, evaluate, until, delay } = client;
@@ -16,9 +17,9 @@ async function main() {
     await send('Page.reload');
     await delay(500);
     await until('!!window.__test && !!document.getElementById("generation")');
-    const fixture = path.resolve(
-      process.env.WMP_TEST_MUSIC || 'test_music/title.wma',
-    );
+    const fixture = process.env.WMP_TEST_MUSIC
+      ? path.resolve(process.env.WMP_TEST_MUSIC)
+      : music.wma();
     await dropFiles(client, [fixture]);
     await until('document.querySelectorAll("#playlist li").length===1');
     await evaluate('document.getElementById("play").click()');
@@ -30,7 +31,17 @@ async function main() {
     const baseline = await processSnapshot();
     const baselineFrames = await evaluate('__test.position.frames');
     const wall = Date.now();
-    const seconds = Number(process.env.WMP_STRESS_SECONDS || 120);
+    // Stop before the song ends, or the progress check fails on a short WMA.
+    const requested = Number(process.env.WMP_STRESS_SECONDS || 120);
+    const remaining = Math.floor(
+      (await evaluate('__test.engine.duration-__test.engine.currentTime')) - 2,
+    );
+    assert.ok(remaining >= 10, `${fixture} is too short for the stress test`);
+    const seconds = Math.min(requested, remaining);
+    if (seconds < requested)
+      console.log(
+        `Playing ${seconds}s instead of ${requested}s: that's all the song has left`,
+      );
     let previousFrames = baselineFrames;
     for (let second = 0; second < seconds; second++) {
       await delay(1000);

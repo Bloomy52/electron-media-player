@@ -1,11 +1,23 @@
 // Test-only fixture/database preparation. Never use an existing personal profile.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { LibraryStore } = require('../src/library/store.cjs');
+const testMusic = require('./test-music.cjs');
+const { file: sourceWav } = await testMusic.loopWav();
+// Every clip starts 20 seconds in and lasts 3 seconds.
+const MINIMUM_SECONDS = 23;
+const sourceSeconds = await testMusic.duration(sourceWav);
+if (sourceSeconds < MINIMUM_SECONDS)
+  throw new Error(
+    `The library fixtures need a looping WAV at least ${MINIMUM_SECONDS} seconds long; ${sourceWav} is ${sourceSeconds.toFixed(1)} seconds.`,
+  );
+const artworkM4a = await testMusic.m4a();
 const root =
-  process.argv[2] || fs.mkdtempSync('/private/tmp/wmp-m10-fixtures-');
+  process.argv[2] ||
+  fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-m10-fixtures-'));
 const music = path.join(root, 'music');
 const profile = path.join(root, 'profile');
 fs.mkdirSync(path.join(music, 'nested'), { recursive: true });
@@ -21,7 +33,7 @@ core.setLogger(({ message }) => {
   logs.push(message);
   if (logs.length > 15) logs.shift();
 });
-core.FS.writeFile('/source', fs.readFileSync('test_music/Electrodrome.wav'));
+core.FS.writeFile('/source', fs.readFileSync(sourceWav));
 const formats = [
   ['song.wav', 'pcm_s16le', 'wav'],
   ['song.wma', 'wmav2', 'asf'],
@@ -29,6 +41,7 @@ const formats = [
   ['song.flac', 'flac', 'flac'],
   ['song.ogg', 'libvorbis', 'ogg'],
   ['song.aac', 'aac', 'adts'],
+  ['song.m4a', 'alac', 'ipod'],
   ['song.aiff', 'pcm_s16be', 'aiff'],
   ['song.opus', 'libopus', 'opus'],
 ];
@@ -69,20 +82,11 @@ fs.copyFileSync(
   path.join(music, 'song.wav'),
   path.join(music, 'nested', 'duplicate.wav'),
 );
-fs.copyFileSync('test_music/Electrodrome.wav', path.join(music, 'long.wav'));
-const covers = fs
-  .readdirSync('test_music')
-  .filter((name) => name.endsWith('.m4a'));
-for (let i = 0; i < covers.length; i++)
-  fs.copyFileSync(
-    path.join('test_music', covers[i]),
-    path.join(music, `cover-${i}.m4a`),
-  );
+fs.copyFileSync(sourceWav, path.join(music, 'long.wav'));
+// Always 14 tracks: the library checks count on it.
+fs.copyFileSync(artworkM4a, path.join(music, 'cover-0.m4a'));
+fs.copyFileSync(path.join(music, 'song.m4a'), path.join(music, 'cover-1.m4a'));
 fs.writeFileSync(path.join(music, 'corrupt.wma'), 'Not valid audio');
-fs.copyFileSync(
-  'test_music/34 - Haruko Torii, Takuhiro Honda - Staff Credits.m4a',
-  path.join(music, 'song.m4a'),
-);
 const store = await new LibraryStore(
   path.join(profile, 'music-library'),
 ).open();

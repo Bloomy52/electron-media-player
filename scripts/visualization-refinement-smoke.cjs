@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { connectPlayer, dropFiles, processSnapshot } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const c = await connectPlayer();
   const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-refinement-'));
@@ -55,12 +56,19 @@ async function main() {
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
     await change('visual-pacing', 'wmp');
-    await dropFiles(
-      c,
-      ['Electrodrome.wav', 'title.wma', 'Glf_result.ry.32.m4a'].map((f) =>
-        path.resolve('test_music', f),
-      ),
-    );
+    const songs = [
+      (await music.loopWav()).file,
+      music.wma(),
+      await music.m4a(),
+    ];
+    // Chromium plays AAC itself; other M4A codecs, such as ALAC, go through PCM.
+    const m4aBackend =
+      (await music.probe(songs[2])).streams.find(
+        (stream) => stream.codec_type === 'audio',
+      )?.codec_name === 'aac'
+        ? 'native'
+        : 'pcm';
+    await dropFiles(c, songs);
     await c.until(
       `document.querySelectorAll('#playlist .track-select').length===3`,
     );
@@ -317,7 +325,7 @@ async function main() {
     assert.ok(report.cadence['15'] >= 10 && report.cadence['15'] <= 18);
     assert.ok(report.cadence['60'] > 40 && report.cadence['60'] <= 65);
     await play(2);
-    assert.equal(await c.evaluate(`__visual().engine.backend`), 'native');
+    assert.equal(await c.evaluate(`__visual().engine.backend`), m4aBackend);
     await c.evaluate(
       `new Promise(resolve=>{let i=0;const t=setInterval(()=>{document.querySelectorAll('#playlist .track-select')[i++%3].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));if(i===18){clearInterval(t);resolve()}},40)})`,
     );

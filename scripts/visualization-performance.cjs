@@ -1,6 +1,7 @@
 // Dedicated packaged/dev performance check; restores preferences and clears the test playlist.
 const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 (async () => {
   const c = await connectPlayer();
   const saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
@@ -14,7 +15,9 @@ const { connectPlayer, dropFiles } = require('./cdp.cjs');
     await c.send('Page.reload');
     await c.delay(800);
     await dropFiles(c, [
-      path.resolve(process.env.WMP_TEST_MUSIC || 'test_music/title.wma'),
+      process.env.WMP_TEST_MUSIC
+        ? path.resolve(process.env.WMP_TEST_MUSIC)
+        : music.wma(),
     ]);
     await c.until(`document.querySelector('#playlist .track-select')`);
     await c.evaluate(

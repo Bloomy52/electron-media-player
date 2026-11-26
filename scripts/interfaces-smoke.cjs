@@ -1,12 +1,13 @@
-// Dedicated Electron session only. Uses the owner's ignored local music fixture.
+// Dedicated Electron session only. Uses local music from test_music/ (see test-music.cjs).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const music = require('./test-music.cjs');
 async function main() {
-  const fixture = path.resolve(
-    process.env.WMP_TEST_MUSIC || 'test_music/Electrodrome.wav',
-  );
+  const fixture = process.env.WMP_TEST_MUSIC
+    ? path.resolve(process.env.WMP_TEST_MUSIC)
+    : (await music.loopWav()).file;
   assert.ok(fs.existsSync(fixture), `Missing local music fixture: ${fixture}`);
   const targets = await (
     await fetch(
@@ -14,8 +15,7 @@ async function main() {
     )
   ).json();
   const target = targets.find(
-    (item) =>
-      item.type === 'page' && item.title === 'Windows Media Player Reimagined',
+    (item) => item.type === 'page' && item.title === 'Electron Media Player',
   );
   assert.ok(
     target,
@@ -111,10 +111,17 @@ async function main() {
     await until(
       'document.querySelectorAll("#playlist li").length===3 && __test.audio[0].readyState>=1',
     );
+    // The playing pass has 2.7s of fixed delays plus screenshots and CDP work.
+    const minimumSeconds = 10;
+    const duration = await evaluate('__test.audio[0].duration');
+    assert.ok(
+      Number.isFinite(duration) && duration >= minimumSeconds,
+      `The interface smoke test needs at least ${minimumSeconds} seconds of native audio: ${fixture}`,
+    );
     await evaluate('document.getElementById("play").click()');
     await until('!__test.audio[0].paused && __test.audio[0].currentTime>.3');
     await evaluate(
-      '__test.audio[0].currentTime=30;document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("visual-scope").value="all";document.getElementById("visual-scope").dispatchEvent(new Event("change"));document.getElementById("mode").value="custom:flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
+      '__test.audio[0].currentTime=Math.min(30,__test.audio[0].duration*.25);document.getElementById("volume").value=37;document.getElementById("volume").dispatchEvent(new Event("input",{bubbles:true}));document.getElementById("visual-scope").value="all";document.getElementById("visual-scope").dispatchEvent(new Event("change"));document.getElementById("mode").value="custom:flow";document.getElementById("mode").dispatchEvent(new Event("change",{bubbles:true}));__test.canvas=document.getElementById("visual");__test.source=__test.audio[0].src',
     );
     await delay(300);
     assert.ok(

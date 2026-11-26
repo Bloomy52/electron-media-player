@@ -2,8 +2,8 @@
 // macOS dedicated profile: --inspect=9230 --remote-debugging-port=9225.
 // Invoke actual native MenuItem handlers through the main-process inspector.
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function connectMain() {
   const [target] = await (
     await fetch(
@@ -85,7 +85,7 @@ async function main() {
     await c.send('Page.reload');
     await c.delay(700);
     await c.until('!!document.getElementById("generation")');
-    await dropFiles(c, [path.resolve('test_music/Electrodrome.wav')]);
+    await dropFiles(c, [(await music.loopWav()).file]);
     await c.until('!!__test.engine?.track');
     await c.evaluate('__test.engine.play()');
     await c.until('__test.engine.currentTime>.2');

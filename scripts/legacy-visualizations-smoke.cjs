@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { connectPlayer, dropFiles, processSnapshot } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const c = await connectPlayer();
   let hook, saved;
@@ -45,10 +46,7 @@ async function main() {
       assert.equal(modes.includes('legacy:battery'), version !== '7');
       assert.equal(modes.includes('legacy:musical'), version !== '9');
     }
-    await dropFiles(c, [
-      path.resolve('test_music/Electrodrome.wav'),
-      path.resolve('test_music/title.wma'),
-    ]);
+    await dropFiles(c, [(await music.loopWav()).file, music.wma()]);
     await c.until(`document.querySelectorAll('#playlist li').length===2`);
     await c.evaluate(
       `document.querySelectorAll('#playlist .track-select')[0].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`,

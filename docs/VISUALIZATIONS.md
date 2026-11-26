@@ -130,7 +130,9 @@ sensitivity, palette, backend, layout, resolution and pacing; resize/fullscreen 
 
 ## Verification and limits
 
-Run a dedicated player with `npm start -- -- --remote-debugging-port=9223`, then run checks one at a time:
+Run each check one at a time against a dedicated player with a fresh profile. Close the player between checks.
+Use `npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"` to launch each session.
+[Windows instructions](TESTING.md#running-them)
 
 ```sh
 node scripts/visualization-refinement-smoke.cjs
@@ -140,8 +142,8 @@ node scripts/interfaces-smoke.cjs
 node scripts/visualization-performance.cjs
 ```
 
-These replace that session's playlist and restore its saved preferences. The legacy suite uses the local
-ignored `test_music/Electrodrome.wav` and `title.wma`, checks version filtering, initial families/presets,
+These replace that session's playlist and restore its saved preferences. The legacy suite uses a looping WAV and a WMA
+from the ignored local `test_music/` folder (see [TESTING.md](TESTING.md)), checks version filtering, initial families/presets,
 actual PCM spectrum, both backends, scaling, fullscreen, pause/resume, optional engines, persistence and
 cleanup. It writes screenshots and a performance report to a temporary directory. Automated unit tests
 compare real upstream rendering on PCM versus silence for the six initial families and verify analyzer bytes

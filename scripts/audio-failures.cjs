@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const music = require('./test-music.cjs');
 async function main() {
   const client = await connectPlayer();
   const { send, evaluate, until, delay } = client;
@@ -16,7 +17,7 @@ async function main() {
     await send('Page.reload');
     await delay(400);
     await until('!!window.__test&&!!document.getElementById("generation")');
-    const source = path.resolve('test_music/Electrodrome.wav');
+    const source = (await music.loopWav()).file;
     await dropFiles(client, [source]);
     await until('document.querySelectorAll("#playlist li").length===1');
     await evaluate(

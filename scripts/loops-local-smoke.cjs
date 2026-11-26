@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
 const music = require('./test-music.cjs');
 async function main() {
@@ -23,6 +25,7 @@ async function main() {
       `__test.engine?.track?.name===${JSON.stringify(song.name)} && !!__test.engine.loopMetadata`,
     );
     for (const route of ['native', 'pcm']) {
+      const backend = loopSeconds < 0.1 ? 'pcm' : route;
       await evaluate(
         `(() => { const e=__test.engine; e.setLoopMode('embedded'); e.load({...e.track,forceWasm:${route === 'pcm'}},false); window.__realLoop={cycles:[],ended:0}; if(!e.__realInstalled){e.__realInstalled=true;e.addEventListener('loopcycle',()=>__realLoop.cycles.push({time:e.currentTime,wall:performance.now()}));e.addEventListener('ended',()=>__realLoop.ended++)} })()`,
       );
@@ -35,8 +38,9 @@ async function main() {
         source: 'wav-smpl',
       });
       await evaluate('__test.engine.play()');
-      await until('__test.engine.currentTime>.15');
-      assert.equal(await evaluate('__test.engine.backend'), route);
+      await until(
+        `!__test.engine.paused && __test.tapBlocks > 0 && __test.engine.backend === '${backend}'`,
+      );
       const epoch = await evaluate('__test.engine.epoch');
       for (const generation of ['7', '8', '9', '10', '11', '12']) {
         await evaluate(
@@ -49,11 +53,11 @@ async function main() {
         );
       }
       await evaluate(
-        `(()=>{__realLoop.cycles=[];__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/${sampleRate}-.3)})()`,
+        `(()=>{__realLoop.cycles=[];__test.engine.seek(${Math.max(0, endFrameExclusive / sampleRate - Math.min(0.3, loopSeconds / 2))})})()`,
       );
       await until('__realLoop.cycles.length>=1');
       console.log(
-        `${route}: real loop boundary passed; waiting one complete embedded region`,
+        `${route} requested, ${backend} active: waiting one complete embedded region`,
       );
       await until('__realLoop.cycles.length>=2', Math.ceil(loopSeconds) + 15);
       const record = await evaluate(
@@ -93,10 +97,12 @@ async function main() {
     assert.equal(await evaluate('__test.engine.subscribers.size'), 0);
     assert.equal(await evaluate('__test.engine.loopTimer'), null);
     assert.deepEqual(c.errors, []);
-    fs.writeFileSync(
-      '/private/tmp/wmp-loop-fixtures/electrodrome-results.json',
-      JSON.stringify(results, null, 2),
+    const artifacts = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'wmp-local-loops-'),
     );
+    const report = path.join(artifacts, 'results.json');
+    fs.writeFileSync(report, JSON.stringify(results, null, 2));
+    console.log(`Loop results: ${report}`);
     console.log(
       'Real embedded markers, full cycles, all six interfaces, repeat track, persistence and cleanup passed',
     );

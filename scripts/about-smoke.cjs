@@ -1,6 +1,5 @@
 // Run against a dedicated packaged player profile with remote debugging enabled.
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const fs = require('node:fs');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
 const music = require('./test-music.cjs');

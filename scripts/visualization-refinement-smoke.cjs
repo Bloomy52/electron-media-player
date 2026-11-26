@@ -56,7 +56,11 @@ async function main() {
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
     await change('visual-pacing', 'wmp');
-    const songs = [(await music.loopWav()).file, music.wma(), music.m4a()];
+    const songs = [
+      (await music.loopWav()).file,
+      music.wma(),
+      await music.m4a(),
+    ];
     await dropFiles(c, songs);
     await c.until(
       `document.querySelectorAll('#playlist .track-select').length===3`,

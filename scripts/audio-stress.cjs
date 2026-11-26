@@ -31,7 +31,17 @@ async function main() {
     const baseline = await processSnapshot();
     const baselineFrames = await evaluate('__test.position.frames');
     const wall = Date.now();
-    const seconds = Number(process.env.WMP_STRESS_SECONDS || 120);
+    // Stop before the song ends, or the progress check fails on a short WMA.
+    const requested = Number(process.env.WMP_STRESS_SECONDS || 120);
+    const remaining = Math.floor(
+      (await evaluate('__test.engine.duration-__test.engine.currentTime')) - 2,
+    );
+    assert.ok(remaining >= 10, `${fixture} is too short for the stress test`);
+    const seconds = Math.min(requested, remaining);
+    if (seconds < requested)
+      console.log(
+        `Playing ${seconds}s instead of ${requested}s: that's all the song has left`,
+      );
     let previousFrames = baselineFrames;
     for (let second = 0; second < seconds; second++) {
       await delay(1000);

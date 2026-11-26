@@ -58,7 +58,12 @@ async function main() {
     );
     await change('visual-scope', 'period');
     await change('mode', 'legacy:bars');
-    const songs = [(await music.loopWav()).file, music.wma(), music.m4a()];
+    const songs = [
+      (await music.loopWav()).file,
+      music.wma(),
+      await music.m4a(),
+    ];
+    const wmaSeconds = await music.duration(songs[1]);
     await dropFiles(c, songs);
     await c.until(`document.querySelectorAll('#playlist li').length===3`);
     const play = async (i) => {
@@ -77,7 +82,8 @@ async function main() {
       if (backend === 'pcm') {
         await play(1);
         assert.ok(
-          await c.evaluate(`__ui().engine.duration>300`),
+          Math.abs((await c.evaluate(`__ui().engine.duration`)) - wmaSeconds) <
+            1,
           'WMA metadata duration survives the prior native track pause event',
         );
       }
@@ -217,8 +223,9 @@ async function main() {
     }
     await select('11');
     await click('[data-library-group="album"]');
+    // Your songs may share artist and album tags, so one tile is enough.
     assert.ok(
-      await c.evaluate(`document.querySelectorAll('.album-tile').length>=2`),
+      await c.evaluate(`document.querySelectorAll('.album-tile').length>=1`),
     );
     await c.until(
       `Array.from(document.querySelectorAll('.album-tile img')).some(i=>i.naturalWidth>0)`,
@@ -271,7 +278,7 @@ async function main() {
     );
     await click('[data-library-group="album"]');
     assert.ok(
-      await c.evaluate(`document.querySelectorAll('.album-tile').length>=2`),
+      await c.evaluate(`document.querySelectorAll('.album-tile').length>=1`),
     );
     await click('.album-tile');
     await click('[data-command="view-back"]');

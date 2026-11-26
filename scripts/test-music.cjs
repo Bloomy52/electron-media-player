@@ -51,6 +51,60 @@ async function readLoop(file) {
   return loop;
 }
 
+// Reads a file's format and streams with ffprobe from the supplied WASM core, so
+// scripts can check durations and artwork instead of assuming them.
+let core;
+async function probe(file) {
+  if (!core) {
+    globalThis.self ??= { location: { href: 'file:///fixture-worker.js' } };
+    const root = path.join(__dirname, '..', 'vendor', 'ffmpeg');
+    const { default: create } = await import(
+      `data:text/javascript;base64,${fs.readFileSync(path.join(root, 'ffmpeg-core.js')).toString('base64')}`
+    );
+    core = await create({
+      wasmBinary: fs.readFileSync(path.join(root, 'ffmpeg-core.wasm')),
+    });
+  }
+  core.reset();
+  core.FS.writeFile('/probe-input', fs.readFileSync(file));
+  try {
+    // This build's ffprobe returns -1 even on success, so check its output instead.
+    core.ffprobe(
+      '-v',
+      'error',
+      '-show_format',
+      '-show_streams',
+      '-of',
+      'json',
+      '-o',
+      '/probe.json',
+      '/probe-input',
+    );
+    if (!core.FS.analyzePath('/probe.json').exists)
+      throw new Error(`ffprobe could not read ${file}`);
+    return JSON.parse(core.FS.readFile('/probe.json', { encoding: 'utf8' }));
+  } finally {
+    core.FS.unlink('/probe-input');
+    if (core.FS.analyzePath('/probe.json').exists)
+      core.FS.unlink('/probe.json');
+  }
+}
+
+async function duration(file) {
+  const seconds = Number((await probe(file)).format?.duration);
+  if (!Number.isFinite(seconds) || seconds <= 0)
+    throw new Error(`Cannot read the duration of ${file}`);
+  return seconds;
+}
+
+async function hasArtwork(file) {
+  return (await probe(file)).streams.some(
+    (stream) =>
+      stream.disposition?.attached_pic &&
+      ['mjpeg', 'png'].includes(stream.codec_name),
+  );
+}
+
 // A WAV with a valid embedded smpl loop. Most scripts use it as their main song.
 async function loopWav() {
   const override = fromEnv('WMP_TEST_WAV');
@@ -74,13 +128,16 @@ function wma() {
   return byExtension('.wma', 'WMP_TEST_WMA', 'WMA file');
 }
 
-// An M4A, ideally one with tags and embedded album art.
-function m4a() {
-  return byExtension('.m4a', 'WMP_TEST_M4A', 'M4A file');
+// An M4A with embedded album art, for the artwork checks.
+async function m4a() {
+  const override = fromEnv('WMP_TEST_M4A');
+  const candidates = override
+    ? [override]
+    : listMusic().filter((name) => name.toLowerCase().endsWith('.m4a'));
+  for (const file of candidates) if (await hasArtwork(file)) return file;
+  if (override)
+    throw new Error(`WMP_TEST_M4A has no embedded album art: ${override}`);
+  throw missing('M4A with embedded album art', 'WMP_TEST_M4A');
 }
 
-function m4aFiles() {
-  return listMusic().filter((name) => name.toLowerCase().endsWith('.m4a'));
-}
-
-module.exports = { musicDir, listMusic, loopWav, wma, m4a, m4aFiles };
+module.exports = { musicDir, listMusic, probe, duration, loopWav, wma, m4a };

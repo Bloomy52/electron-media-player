@@ -2,7 +2,6 @@
 // macOS dedicated profile: --inspect=9230 --remote-debugging-port=9225.
 // Invoke actual native MenuItem handlers through the main-process inspector.
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
 const music = require('./test-music.cjs');
 async function connectMain() {

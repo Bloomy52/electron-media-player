@@ -1,15 +1,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const { connectPlayer, dropFiles } = require('./cdp.cjs');
 const music = require('./test-music.cjs');
 async function main() {
+  const song = await music.loopWav();
+  const { startFrame, endFrameExclusive, sampleRate } = song.loop;
+  const loopSeconds = (endFrameExclusive - startFrame) / sampleRate;
   const c = await connectPlayer();
   const { send, evaluate, until, delay } = c;
   let hook;
   const results = [];
-  const song = await music.loopWav();
-  const { startFrame, endFrameExclusive, sampleRate } = song.loop;
   try {
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {
       source: require('./audio-hooks.cjs'),
@@ -55,7 +55,7 @@ async function main() {
       console.log(
         `${route}: real loop boundary passed; waiting one complete embedded region`,
       );
-      await until('__realLoop.cycles.length>=2', 60);
+      await until('__realLoop.cycles.length>=2', Math.ceil(loopSeconds) + 15);
       const record = await evaluate(
         '({backend:__test.engine.backend,loop:__test.engine.loopMetadata,cycles:__realLoop.cycles,ended:__realLoop.ended,taps:__test.tapBlocks,buffered:__test.engine.bufferedFrames,contexts:__test.contexts.length})',
       );
@@ -63,7 +63,7 @@ async function main() {
       assert.equal(record.contexts, 1);
       assert.ok(record.taps > 0);
       const interval = (record.cycles[1].wall - record.cycles[0].wall) / 1000;
-      const expected = (endFrameExclusive - startFrame) / sampleRate;
+      const expected = loopSeconds;
       assert.ok(Math.abs(interval - expected) < 0.2);
       results.push({ ...record, interval, expected });
       console.log(JSON.stringify(results.at(-1)));

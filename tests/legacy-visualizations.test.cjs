@@ -195,3 +195,132 @@ test('all six initial families render real PCM differently from silence through 
   }
   delete global.document;
 });
+test('stage resizes while the document is hidden are applied once the visualization is drawable again', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { pathToFileURL } = require('node:url');
+  global.document = new EventTarget();
+  document.hidden = false;
+  document.createElement = () => {
+    const element = canvas();
+    element.style = {};
+    element.setAttribute = () => {};
+    element.remove = () => {};
+    return element;
+  };
+  global.window = {};
+  global.requestAnimationFrame = () => 1;
+  global.cancelAnimationFrame = () => {};
+  global.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  const stage = { clientWidth: 400, clientHeight: 300 };
+  const host = { parentElement: stage, after() {} };
+  const audio = new EventTarget();
+  Object.assign(audio, {
+    paused: true,
+    ended: false,
+    track: null,
+    context: { sampleRate: 48000 },
+    subscribePCM: () => () => {},
+  });
+  const source = fs
+    .readFileSync('src/visualizations/legacy-engine.js', 'utf8')
+    .replace(/from '(\.[^']+)'/g, (_, file) => {
+      const resolved = path.resolve('src/visualizations', file);
+      return `from '${pathToFileURL(fs.existsSync(resolved) ? resolved : `${resolved}.js`).href}'`;
+    });
+  const { Visualizations } = await import(
+    `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+  );
+  const visuals = new Visualizations(host, audio);
+  const legacy = visuals.legacyCanvas;
+  assert.equal(legacy.style.width, '400px');
+  // Entering full screen on macOS hides the document while the stage grows.
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.assign(stage, { clientWidth: 1440, clientHeight: 900 });
+  visuals.resize();
+  assert.equal(legacy.style.width, '400px');
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(
+    [
+      legacy.style.width,
+      legacy.style.height,
+      legacy.style.left,
+      legacy.style.top,
+    ],
+    ['1440px', '900px', '0px', '0px'],
+  );
+  // The same applies when the main process reports the native window hidden/minimized.
+  visuals.setWindowVisible(false);
+  Object.assign(stage, { clientWidth: 800, clientHeight: 600 });
+  visuals.resize();
+  visuals.setWindowVisible(true);
+  assert.equal(legacy.style.width, '800px');
+  visuals.destroy();
+});
+test('Musical Colors fills its surface at the host render size but pads a full-screen window', () => {
+  const { renderSize } = require('../src/visualizations/presentation.cjs');
+  let image;
+  const surface = (width, height) => ({
+    ...canvas(),
+    width,
+    height,
+    getContext: (type) =>
+      type === '2d'
+        ? {
+            createImageData: (w, h) => ({
+              width: w,
+              height: h,
+              data: new Uint8ClampedArray(w * h * 4),
+            }),
+            putImageData(data) {
+              image = data;
+            },
+            drawImage() {},
+            clearRect() {},
+          }
+        : null,
+  });
+  global.document = { createElement: () => surface(16, 16) };
+  const pcm = createPcmSource(48000);
+  pcm.setBuild('wmp7', true);
+  pcm.push(
+    Float32Array.from(
+      { length: 96000 },
+      (_, i) => 0.8 * Math.sin(((i >> 1) * 2 * Math.PI * 330) / 48000),
+    ),
+  );
+  const extent = (width, height) => {
+    const engine = createEngine('musical', surface(width, height), {
+      preset: 0,
+      scale: 'original',
+    });
+    engine.resize(width, height);
+    const level = makeLevel();
+    pcm.fill(level);
+    level.state = 2;
+    for (let i = 0; i < 20; i++) engine.render(level);
+    engine.present();
+    let right = 0,
+      bottom = 0;
+    for (let y = 0; y < image.height; y++)
+      for (let x = 0; x < image.width; x++) {
+        const o = (y * image.width + x) * 4;
+        if (image.data[o] | image.data[o + 1] | image.data[o + 2]) {
+          right = Math.max(right, x + 1);
+          bottom = Math.max(bottom, y + 1);
+        }
+      }
+    return [right, bottom];
+  };
+  // wmpvis.dll leaves a full-screen window black beyond 3x its 350x320 canvas...
+  assert.ok(extent(1440, 900)[0] < 1100);
+  // ...but fills the host's reduced surface to its edges (the outermost pixel row/column is dark).
+  const [width, height] = renderSize('musical', 1440, 900, 'stretch');
+  const [right, bottom] = extent(width, height);
+  assert.ok(right >= width - 1 && bottom >= height - 1);
+});

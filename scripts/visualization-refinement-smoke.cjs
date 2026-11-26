@@ -61,6 +61,13 @@ async function main() {
       music.wma(),
       await music.m4a(),
     ];
+    // Chromium plays AAC itself; other M4A codecs, such as ALAC, go through PCM.
+    const m4aBackend =
+      (await music.probe(songs[2])).streams.find(
+        (stream) => stream.codec_type === 'audio',
+      )?.codec_name === 'aac'
+        ? 'native'
+        : 'pcm';
     await dropFiles(c, songs);
     await c.until(
       `document.querySelectorAll('#playlist .track-select').length===3`,
@@ -318,7 +325,7 @@ async function main() {
     assert.ok(report.cadence['15'] >= 10 && report.cadence['15'] <= 18);
     assert.ok(report.cadence['60'] > 40 && report.cadence['60'] <= 65);
     await play(2);
-    assert.equal(await c.evaluate(`__visual().engine.backend`), 'native');
+    assert.equal(await c.evaluate(`__visual().engine.backend`), m4aBackend);
     await c.evaluate(
       `new Promise(resolve=>{let i=0;const t=setInterval(()=>{document.querySelectorAll('#playlist .track-select')[i++%3].dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));if(i===18){clearInterval(t);resolve()}},40)})`,
     );

@@ -63,6 +63,14 @@ async function main() {
       music.wma(),
       await music.m4a(),
     ];
+    // The native pass switches interfaces about 84 times on the WAV, plus library
+    // checks; a shorter song would end and hand playback to the WMA mid-pass.
+    const MINIMUM_WAV_SECONDS = 30;
+    const wavSeconds = await music.duration(songs[0]);
+    if (wavSeconds < MINIMUM_WAV_SECONDS)
+      throw new Error(
+        `This check needs a looping WAV at least ${MINIMUM_WAV_SECONDS} seconds long; ${songs[0]} is ${wavSeconds.toFixed(1)} seconds.`,
+      );
     const wmaSeconds = await music.duration(songs[1]);
     await dropFiles(c, songs);
     await c.until(`document.querySelectorAll('#playlist li').length===3`);

@@ -49,7 +49,7 @@ async function main() {
         );
       }
       await evaluate(
-        `__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/${sampleRate}-.3)`,
+        `(()=>{__realLoop.cycles=[];__test.engine.seek(__test.engine.activeLoop.endFrameExclusive/${sampleRate}-.3)})()`,
       );
       await until('__realLoop.cycles.length>=1');
       console.log(

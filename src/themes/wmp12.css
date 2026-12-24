@@ -291,8 +291,9 @@
   left: 16px;
   right: 16px;
   bottom: 16px;
+  max-width: 560px;
   height: auto;
-  margin: 0;
+  margin: 0 auto;
   padding: 3px 10px 6px;
   color: #e9f3fc;
   border-radius: 5px;

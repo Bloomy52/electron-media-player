@@ -89,7 +89,8 @@ const mediaAccelerators = {
 };
 let mediaEnabled = false;
 let windowSize = 'full';
-let otherBounds = null;
+let shownSize = 'full';
+const rememberedSizes = {};
 let resizing = null;
 let pointerTimer = null;
 let clickThrough = false;
@@ -112,14 +113,31 @@ windowHandler('compact', (compact) => {
   if (next === windowSize) return;
   windowSize = next;
   resizing = null;
-  const { minimum, initial } = windowSizes[next];
-  const current = mainWindow.getNormalBounds();
-  const target = recentered(current, otherBounds || initial);
-  otherBounds = { width: current.width, height: current.height };
+  // Read the outgoing size before the new minimum can stretch it.
+  if (shownSize !== next) {
+    const { width, height } = mainWindow.getNormalBounds();
+    rememberedSizes[shownSize] = { width, height };
+  }
+  const { minimum } = windowSizes[next];
   mainWindow.setMinimumSize(minimum.width, minimum.height);
-  if (!mainWindow.isMaximized() && !mainWindow.isFullScreen())
-    mainWindow.setBounds(target);
+  applyWindowSize();
 });
+// A view chosen while the window is maximized gets its own size once it is restored.
+function applyWindowSize() {
+  if (
+    shownSize === windowSize ||
+    mainWindow.isMaximized() ||
+    mainWindow.isFullScreen()
+  )
+    return;
+  shownSize = windowSize;
+  mainWindow.setBounds(
+    recentered(
+      mainWindow.getNormalBounds(),
+      rememberedSizes[windowSize] || windowSizes[windowSize].initial,
+    ),
+  );
+}
 // macOS caches a transparent window's shadow, so refresh it for the new outline.
 windowHandler('outline-changed', () => {
   if (process.platform === 'darwin') mainWindow.invalidateShadow();
@@ -286,7 +304,9 @@ const createWindow = () => {
     },
   });
   windowSize = 'full';
-  otherBounds = null;
+  shownSize = 'full';
+  delete rememberedSizes.full;
+  delete rememberedSizes.compact;
   resizing = null;
   clickThrough = false;
   if (quiet) {
@@ -307,6 +327,8 @@ const createWindow = () => {
         mainWindow.isVisible() && !mainWindow.isMinimized(),
       );
   };
+  for (const event of ['unmaximize', 'leave-full-screen'])
+    mainWindow.on(event, applyWindowSize);
   for (const event of ['minimize', 'restore', 'show', 'hide'])
     mainWindow.on(event, notifyVisibility);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

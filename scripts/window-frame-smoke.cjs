@@ -58,7 +58,25 @@ async function main() {
     await sized(400, 420);
     await view('library');
     await sized(1060, 740);
+    // Each view keeps its own size when the other was shown while maximized.
+    const toggle = () =>
+      c.evaluate(
+        "document.querySelector('[data-command=window-maximize]').click()",
+      );
+    await toggle();
+    await c.until('innerWidth>1060');
+    await c.delay(700);
     await view('now');
+    await toggle();
+    await sized(400, 420);
+    await toggle();
+    await c.until('innerWidth>1060');
+    await c.delay(700);
+    await view('library');
+    await toggle();
+    await sized(1060, 740);
+    await view('now');
+    await sized(400, 420);
     await select('9');
     await c.delay(700);
     await sized(1060, 740);

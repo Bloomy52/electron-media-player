@@ -29,7 +29,8 @@ it changes. Version 8's window is transparent outside its outline. Clicks on the
 parts go to whatever is behind the player, and its resize edges follow the drawn outline. The smallest window is 700×545.
 
 Version 12's Now Playing uses a smaller window (400×420 to begin with, at least 340×300). Its size and the Library's size are
-remembered separately until you close the app. Its controls appear when the pointer is over the window.
+remembered separately until you close the app. If you switch views while maximized, the new view gets
+its own size back when you restore the window. Its controls appear when the pointer is over the window.
 
 ## Getting around
 

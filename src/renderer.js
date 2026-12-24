@@ -969,6 +969,7 @@ $('clear').onclick = () => {
   saveQueue();
   status('List cleared. Your library and saved playlists are unchanged.');
 };
+let windowSized = Promise.resolve();
 function showView(view, remember = true) {
   activeView = view;
   $('now-view').hidden = view !== 'now';
@@ -984,7 +985,7 @@ function showView(view, remember = true) {
       );
   });
   // Version 12 puts Now Playing in a window of its own size.
-  void windowFrame.compact(
+  windowSized = windowFrame.compact(
     interfaces.presentation.compactNow === true && view === 'now',
   );
   if (remember) rememberView();
@@ -1077,8 +1078,10 @@ const commands = {
     engine.audio.muted = !engine.audio.muted;
     syncMute();
   },
-  fullscreen: () => {
+  fullscreen: async () => {
     showView('now');
+    // Let the window settle first, or its resize lands in the middle of the change.
+    await windowSized;
     $('fullscreen').click();
   },
   help: () =>

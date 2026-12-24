@@ -41,6 +41,7 @@ async function main() {
           `Electron Media Player ${generation === '7' ? '7 / 7.1' : generation}`,
         ),
       );
+      assert.ok(info.text.includes('This software uses code of FFmpeg'));
       const before = await c.evaluate('__test.engine.currentTime');
       const mode = await c.evaluate('document.getElementById("mode").value');
       await c.send('Input.dispatchKeyEvent', {

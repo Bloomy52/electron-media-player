@@ -46,4 +46,4 @@ Unsupported WAV modes/fractional positions/finite repeat counts are skipped. The
 
 MP3, AAC, ALAC/MPEG-4 and WMA/ASF retain ordinary playback and whole-track repeat. No undocumented custom loop fields in those formats are implemented.
 
-Native seeks can introduce gaps and drift. Sub-100 ms loops use the existing WASM route. PCM output rounds boundaries to output-device frames (at least one output frame for a valid region); source and device rates can differ. Decoder preroll, resampling, codec priming/padding, source endpoint discontinuities and underruns can affect audible joins. There is no automatic crossfade or sample-accuracy guarantee. 
+Native seeks can introduce gaps and drift. Sub-100 ms loops use the existing WASM route. PCM output rounds boundaries to output-device frames (at least one output frame for a valid region); source and device rates can differ. Decoder preroll, resampling, codec priming/padding, source endpoint discontinuities and underruns can affect audible joins. There is no automatic crossfade or sample-accuracy guarantee.

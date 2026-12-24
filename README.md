@@ -1,9 +1,11 @@
 # Electron Media Player
+
 Every Windows Media Player from version 7 to version 12, now with less Windows.
 
 **Electron Media Player** (EMP) is a desktop media player built using Electron that recreates the user interfaces and visualizations from Windows Media Player versions 7 through 12. All six versions use the same underlying audio engine and music library.
 
 ## Why This Exists
+
 One of my favorite features of Windows Media Player was its visualizations (specifically Alchemy). With Microsoft replacing Windows Media Player with the new Media Player app, I wanted to recreate the experience of using the older versions of Windows Media Player while also being able to use them on my Mac.
 
 Instead of creating six separate applications, I decided to have all six versions use the same underlying media player. This means you can switch between different versions of Windows Media Player without having to restart the app or the song you are currently playing.
@@ -11,6 +13,7 @@ Instead of creating six separate applications, I decided to have all six version
 And yes, I decided to recreate Windows Media Player using Electron. Why is your RAM gone? I don't know. Not my problem. But at least I didn't have to build it with C++. :)
 
 ## How This Program Works
+
 Electron Media Player uses multiple methods for playing audio depending on the format of the file being played.
 
 1. The program determines the format of the audio file based on its contents rather than just its file extension.
@@ -22,6 +25,7 @@ Electron Media Player uses multiple methods for playing audio depending on the f
 The user interfaces for each version of Windows Media Player were recreated using HTML and CSS. When switching between versions, the existing media player is moved into the interface of the selected version rather than creating another instance of the player.
 
 ## Features
+
 - Recreated user interfaces from Windows Media Player 7, 8, 9, 10, 11, and 12
 - Music library with album art, searching, and sorting
 - Playlists and playback queue management
@@ -35,6 +39,7 @@ The user interfaces for each version of Windows Media Player were recreated usin
 The music library references your existing audio files. Electron Media Player does not move, modify, or delete your music files.
 
 ### Supported Audio Formats
+
 - MP3
 - WAV
 - WMA
@@ -49,33 +54,40 @@ The music library references your existing audio files. Electron Media Player do
 You can find more information about the supported audio formats and how they are played in [SUPPORTED-FORMATS.md](docs/SUPPORTED-FORMATS.md).
 
 ### Visualizations
+
 The visualizations used in Electron Media Player come from the [WMP Legacy Visualizers](https://github.com/ryancircelli/wmp-legacy-visualizers) project by Ryan Circelli. This project reverse-engineered the original Windows Media Player visualizations and ported them to TypeScript.
 
 More information about the visualizations and how they are implemented in Electron Media Player can be found in [VISUALIZATIONS.md](docs/VISUALIZATIONS.md).
 
 ## Using the Software
+
 > [!NOTE]
 > Electron Media Player has been tested on Windows and macOS. While the software should work on Linux, it has not been tested on Linux yet.
 
 ### Building from Source
+
 There are currently no releases of Electron Media Player, so you will need to build the software from source.
 
 You will need:
+
 - Git
 - [Node.js](https://nodejs.org/) version 24 or newer
 
 1. Clone the GitHub Repository & cd into the directory
+
 ```bash
 git clone https://github.com/Bloomy52/electron-media-player.git
 cd electron-media-player
 ```
 
 2. Install the dependencies
+
 ```bash
 npm ci
 ```
 
 3. Run the app
+
 ```bash
 npm start
 ```
@@ -83,7 +95,9 @@ npm start
 Once the app has opened, you can drag and drop an audio file into the player or use **File → Open**. You can switch between versions of Windows Media Player using the **Player version** menu.
 
 ### Packaging the App
+
 If you want to package Electron Media Player so you don't have to run it from the terminal every time, you can use the following command:
+
 ```bash
 npm run package
 ```
@@ -91,6 +105,7 @@ npm run package
 The packaged app can be found in the `out/` directory.
 
 ### What About MIDI Files?
+
 Electron Media Player uses a Bring Your Own SoundFont (BYOSF) system for playing MIDI files.
 
 There are two ways you can provide a SoundFont to the program:
@@ -99,6 +114,7 @@ There are two ways you can provide a SoundFont to the program:
 2. Set a default SoundFont by using **File → Choose Default MIDI SoundFont…**.
 
 For example, if you have a MIDI file named `song.mid` and want to use a specific SoundFont for that MIDI file, your directory would look like this:
+
 ```
 music/
 ├── song.mid
@@ -106,6 +122,7 @@ music/
 ```
 
 ## Other Documentation
+
 This repo has more documentation in the `docs/` folder if you want to read further into this stuff. It contains the following:
 
 - [HISTORICAL-INTERFACES.md](docs/HISTORICAL-INTERFACES.md) - Information about the recreated Windows Media Player interfaces
@@ -115,11 +132,13 @@ This repo has more documentation in the `docs/` folder if you want to read furth
 - [TESTING.md](docs/TESTING.md) - How to run the tests for Electron Media Player
 
 ## Contributing
+
 Contributions are welcome! If you find a bug, notice something inaccurate, or have a small improvement to suggest, feel free to open an issue or submit a pull request.
 
 Please keep changes focused on the purpose of the project. For larger changes, opening an issue first is appreciated.
 
 ## License and Credits
+
 - **Electron Media Player:** This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 - **Visualizations:** Provided by [WMP Legacy Visualizers](https://github.com/ryancircelli/wmp-legacy-visualizers) by Ryan Circelli. See [VISUALIZATIONS.md](docs/VISUALIZATIONS.md) for licensing information.
 - **FFmpeg:** The custom FFmpeg WASM build has its own licensing requirements. See [AUDIT.md](vendor/ffmpeg/AUDIT.md) for more information.

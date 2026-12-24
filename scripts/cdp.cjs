@@ -4,11 +4,7 @@ async function connectPlayer() {
     await fetch(`http://127.0.0.1:${process.env.WMP_TEST_PORT || 9223}/json`)
   ).json();
   const target = targets.find(
-    (item) =>
-      item.type === 'page' &&
-      ['Electron Media Player', 'Windows Media Player Reimagined'].includes(
-        item.title,
-      ),
+    (item) => item.type === 'page' && item.title === 'Electron Media Player',
   );
   assert.ok(
     target,

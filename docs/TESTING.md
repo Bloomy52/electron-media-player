@@ -29,7 +29,7 @@ The scripts don't care what your songs are called. They pick what they need from
 
 If a script can't find what it needs, it tells you what to add. Want a specific song instead of the first match? Use the variables below.
 
-Need to do some looping or conversions? Use [Audio Lab](https://bloomy52.github.io/audio-lab/) to add looping points or convert between formats! It runs in your browser so your data stays private. 
+Need to do some looping or conversions? Use [Audio Lab](https://bloomy52.github.io/audio-lab/) to add looping points or convert between formats! It runs in your browser so your data stays private.
 
 ### Running Them
 

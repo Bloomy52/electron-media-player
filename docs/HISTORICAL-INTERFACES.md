@@ -46,7 +46,7 @@ change. Queue removal/clearing preserves library records; bounded file/artwork c
 
 ## Visualization compatibility
 
-The owner's `plans/VISUALIZATION_VERSIONS.md` determines bundled families; the pinned upstream catalog
+The [version compatibility table](VISUALIZATIONS.md#version-compatibility) lists bundled families; the pinned upstream catalog
 selects implementations. WMP 10 bundles Alchemy, Ambience, Bars and Waves, Battery, Particle, Plenoptic
 and Spikes. WMP 11 bundles only Alchemy, Bars and Waves and Battery. Musical Colors is not a default in
 either. Optional packs and third-party effects remain separately labeled in extended/unrestricted catalogs.

@@ -1,4 +1,4 @@
-// Family availability follows plans/VISUALIZATION_VERSIONS.md. Catalog version ranges describe
+// Family availability follows the version table in docs/VISUALIZATIONS.md. Catalog version ranges describe
 // different implementations, not an exhaustive list of releases that shipped an unchanged preset.
 const BUILTINS = {
   7: ['ambience', 'bars', 'musical', 'particle', 'plenoptic', 'spikes'],

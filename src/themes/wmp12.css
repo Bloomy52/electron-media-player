@@ -282,8 +282,7 @@
   gap: 5px;
 }
 .p12[data-view='now'] .side,
-.p12[data-view='now'] :is(.cur .cover, .line, .pill > i),
-.p12[data-view='now'] .pill > [data-command='shuffle'] {
+.p12[data-view='now'] :is(.cur .cover, .line, .pill > i) {
   display: none;
 }
 .p12[data-view='now'] .ctl {
@@ -331,7 +330,7 @@
     column-gap: 10px;
   }
   .p12[data-view='now'] .vol {
-    width: 44px;
+    width: 32px;
   }
 }
 .p12[data-view='now'] .eb {

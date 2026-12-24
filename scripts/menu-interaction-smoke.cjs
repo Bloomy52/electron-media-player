@@ -140,12 +140,12 @@ async function main() {
         );
       }
     }
-    // Version 12's small Now Playing window keeps the button too.
+    // Version 12's small Now Playing window keeps Shuffle and Repeat too.
     await click('[data-view=now]');
     await c.delay(500);
     assert.equal(
       await c.evaluate(
-        "document.querySelector('[data-command=repeat]').checkVisibility()",
+        "['shuffle','repeat'].every(name=>document.querySelector(`[data-command=${name}]`).checkVisibility())",
       ),
       true,
     );

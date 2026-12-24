@@ -7,9 +7,19 @@ import { WebpackPlugin } from '@electron-forge/plugin-webpack';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+// The packaged Linux binary uses the product name, not the npm package name.
+const linuxOptions = { options: { bin: 'Electron Media Player' } };
+
 const config = {
   packagerConfig: {
     asar: true,
+    // Ad-hoc signature: keeps the bundle valid without an Apple Developer ID.
+    // It is not notarized, so macOS still asks before the first launch.
+    osxSign: {
+      identity: '-',
+      identityValidation: false,
+      optionsForFile: () => ({ hardenedRuntime: false }),
+    },
     extraResource: [
       './vendor/ffmpeg/NOTICE.md',
       './vendor/ffmpeg/AUDIT.md',
@@ -28,8 +38,8 @@ const config = {
   makers: [
     new MakerSquirrel({}),
     new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerRpm(linuxOptions),
+    new MakerDeb(linuxOptions),
   ],
   plugins: [
     new AutoUnpackNativesPlugin({}),

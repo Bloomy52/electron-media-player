@@ -120,6 +120,26 @@ async function main() {
         `${generation}: keyboard, focus, dismissal and popup coordination passed`,
       );
     }
+    // The Repeat button steps through its modes and shows Repeat 1 in every version.
+    for (const id of ['7', '8', '9', '10', '11', '12']) {
+      await c.evaluate(
+        `(()=>{const e=document.getElementById('generation');e.value='${id}';e.dispatchEvent(new Event('change'));document.querySelector('[data-view=library]').click()})()`,
+      );
+      await c.delay(500);
+      for (const [mode, icon, pressed] of [
+        ['all', 'repeat', 'true'],
+        ['one', 'repeatOne', 'true'],
+        ['off', 'repeat', 'false'],
+      ]) {
+        await click('[data-command=repeat]');
+        assert.deepEqual(
+          await c.evaluate(
+            "(()=>{const b=document.querySelector('[data-command=repeat]');return [document.getElementById('repeat').value,b.firstElementChild.dataset.icon,b.getAttribute('aria-pressed'),b.checkVisibility()]})()",
+          ),
+          [mode, icon, pressed, true],
+        );
+      }
+    }
     // A menu bar moves between neighbours with Left and Right.
     await c.evaluate(
       `(()=>{const e=document.getElementById('generation');e.value='7';e.dispatchEvent(new Event('change'))})()`,

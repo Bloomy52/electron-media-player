@@ -19,7 +19,8 @@ const menuState = {
   libraryGroup: 'title',
   hasTracks: false,
   shuffle: true,
-  repeating: false,
+  repeat: 'one',
+  canLoop: false,
   muted: false,
 };
 test('presentation registry has unique IDs and safely falls back to WMP 8', () => {
@@ -208,4 +209,25 @@ test('album order groups by heading, then album, then track number', () => {
     'Untagged',
   ]);
   assert.equal(entries[0].heading, undefined);
+});
+
+test('every version has a Repeat button, and the menus offer each repeat mode', () => {
+  for (const { id, template } of presentations)
+    assert.equal(
+      template.split('data-command="repeat"').length,
+      2,
+      `version ${id}`,
+    );
+  const repeat = menuItems('play', menuState).find(
+    (item) => item.label === 'Repeat',
+  );
+  assert.deepEqual(
+    repeat.items.map((item) => [item.data.repeat, item.checked, item.disabled]),
+    [
+      ['off', false, false],
+      ['all', false, false],
+      ['one', true, false],
+      ['embedded', false, true],
+    ],
+  );
 });

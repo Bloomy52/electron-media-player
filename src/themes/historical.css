@@ -188,7 +188,7 @@
   position: absolute;
   top: 6px;
   right: 44px;
-  width: 262px;
+  width: 290px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -762,6 +762,10 @@
 .p9 .ctl > .sh {
   left: 304px;
   top: 15px;
+  top: 17px;
+}
+.p9 .ctl > .rp {
+  left: 326px;
   top: 17px;
 }
 .p9 .ctl > .eq {

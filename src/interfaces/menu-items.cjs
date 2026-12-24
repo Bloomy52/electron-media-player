@@ -11,6 +11,13 @@ const view = (label, name, state) => ({
   checked: state.view === name,
 });
 
+const repeatModes = [
+  ['off', 'Off'],
+  ['all', 'All tracks'],
+  ['one', 'One track'],
+  ['embedded', 'Embedded loop'],
+];
+
 function menuItems(name, state) {
   const versions = state.versions.map(({ id, badge }) => ({
     label: `Version ${badge}`,
@@ -86,7 +93,15 @@ function menuItems(name, state) {
       command('Next', 'next', { disabled: !state.hasTracks }),
       separator,
       command('Shuffle', 'shuffle', { checked: state.shuffle }),
-      command('Repeat', 'repeat', { checked: state.repeating }),
+      {
+        label: 'Repeat',
+        items: repeatModes.map(([mode, label]) => ({
+          label,
+          data: { repeat: mode },
+          checked: mode === state.repeat,
+          disabled: mode === 'embedded' && !state.canLoop,
+        })),
+      },
       separator,
       command('Mute', 'mute', { checked: state.muted }),
     ],

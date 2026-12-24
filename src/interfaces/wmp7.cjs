@@ -33,7 +33,7 @@ module.exports = {
   shell,
   columns: ['title', 'artist', 'album', 'duration', 'genre'],
   template: c.classicFrame(`<div class="b7"><div data-shell></div>
-    <div class="top7">${c.button('r7', 'eq', 'Equalizer', 'data-command="equalizer"')}${c.button('r7', 'page', 'Show or hide playlist', 'data-command="toggle-list"')}${c.button('r7', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.queueCombo()}</div>
+    <div class="top7">${c.button('r7', 'eq', 'Equalizer', 'data-command="equalizer"')}${c.button('r7', 'page', 'Show or hide playlist', 'data-command="toggle-list"')}${c.button('r7', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.button('r7', 'repeat', 'Repeat', 'data-command="repeat"')}${c.queueCombo()}</div>
     ${c.tasks(c.taskList, tiles)}
     <main class="screen">${c.nowView(`<div class="stage">${c.heading}${c.slot('stage', 'visual-stage')}${c.visualRow}</div><div class="side">${c.queue}<p>Total Time: <span data-queue-total></span></p></div>`)}${c.libraryView(c.darkLibrary())}</main>
     <div class="status"><i>${icon('disc')}</i>${c.readout}${c.slot('elapsed')}</div>

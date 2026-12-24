@@ -27,6 +27,8 @@ const shapes = {
     '<path d="M1 4h3l6 8h3M1 12h3l6-8h3M11 2l3 2-3 2M11 10l3 2-3 2" fill="none" stroke="currentColor" stroke-width="1.500"/>',
   repeat:
     '<path d="M12 4a5.500 5.500 0 1 0 1.500 5M12.500 1v4h-4" fill="none" stroke="currentColor" stroke-width="1.600"/>',
+  repeatOne:
+    '<path d="M8.300 3.800a4.300 4.300 0 1 0 1.200 4.700M8.900 1v3.300H5.600" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M13 5.500h2V15h-2V8l-1.700.7V6.900z"/>',
   music:
     '<path d="M6 2l8-1v10a2.500 2 0 1 1-1.500-2V4L7.500 5v7.500A2.500 2 0 1 1 6 10.700z"/>',
   person: '<circle cx="8" cy="5" r="3"/><path d="M2 15q0-6 6-6t6 6z"/>',

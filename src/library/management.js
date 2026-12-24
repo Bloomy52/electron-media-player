@@ -19,7 +19,7 @@ export function setupLibraryManagement({
   const playback = page(`
     <fieldset><legend>Play order</legend>
       <label><input id="shuffle" type="checkbox"> Shuffle</label>
-      <label>Repeat <select id="repeat"><option value="off">Off</option><option value="embedded">Embedded loop</option><option value="one">Repeat track</option><option value="all">All tracks</option></select></label>
+      <label>Repeat <select id="repeat"><option value="off">Off</option><option value="embedded">Embedded loop</option><option value="one">One track</option><option value="all">All tracks</option></select></label>
       <p id="loop-status" role="status"></p>
     </fieldset>
     <fieldset><legend>Keyboard</legend>

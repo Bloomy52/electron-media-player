@@ -1008,12 +1008,24 @@ function menuState() {
     libraryGroup,
     hasTracks: playlist.tracks.length > 0,
     shuffle: playlist.shuffle,
-    repeating: $('repeat').value !== 'off',
+    repeat: $('repeat').value,
+    canLoop: engine.loopMetadata != null,
     muted: engine.audio.muted,
   };
 }
 const closeMenus = (restoreFocus = false) => playerMenus.close(restoreFocus);
 const aboutDialog = setupAboutDialog(() => generation, closeMenus, status);
+const repeatNames = {
+  off: 'Repeat: off',
+  all: 'Repeat: all tracks',
+  one: 'Repeat: one track',
+  embedded: 'Repeat: embedded loop',
+};
+function setRepeat(mode) {
+  $('repeat').value = mode;
+  $('repeat').dispatchEvent(new Event('change'));
+  status(repeatNames[mode]);
+}
 const commands = {
   about: () => aboutDialog.open(),
   'playback-options': () => options.open('playback'),
@@ -1043,8 +1055,9 @@ const commands = {
   'preset-next': () => $('preset-next').click(),
   shuffle: () => $('shuffle').click(),
   repeat: () => {
-    $('repeat').value = $('repeat').value === 'off' ? 'all' : 'off';
-    $('repeat').dispatchEvent(new Event('change'));
+    // An embedded loop is chosen from the menu or Options, so it steps to Off.
+    const order = ['off', 'all', 'one'];
+    setRepeat(order[(order.indexOf($('repeat').value) + 1) % order.length]);
   },
   'view-back': () => traverseView(-1),
   'view-forward': () => traverseView(1),
@@ -1098,6 +1111,12 @@ function syncPlaybackButtons() {
       `button[data-command="${command}"]:not([role])`,
     ))
       button.setAttribute('aria-pressed', String(on));
+  const mode = $('repeat').value;
+  for (const button of playerRoot.querySelectorAll('[data-command="repeat"]')) {
+    setIcon(button, mode === 'one' ? 'repeatOne' : 'repeat');
+    button.setAttribute('aria-label', repeatNames[mode]);
+    button.title = repeatNames[mode];
+  }
 }
 function syncMute() {
   for (const button of playerRoot.querySelectorAll('[data-command="mute"]')) {
@@ -1138,6 +1157,10 @@ playerRoot.addEventListener('click', (event) => {
     showView('now');
     $('mode').value = button.dataset.family;
     $('mode').dispatchEvent(new Event('change'));
+  }
+  if (button.dataset.repeat) {
+    closeMenus(true);
+    setRepeat(button.dataset.repeat);
   }
   if (button.dataset.playlist) {
     closeMenus(true);

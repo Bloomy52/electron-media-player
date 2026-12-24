@@ -37,6 +37,8 @@ its own size back when you restore the window. Its controls appear when the poin
 - **Change version:** Version Chooser (7, 8, 9), Player Version (10, 11), Version (12), or View → Player version.
 - **Menus:** versions 7 and 9 have a menu bar. Versions 8 and 10 have a Menus button, version 12 has Organize, and version 11 has
   Menus at the end of the Now Playing and Library arrow menus. **Ctrl+M** opens the menus in any version.
+- **Repeat:** the Repeat button steps through Off, All tracks and One track, and shows a small 1 for One track. The Play menu's
+  Repeat list has the same choices, plus Embedded loop for songs that have one.
 - **Playlists:** pick a saved playlist to play it. New playlist, Create playlist and Save list open the Playlists options.
 - **Visualizations:** pick a family from the Visual Effects or Visuals menu. The star button or Choose a preset lists presets.
   In version 12's Now Playing, right-click the visualization.

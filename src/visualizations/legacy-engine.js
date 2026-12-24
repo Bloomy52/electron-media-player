@@ -18,6 +18,7 @@ import {
   wmpDelay,
   presentationRect,
   renderSize,
+  barsSize,
   nextSelection,
 } from './presentation.cjs';
 import { normalizeSettings } from './registry.cjs';
@@ -438,19 +439,27 @@ export class Visualizations extends EventTarget {
       this.legacy.setScale(
         this.presentation === 'native' ? 'original' : this.scale,
       );
+      const bars =
+        this.definition.vis === 'bars' &&
+        this.definition.presets.some(
+          (item) => Number(item.id) === preset && item.label === 'Bars',
+        );
       this.legacy.resize(
-        ...renderSize(
-          this.definition.vis,
-          box.width,
-          box.height,
-          this.presentation,
-        ),
+        ...(bars
+          ? barsSize(box.width, box.height, this.presentation)
+          : renderSize(
+              this.definition.vis,
+              box.width,
+              box.height,
+              this.presentation,
+            )),
       );
       Object.assign(this.legacyCanvas.style, {
         width: `${box.width}px`,
         height: `${box.height}px`,
         left: `${box.left}px`,
         top: `${box.top}px`,
+        imageRendering: bars ? 'pixelated' : '',
       });
     }
     this.custom?.resize();

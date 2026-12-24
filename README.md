@@ -64,9 +64,16 @@ More information about the visualizations and how they are implemented in Electr
 > [!NOTE]
 > Electron Media Player has been tested on Windows and macOS. While the software should work on Linux, it has not been tested on Linux yet.
 
-### Building from Source
+### Downloads
 
-There are currently no prebuilt downloads of Electron Media Player, so you will need to build the software from source.
+When a version has been released, its installers are on the [Releases](https://github.com/Bloomy52/electron-media-player/releases) page. If there isn't one for your system, you can build the software from source.
+
+The builds are not signed with a paid developer certificate, so your system will warn you the first time you open the app:
+
+- **macOS:** Try to open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Windows:** If SmartScreen appears, click **More info → Run anyway**.
+
+### Building from Source
 
 You will need:
 
@@ -103,6 +110,20 @@ npm run package
 ```
 
 The packaged app can be found in the `out/` directory.
+
+### Publishing a Release
+
+Pushing a version tag builds the app for macOS, Windows, and Linux and publishes the files as a GitHub release. The tag has to match the version in `package.json`:
+
+1. Update the version with `npm version 1.1.0 --no-git-tag-version`, then commit it and merge it into `main`.
+2. Tag the updated `main` and push the tag:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+Tags with a suffix, such as `v1.1.0-beta.1`, are published as pre-releases.
 
 ### What About MIDI Files?
 

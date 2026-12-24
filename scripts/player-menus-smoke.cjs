@@ -15,7 +15,7 @@ async function main() {
     await c.until("!!document.getElementById('generation')");
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     for (const [width, height] of [
-      [1060, 740],
+      [1200, 820],
       [700, 545],
     ]) {
       await c.send('Emulation.setDeviceMetricsOverride', {

@@ -23,7 +23,7 @@ async function main() {
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await select('8');
     await view('now');
-    await sized(1060, 740);
+    await sized(1200, 820);
     // The shaped window is see-through outside the drawn shell.
     assert.equal(
       await c.evaluate(
@@ -57,34 +57,34 @@ async function main() {
     await view('now');
     await sized(400, 420);
     await view('library');
-    await sized(1060, 740);
+    await sized(1200, 820);
     // Each view keeps its own size when the other was shown while maximized.
     const toggle = () =>
       c.evaluate(
         "document.querySelector('[data-command=window-maximize]').click()",
       );
     await toggle();
-    await c.until('innerWidth>1060');
+    await c.until('innerWidth>1200');
     await c.delay(700);
     await view('now');
     await toggle();
     await sized(400, 420);
     await toggle();
-    await c.until('innerWidth>1060');
+    await c.until('innerWidth>1200');
     await c.delay(700);
     await view('library');
     await toggle();
-    await sized(1060, 740);
+    await sized(1200, 820);
     await view('now');
     await sized(400, 420);
     await select('9');
     await c.delay(700);
-    await sized(1060, 740);
+    await sized(1200, 820);
     // Maximize and restore through the drawn button.
     await c.evaluate(
       "document.querySelector('[data-command=window-maximize]').click()",
     );
-    await c.until('innerWidth>1060');
+    await c.until('innerWidth>1200');
     // The shell is redrawn once the maximize animation settles.
     await c.until(
       "document.querySelector('.shell').getBoundingClientRect().width===innerWidth",
@@ -93,7 +93,7 @@ async function main() {
     await c.evaluate(
       "document.querySelector('[data-command=window-maximize]').click()",
     );
-    await c.until('innerWidth===1060');
+    await c.until('innerWidth===1200');
     // The main process validates everything the page can ask for.
     assert.equal(await rejects("playerWindow.resizeStart('everything')"), true);
     assert.equal(await rejects('playerWindow.compact({})'), true);

@@ -64,3 +64,12 @@ test('screen points map to window fractions, and outside points to nothing', () 
   assert.equal(pointWithin(bounds, { x: 500, y: 100 }), null);
   assert.equal(pointWithin(bounds, { x: 99, y: 100 }), null);
 });
+
+test('the starting size shrinks to fit a small screen, down to the minimum', () => {
+  const { startingSize, windowSizes } = require('../src/window-bounds.cjs');
+  const { full } = windowSizes;
+  const start = (width, height) => startingSize(full, { width, height });
+  assert.deepEqual(start(1920, 1040), full.initial);
+  assert.deepEqual(start(1366, 728), { width: 1200, height: 728 });
+  assert.deepEqual(start(640, 400), full.minimum);
+});

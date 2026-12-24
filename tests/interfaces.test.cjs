@@ -167,7 +167,7 @@ test('sculpted shells are drawn for the exact window size', () => {
     const { shell } = getPresentation(id);
     for (const [width, height] of [
       [700, 545],
-      [1060, 740],
+      [1200, 820],
     ]) {
       const svg = shell(width, height);
       assert.ok(svg.includes(`width="${width}"`), id);

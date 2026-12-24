@@ -1,7 +1,7 @@
 // Window sizes and resize arithmetic, kept apart from Electron so it can be tested.
 const windowSizes = {
   full: {
-    initial: { width: 1060, height: 740 },
+    initial: { width: 1200, height: 820 },
     minimum: { width: 700, height: 545 },
   },
   compact: {
@@ -50,7 +50,16 @@ function pointWithin(bounds, { x, y }) {
     : null;
 }
 
+// The starting size, reduced to fit a small screen but never below the minimum.
+function startingSize({ initial, minimum }, screen) {
+  return {
+    width: Math.max(minimum.width, Math.min(initial.width, screen.width)),
+    height: Math.max(minimum.height, Math.min(initial.height, screen.height)),
+  };
+}
+
 module.exports = {
+  startingSize,
   windowSizes,
   resizeEdges,
   resizedBounds,

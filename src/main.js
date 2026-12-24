@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { rendererAsset } from './security.cjs';
 import {
   windowSizes,
+  startingSize,
   resizeEdges,
   resizedBounds,
   recentered,
@@ -134,7 +135,11 @@ function applyWindowSize() {
   mainWindow.setBounds(
     recentered(
       mainWindow.getNormalBounds(),
-      rememberedSizes[windowSize] || windowSizes[windowSize].initial,
+      rememberedSizes[windowSize] ||
+        startingSize(
+          windowSizes[windowSize],
+          screen.getDisplayMatching(mainWindow.getBounds()).workAreaSize,
+        ),
     ),
   );
 }
@@ -284,7 +289,7 @@ libraryHandler('scan', async (addFolder, force) => {
 });
 const createWindow = () => {
   mainWindow = new BrowserWindow({
-    ...windowSizes.full.initial,
+    ...startingSize(windowSizes.full, screen.getPrimaryDisplay().workAreaSize),
     minWidth: windowSizes.full.minimum.width,
     minHeight: windowSizes.full.minimum.height,
     title: 'Electron Media Player',

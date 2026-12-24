@@ -313,3 +313,29 @@
   --visual-menu-divider: #b3c7e3;
   --visual-menu-muted: #607d9e;
 }
+/* Resize edges sit on the drawn outline, because clicks beside it pass through. */
+.p8 .resize-handle.n {
+  left: 92px;
+  right: 232px;
+  top: 15px;
+}
+.p8 .resize-handle.nw {
+  top: 41px;
+}
+.p8 .resize-handle.w {
+  top: 52px;
+  bottom: 98px;
+}
+.p8 .resize-handle.sw {
+  bottom: 87px;
+}
+.p8 .resize-handle.s {
+  left: 400px;
+  bottom: 31px;
+}
+.p8 .resize-handle.se {
+  bottom: 31px;
+}
+.p8 .resize-handle.e {
+  bottom: 42px;
+}

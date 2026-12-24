@@ -20,9 +20,10 @@ const controls = {
 
 // Presentation owns only DOM placement. Shared engines and state stay in the renderer.
 export class InterfaceController {
-  constructor(root, onChange) {
+  constructor(root, onChange, onOutline) {
     this.root = root;
     this.onChange = onChange;
+    this.onOutline = onOutline;
     this.current = '8';
     this.store = root.querySelector('#control-store');
     this.shared = Object.fromEntries(
@@ -97,6 +98,7 @@ export class InterfaceController {
         Math.round(height),
       );
     void window.playerWindow.outlineChanged();
+    this.onOutline();
   }
   destroy() {
     this.observer.disconnect();

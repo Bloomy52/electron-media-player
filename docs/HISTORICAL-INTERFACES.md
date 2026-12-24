@@ -25,7 +25,8 @@ left. On Windows and Linux, each version has its own period buttons at the top r
 in the original.
 
 Versions 7, 8 and 9 aren't rectangles inside, so their shells are drawn as SVG for the exact window size and redrawn when
-it changes. Version 8's window is transparent outside its outline. The smallest window is 700×545.
+it changes. Version 8's window is transparent outside its outline. Clicks on the empty
+parts go to whatever is behind the player, and its resize edges follow the drawn outline. The smallest window is 700×545.
 
 Version 12's Now Playing uses a smaller window (400×420 to begin with, at least 340×300). Its size and the Library's size are
 remembered separately until you close the app. Its controls appear when the pointer is over the window.

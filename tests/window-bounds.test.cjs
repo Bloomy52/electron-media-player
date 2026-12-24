@@ -52,3 +52,15 @@ test('changing window size keeps the center and stays below the screen top', () 
   });
   assert.equal(recentered(start, { width: 400, height: 2000 }).y, 0);
 });
+
+test('screen points map to window fractions, and outside points to nothing', () => {
+  const { pointWithin } = require('../src/window-bounds.cjs');
+  const bounds = { x: 100, y: 50, width: 400, height: 200 };
+  assert.deepEqual(pointWithin(bounds, { x: 100, y: 50 }), { x: 0, y: 0 });
+  assert.deepEqual(pointWithin(bounds, { x: 300, y: 100 }), {
+    x: 0.5,
+    y: 0.25,
+  });
+  assert.equal(pointWithin(bounds, { x: 500, y: 100 }), null);
+  assert.equal(pointWithin(bounds, { x: 99, y: 100 }), null);
+});

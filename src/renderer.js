@@ -273,19 +273,23 @@ const onVisualizationSelection = () => {
     setNowDisplay('visualization');
 };
 visuals.addEventListener('selectionchange', onVisualizationSelection);
-const interfaces = new InterfaceController(playerRoot, (id) => {
-  playerMenus.close();
-  libraryGroups[generation] = libraryGroup;
-  generation = id;
-  libraryGroup = libraryGroups[id] || 'title';
-  visuals.setGeneration(id);
-  lastVisualization = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;
-  viewHistory = [];
-  historyIndex = -1;
-  render();
-  showView(activeView);
-  saveSettings();
-});
+const interfaces = new InterfaceController(
+  playerRoot,
+  (id) => {
+    playerMenus.close();
+    libraryGroups[generation] = libraryGroup;
+    generation = id;
+    libraryGroup = libraryGroups[id] || 'title';
+    visuals.setGeneration(id);
+    lastVisualization = `${visuals.mode}:${visuals.settings[visuals.mode]?.preset}`;
+    viewHistory = [];
+    historyIndex = -1;
+    render();
+    showView(activeView);
+    saveSettings();
+  },
+  windowFrame.updateClickThrough,
+);
 // Styles draw the played part of a slider's track up to this position.
 function fillSlider(input) {
   const { min, max, value } = input;

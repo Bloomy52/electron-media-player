@@ -16,6 +16,7 @@ import {
   resizeEdges,
   resizedBounds,
   recentered,
+  pointWithin,
 } from './window-bounds.cjs';
 import { extensions } from './audio/formats.cjs';
 protocol.registerSchemesAsPrivileged([
@@ -90,6 +91,8 @@ let mediaEnabled = false;
 let windowSize = 'full';
 let otherBounds = null;
 let resizing = null;
+let pointerTimer = null;
+let clickThrough = false;
 function windowHandler(channel, operation) {
   ipcMain.handle(`window:${channel}`, (event, ...args) => {
     trusted(event);
@@ -148,6 +151,28 @@ windowHandler('resize-move', () => {
 windowHandler('resize-end', () => {
   resizing = null;
 });
+// Clicks on the see-through parts of the window belong to whatever is behind it.
+// The page knows its own shape, so it answers for each new pointer position.
+windowHandler('click-through', (value) => {
+  if (typeof value !== 'boolean') throw new Error('Invalid click-through');
+  if (value === clickThrough) return;
+  clickThrough = value;
+  mainWindow.setIgnoreMouseEvents(quiet || value);
+});
+// The cursor is polled because a window that ignores the mouse isn't told about it.
+function watchPointer() {
+  let last = '';
+  clearInterval(pointerTimer);
+  pointerTimer = setInterval(() => {
+    if (resizing || !mainWindow.isVisible() || mainWindow.isMinimized()) return;
+    const cursor = screen.getCursorScreenPoint();
+    const point = pointWithin(mainWindow.getContentBounds(), cursor);
+    const key = point ? `${point.x},${point.y}` : '';
+    if (key === last) return;
+    last = key;
+    if (point) mainWindow.webContents.send('window:pointer', point);
+  }, 40);
+}
 ipcMain.handle('media:enable', (event, enabled) => {
   trusted(event);
   if (typeof enabled !== 'boolean')
@@ -263,12 +288,15 @@ const createWindow = () => {
   windowSize = 'full';
   otherBounds = null;
   resizing = null;
+  clickThrough = false;
   if (quiet) {
     mainWindow.setIgnoreMouseEvents(true);
     mainWindow.webContents.setAudioMuted(true);
     mainWindow.showInactive();
   }
+  watchPointer();
   mainWindow.on('closed', () => {
+    clearInterval(pointerTimer);
     globalShortcut.unregisterAll();
     mediaEnabled = false;
   });

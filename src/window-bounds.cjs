@@ -38,4 +38,22 @@ function recentered(bounds, { width, height }) {
   };
 }
 
-module.exports = { windowSizes, resizeEdges, resizedBounds, recentered };
+// Where a screen point falls in the window, from 0 to 1, or null when outside it.
+function pointWithin(bounds, { x, y }) {
+  const inside =
+    x >= bounds.x &&
+    y >= bounds.y &&
+    x < bounds.x + bounds.width &&
+    y < bounds.y + bounds.height;
+  return inside
+    ? { x: (x - bounds.x) / bounds.width, y: (y - bounds.y) / bounds.height }
+    : null;
+}
+
+module.exports = {
+  windowSizes,
+  resizeEdges,
+  resizedBounds,
+  recentered,
+  pointWithin,
+};

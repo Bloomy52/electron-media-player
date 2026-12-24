@@ -24,6 +24,7 @@ const standard = [
 const library = ['library', 'library-scale'];
 // These drive the main process, which the packaged app doesn't allow.
 const development = [
+  'click-through',
   ...(process.platform === 'darwin' ? ['native-about'] : []),
 ];
 const root = path.join(__dirname, '..');

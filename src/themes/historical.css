@@ -580,6 +580,8 @@
   top: 38px;
   bottom: 84px;
   display: flex;
+  overflow: hidden;
+  border-top-left-radius: 8px;
 }
 .p9 .stage canvas {
   margin: 0 5px 5px;

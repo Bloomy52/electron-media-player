@@ -104,7 +104,7 @@ This matches the interleaved stereo float32 input shape documented by [WMP Legac
 
 ## Core provenance
 
-See [the supplied notice](../vendor/ffmpeg/NOTICE.md), [the core audit](../vendor/ffmpeg/AUDIT.md), and [upstream license texts](../vendor/ffmpeg/licenses). The adapter uses the supplied FFmpeg 7.1.6/Emscripten 3.1.61 core unchanged, with no native FFmpeg playback dependency. The build recipe and pinned source commits are kept beside it. Public redistribution still requires making the corresponding source available, as described in the audit.
+See [the supplied notice](../vendor/ffmpeg/NOTICE.md), [the core audit](../vendor/ffmpeg/AUDIT.md), and [upstream license texts](../vendor/ffmpeg/licenses). The adapter uses the supplied FFmpeg 7.1.6/Emscripten 3.1.61 core unchanged, with no native FFmpeg playback dependency. The build recipe and pinned source commits are kept beside it. The corresponding source is [published as a release](https://github.com/Bloomy52/electron-media-player/releases/tag/ffmpeg-core-7.1.6).
 
 ## Embedded loop points
 

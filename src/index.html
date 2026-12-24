@@ -11,266 +11,66 @@
   </head>
   <body>
     <div class="player">
-      <header>
-        <span class="emblem">▶</span>
-        <div>
-          <strong>Electron Media Player</strong>
-        </div>
-        <span class="version">8</span>
-      </header>
-      <div class="menubar">
-        <button id="open">File · Open…</button
-        ><button id="view-menu">View · Media Library</button
-        ><button id="play-menu">Play / Pause</button>
-        <details>
-          <summary>Help</summary>
-          <div class="menu-popup">
-            <button id="help" data-command="help">Player help</button
-            ><button data-command="about">About Electron Media Player</button>
+      <!-- Live controls. Each interface template borrows these; the ones it
+           doesn't show wait here so playback code can always reach them. -->
+      <div id="control-store" data-persistent hidden>
+        <div class="visual-stage" id="visual-stage">
+          <canvas id="visual" aria-label="Audio visualization"></canvas>
+          <div class="visual-caption" id="caption">Open music to begin</div>
+          <div class="visual-overlay">
+            <button
+              id="visual-menu-toggle"
+              aria-haspopup="menu"
+              aria-controls="visual-menu"
+              aria-expanded="false"
+            >
+              Visualizations ▾
+            </button>
+            <button id="visual-previous" title="Previous family (Alt+Left)">
+              ◂ Family
+            </button>
+            <button id="preset-previous" title="Previous preset (Alt+Up)">
+              ◂ Preset
+            </button>
+            <button id="preset-next" title="Next preset (Alt+Down)">
+              Preset ▸
+            </button>
+            <button id="visual-cycle" title="Next family (Alt+Right)">
+              Family ▸
+            </button>
+            <button id="fullscreen" aria-pressed="false">Full screen</button>
           </div>
-        </details>
-      </div>
-      <div class="workspace">
-        <nav aria-label="Player views">
-          <button class="selected" data-view="now">Now Playing</button
-          ><button data-view="library">Media Library</button>
-          <div class="nav-decoration">♫</div>
-          <small>Local music<br />Local audio</small>
-        </nav>
-        <main>
-          <section id="now-view">
-            <div class="section-title">
-              Now Playing <span id="visual-label">Bars</span>
+          <div
+            id="visual-menu"
+            class="legacy-visual-menu"
+            hidden
+            aria-label="Visualizations"
+          >
+            <div class="visual-menu-heading">
+              Visualizations <span id="visual-menu-era"></span>
             </div>
-            <div class="visual-stage" id="visual-stage">
-              <canvas id="visual" aria-label="Audio visualization"></canvas>
-              <div class="visual-caption" id="caption">Open music to begin</div>
-              <div class="visual-overlay">
-                <button
-                  id="visual-menu-toggle"
-                  aria-haspopup="menu"
-                  aria-controls="visual-menu"
-                  aria-expanded="false"
-                >
-                  Visualizations ▾
-                </button>
-                <button
-                  id="visual-previous"
-                  class="fullscreen-only"
-                  title="Previous family (Alt+Left)"
-                >
-                  ◀ Family
-                </button>
-                <button
-                  id="preset-previous"
-                  class="fullscreen-only"
-                  title="Previous preset (Alt+Up)"
-                >
-                  ◀ Preset
-                </button>
-                <button
-                  id="preset-next"
-                  class="fullscreen-only"
-                  title="Next preset (Alt+Down)"
-                >
-                  Preset ▶
-                </button>
-                <button
-                  id="visual-cycle"
-                  class="fullscreen-only"
-                  title="Next family (Alt+Right)"
-                >
-                  Family ▶</button
-                ><button id="fullscreen" aria-pressed="false">
-                  Full screen
-                </button>
-              </div>
+            <div class="visual-menu-columns">
               <div
-                id="visual-menu"
-                class="legacy-visual-menu"
-                hidden
-                aria-label="Visualizations"
-              >
-                <div class="visual-menu-heading">
-                  Visualizations <span id="visual-menu-era"></span>
-                </div>
-                <div class="visual-menu-columns">
-                  <div
-                    id="visual-families"
-                    role="menu"
-                    aria-label="Visualization families"
-                  ></div>
-                  <div
-                    id="visual-presets"
-                    role="menu"
-                    aria-label="Visualization presets"
-                  ></div>
-                </div>
-                <div class="visual-menu-help">
-                  Alt+←/→ family · Alt+↑/↓ preset · F11 full screen
-                </div>
-              </div>
+                id="visual-families"
+                role="menu"
+                aria-label="Visualization families"
+              ></div>
+              <div
+                id="visual-presets"
+                role="menu"
+                aria-label="Visualization presets"
+              ></div>
             </div>
-            <div class="visual-toolbar">
-              <label
-                >Visualization<span class="visual-picker-row"
-                  ><button
-                    id="family-back"
-                    aria-label="Previous visualization family"
-                    title="Previous family (Alt+Left)"
-                  >
-                    ◀</button
-                  ><select id="mode" aria-label="Visualization"></select
-                  ><button
-                    id="family-forward"
-                    aria-label="Next visualization family"
-                    title="Next family (Alt+Right)"
-                  >
-                    ▶
-                  </button></span
-                ></label
-              >
-              <label
-                >Preset<span class="visual-picker-row"
-                  ><button
-                    id="preset-back"
-                    aria-label="Previous visualization preset"
-                    title="Previous preset (Alt+Up)"
-                  >
-                    ◀</button
-                  ><select
-                    id="preset"
-                    aria-label="Visualization preset"
-                  ></select
-                  ><button
-                    id="preset-forward"
-                    aria-label="Next visualization preset"
-                    title="Next preset (Alt+Down)"
-                  >
-                    ▶
-                  </button></span
-                ></label
-              >
-              <details id="visual-settings">
-                <summary>Settings</summary>
-                <div class="settings-panel">
-                  <div class="settings-grid">
-                    <label
-                      >Catalog<select
-                        id="visual-scope"
-                        aria-label="Visualization compatibility"
-                      >
-                        <option value="period">Period built-ins</option>
-                        <option value="extended">
-                          Period + optional packs
-                        </option>
-                        <option value="all">All visualizations</option>
-                      </select></label
-                    >
-                    <label
-                      >Picture layout<select
-                        id="visual-presentation"
-                        aria-label="Visualization picture layout"
-                      >
-                        <option value="stretch">
-                          Stretch to window (historical)
-                        </option>
-                        <option value="aspect">Preserve aspect ratio</option>
-                        <option value="native">Native pixels (1:1)</option>
-                      </select></label
-                    >
-                    <label
-                      >Frame pacing<select
-                        id="visual-pacing"
-                        aria-label="Visualization frame pacing"
-                      >
-                        <option value="wmp">Historical WMP timer</option>
-                        <option value="15">Limit to 15 fps</option>
-                        <option value="30">Limit to 30 fps</option>
-                        <option value="60">Limit to 60 fps</option>
-                      </select></label
-                    >
-                    <small
-                      >Native pixels keeps the original surface. Other layouts
-                      can use a lower rendering resolution. Frame limits change
-                      animation timing.</small
-                    >
-                    <label
-                      >Rendering scale<select
-                        id="visual-scale"
-                        aria-label="Visualization rendering scale"
-                      >
-                        <option value="original">Original dimensions</option>
-                        <option value="auto">Fit (bounded)</option>
-                        <option value="0.5">Half resolution</option>
-                      </select></label
-                    >
-                    <label
-                      >Renderer<select
-                        id="visual-backend"
-                        aria-label="Visualization renderer"
-                      >
-                        <option value="auto">Automatic (WebGL / Canvas)</option>
-                        <option value="2d">Canvas 2D</option>
-                      </select></label
-                    >
-                    <small id="visual-origin"></small>
-                    <label
-                      >Sensitivity<output id="sensitivity-value">1.00×</output
-                      ><input
-                        id="sensitivity"
-                        aria-label="Visualization sensitivity"
-                        type="range"
-                        min="0.25"
-                        max="3"
-                        step="0.05"
-                        value="1"
-                    /></label>
-                    <label
-                      >Palette<select
-                        id="palette"
-                        aria-label="Visualization palette"
-                      ></select
-                    ></label>
-                  </div>
-                  <div class="settings-grid" id="effect-settings"></div>
-                  <button id="visual-reset">Reset this visualization</button>
-                </div>
-              </details>
+            <div class="visual-menu-help">
+              Alt+←/→ family · Alt+↑/↓ preset · F11 full screen
             </div>
-          </section>
-          <section id="library-view" hidden>
-            <div class="section-title">Media Library</div>
-            <div class="library-intro">
-              <h2>Your music collection</h2>
-              <p>
-                Add local audio files using Open or drag them into the player.
-                Double-click a track to play it.
-              </p>
-              <button id="library-open">Add music…</button>
-            </div>
-            <div id="library-list"></div>
-          </section>
-          <aside>
-            <div class="section-title">
-              Now Playing List <span id="count">0 tracks</span>
-            </div>
-            <ol id="playlist" aria-label="Playlist"></ol>
-            <p id="empty">Drag music files here<br />or choose File · Open…</p>
-            <div class="list-actions">
-              <button id="clear">Clear list</button
-              ><span>Double-click to play</span>
-            </div>
-          </aside>
-        </main>
-      </div>
-      <div class="track-info">
-        <strong id="title">No track selected</strong
-        ><span id="details">Ready</span>
-      </div>
-      <div class="seek-row">
-        <span id="elapsed">0:00</span
-        ><input
+          </div>
+        </div>
+        <button id="previous" aria-label="Previous track"></button>
+        <button id="play" aria-label="Play"></button>
+        <button id="stop" aria-label="Stop"></button>
+        <button id="next" aria-label="Next track"></button>
+        <input
           id="seek"
           aria-label="Seek"
           type="range"
@@ -278,29 +78,165 @@
           max="1000"
           value="0"
           disabled
-        /><span id="duration">0:00</span>
+        />
+        <input
+          id="volume"
+          aria-label="Volume"
+          type="range"
+          min="0"
+          max="100"
+          value="75"
+        />
+        <b id="elapsed">00:00</b>
+        <span id="duration">00:00</span>
+        <strong id="title">No track selected</strong>
+        <span id="details">Ready</span>
+        <span id="count">0 tracks</span>
+        <button id="clear">Clear list</button>
+        <ol id="playlist" aria-label="Playlist"></ol>
+        <div id="queue-pages"></div>
+        <p id="empty">Drag music files here to begin.</p>
+        <div id="library-list"></div>
+        <span id="status" role="status" aria-live="polite"
+          >Ready. Add music to your playlist.</span
+        >
       </div>
-      <footer>
-        <div class="transport">
-          <button id="previous" aria-label="Previous track">|◀</button
-          ><button id="play" aria-label="Play" class="play">▶</button
-          ><button id="stop" aria-label="Stop">■</button
-          ><button id="next" aria-label="Next track">▶|</button>
+      <dialog
+        id="options-dialog"
+        class="options"
+        data-persistent
+        aria-labelledby="options-title"
+      >
+        <div class="options-title">
+          <strong id="options-title">Options</strong>
+          <button data-options-close aria-label="Close options">×</button>
         </div>
-        <label class="volume"
-          >Volume
-          <input
-            id="volume"
-            aria-label="Volume"
-            type="range"
-            min="0"
-            max="100"
-            value="75" /></label
-        ><span class="wordmark">Electron Media</span>
-      </footer>
-      <div class="status" id="status" role="status" aria-live="polite">
-        Ready · Add music to your playlist
-      </div>
+        <div class="options-tabs" role="tablist" aria-label="Options"></div>
+        <section data-options-page="visualizations">
+          <label class="field"
+            >Visualization
+            <span class="visual-picker-row"
+              ><button
+                id="family-back"
+                aria-label="Previous visualization family"
+              >
+                ◂</button
+              ><select id="mode" aria-label="Visualization"></select
+              ><button
+                id="family-forward"
+                aria-label="Next visualization family"
+              >
+                ▸
+              </button></span
+            ></label
+          >
+          <label class="field"
+            >Preset
+            <span class="visual-picker-row"
+              ><button
+                id="preset-back"
+                aria-label="Previous visualization preset"
+              >
+                ◂</button
+              ><select id="preset" aria-label="Visualization preset"></select
+              ><button
+                id="preset-forward"
+                aria-label="Next visualization preset"
+              >
+                ▸
+              </button></span
+            ></label
+          >
+          <span id="visual-label" hidden></span>
+          <details id="visual-settings">
+            <summary>Settings</summary>
+            <div class="settings-panel">
+              <div class="settings-grid">
+                <label
+                  >Catalog<select
+                    id="visual-scope"
+                    aria-label="Visualization compatibility"
+                  >
+                    <option value="period">Period built-ins</option>
+                    <option value="extended">Period + optional packs</option>
+                    <option value="all">All visualizations</option>
+                  </select></label
+                >
+                <label
+                  >Picture layout<select
+                    id="visual-presentation"
+                    aria-label="Visualization picture layout"
+                  >
+                    <option value="stretch">
+                      Stretch to window (historical)
+                    </option>
+                    <option value="aspect">Preserve aspect ratio</option>
+                    <option value="native">Native pixels (1:1)</option>
+                  </select></label
+                >
+                <label
+                  >Frame pacing<select
+                    id="visual-pacing"
+                    aria-label="Visualization frame pacing"
+                  >
+                    <option value="wmp">Historical WMP timer</option>
+                    <option value="15">Limit to 15 fps</option>
+                    <option value="30">Limit to 30 fps</option>
+                    <option value="60">Limit to 60 fps</option>
+                  </select></label
+                >
+                <small
+                  >Native pixels keeps the original surface. Other layouts can
+                  use a lower rendering resolution. Frame limits change
+                  animation timing.</small
+                >
+                <label
+                  >Rendering scale<select
+                    id="visual-scale"
+                    aria-label="Visualization rendering scale"
+                  >
+                    <option value="original">Original dimensions</option>
+                    <option value="auto">Fit (bounded)</option>
+                    <option value="0.5">Half resolution</option>
+                  </select></label
+                >
+                <label
+                  >Renderer<select
+                    id="visual-backend"
+                    aria-label="Visualization renderer"
+                  >
+                    <option value="auto">Automatic (WebGL / Canvas)</option>
+                    <option value="2d">Canvas 2D</option>
+                  </select></label
+                >
+                <small id="visual-origin"></small>
+                <label
+                  >Sensitivity<output id="sensitivity-value">1.00×</output
+                  ><input
+                    id="sensitivity"
+                    aria-label="Visualization sensitivity"
+                    type="range"
+                    min="0.25"
+                    max="3"
+                    step="0.05"
+                    value="1"
+                /></label>
+                <label
+                  >Palette<select
+                    id="palette"
+                    aria-label="Visualization palette"
+                  ></select
+                ></label>
+              </div>
+              <div class="settings-grid" id="effect-settings"></div>
+              <button id="visual-reset">Reset this visualization</button>
+            </div>
+          </details>
+        </section>
+        <div class="options-actions">
+          <button data-options-close>Close</button>
+        </div>
+      </dialog>
     </div>
   </body>
 </html>

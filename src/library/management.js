@@ -10,17 +10,50 @@ export function setupLibraryManagement({
   loadPlaylist,
   savePlayback,
 }) {
-  const panel = document.createElement('div');
-  panel.className = 'library-management';
-  panel.id = 'library-management';
-  panel.innerHTML = `<div class="library-actions"><button id="library-folder">Add music folder…</button><button id="library-refresh">Refresh</button><button id="library-rescan">Rescan metadata</button><button id="library-cancel">Cancel scan</button></div>
-  <div class="library-actions"><label>Search <input id="catalog-search" type="search" placeholder="Title, artist, album, genre"></label><label>Organize <select id="catalog-group"><option value="title">Songs</option><option value="artist">Artists</option><option value="album">Albums</option><option value="genre">Genres</option></select></label><label>Sort <select id="catalog-sort"><option value="title">Title</option><option value="artist">Artist</option><option value="album">Album / track</option><option value="genre">Genre</option><option value="duration">Duration</option><option value="name">Filename</option></select></label><label><input id="catalog-descending" type="checkbox"> Descending</label><label>Show <select id="catalog-filter"><option value="all">All files</option><option value="duplicates">Duplicate copies</option><option value="missing">Missing files</option><option value="errors">Unreadable files</option></select></label></div>
-  <div class="library-actions"><button id="catalog-play">Play displayed music</button><button id="catalog-enqueue">Add displayed music to queue</button><span id="catalog-count" role="status"></span></div>
-  <details class="saved-playlists"><summary>Saved playlists</summary><div class="library-actions"><label>Name <input id="playlist-name" maxlength="100"></label><button id="playlist-save">Save queue as new playlist</button><select id="saved-playlists" aria-label="Saved playlists"></select><button id="playlist-load">Replace queue</button><button id="playlist-append">Append to queue</button><button id="playlist-update">Update selected from queue</button><button id="playlist-delete">Delete selected playlist</button></div></details>`;
-  const playback = document.createElement('details');
-  playback.id = 'playback-options';
-  playback.className = 'playback-options';
-  playback.innerHTML = `<summary>Playback options</summary><div class="playback-panel"><label><input id="shuffle" type="checkbox"> Shuffle</label><label>Repeat <select id="repeat"><option value="off">Off</option><option value="embedded">Embedded loop</option><option value="one">Repeat track</option><option value="all">All tracks</option></select></label><label><input id="media-keys" type="checkbox" checked> Use system media keys</label><p id="loop-status" role="status"></p><p id="media-key-status"></p><p>PCM tracks prebuffer the next queue item for gapless transitions when ready. Native transitions depend on Chromium and the file.</p><details><summary>Equalizer</summary><p>Ten bands, ±12 dB. Automatic headroom reduces boost clipping. Flat restores unity gain. Historical analysis uses the original PCM before EQ; timing stays synchronized.</p><div class="equalizer-bands" id="equalizer-bands"></div><button id="equalizer-reset">Flat equalizer</button></details></div>`;
+  // Each page becomes one tab of the shared Options window.
+  const page = (markup) => {
+    const section = document.createElement('section');
+    section.innerHTML = markup;
+    return section;
+  };
+  const playback = page(`
+    <fieldset><legend>Play order</legend>
+      <label><input id="shuffle" type="checkbox"> Shuffle</label>
+      <label>Repeat <select id="repeat"><option value="off">Off</option><option value="embedded">Embedded loop</option><option value="one">Repeat track</option><option value="all">All tracks</option></select></label>
+      <p id="loop-status" role="status"></p>
+    </fieldset>
+    <fieldset><legend>Keyboard</legend>
+      <label><input id="media-keys" type="checkbox" checked> Use the keyboard's media keys</label>
+      <p id="media-key-status"></p>
+    </fieldset>
+    <p>Tracks play without a gap when the next one is ready in time. Some file types depend on the system's own player.</p>`);
+  const folders = page(`
+    <fieldset><legend>Folders in your library</legend>
+      <ul class="well" id="library-folders"></ul>
+      <div class="btns"><button id="library-folder">Add folder…</button><button id="library-refresh">Look for changes</button><button id="library-rescan">Read all tags again</button><button id="library-cancel">Stop looking</button></div>
+    </fieldset>
+    <fieldset><legend>Music shown in the library</legend>
+      <label>Search <input id="catalog-search" type="search" placeholder="Title, artist, album or genre"></label>
+      <label>Show <select id="catalog-filter"><option value="all">All files</option><option value="duplicates">Duplicate copies</option><option value="missing">Missing files</option><option value="errors">Unreadable files</option></select></label>
+      <label>Organize by <select id="catalog-group"><option value="title">Songs</option><option value="artist">Artists</option><option value="album">Albums</option><option value="genre">Genres</option></select></label>
+      <label>Sort by <select id="catalog-sort"><option value="title">Title</option><option value="artist">Artist</option><option value="album">Album and track</option><option value="genre">Genre</option><option value="duration">Length</option><option value="name">File name</option></select></label>
+      <label><input id="catalog-descending" type="checkbox"> Reverse order</label>
+      <div class="btns"><button id="catalog-play">Play all shown</button><button id="catalog-enqueue">Add all shown to list</button></div>
+      <p id="catalog-count" role="status"></p>
+    </fieldset>`);
+  const playlists = page(`
+    <fieldset><legend>Save the Now Playing list</legend>
+      <label>Name <input id="playlist-name" maxlength="100"></label>
+      <div class="btns"><button id="playlist-save">Save as new playlist</button></div>
+    </fieldset>
+    <fieldset><legend>Saved playlists</legend>
+      <select id="saved-playlists" aria-label="Saved playlists" size="5"></select>
+      <div class="btns"><button id="playlist-load">Open this list</button><button id="playlist-append">Add to Now Playing</button><button id="playlist-update">Replace with Now Playing</button><button id="playlist-delete">Delete</button></div>
+    </fieldset>`);
+  const equalizer = page(`
+    <div class="eq10" id="equalizer-bands"></div>
+    <div class="btns"><button id="equalizer-reset">Reset to flat</button></div>
+    <p>Each band goes from −12 to +12 dB. Boosting lowers the overall level slightly to avoid distortion.</p>`);
   const $ = (id) => document.getElementById(id);
   const attempt = (action) => async () => {
     try {
@@ -47,9 +80,9 @@ export function setupLibraryManagement({
     for (const id of ['library-folder', 'library-refresh', 'library-rescan'])
       $(id).disabled = value;
   };
-  panel.querySelector('#library-folder').onclick = scan(true);
-  panel.querySelector('#library-refresh').onclick = scan(false);
-  panel.querySelector('#library-rescan').onclick = attempt(async () => {
+  folders.querySelector('#library-folder').onclick = scan(true);
+  folders.querySelector('#library-refresh').onclick = scan(false);
+  folders.querySelector('#library-rescan').onclick = attempt(async () => {
     if (busy) return;
     busy = true;
     setBusy(true);
@@ -61,11 +94,11 @@ export function setupLibraryManagement({
       changed();
     }
   });
-  panel.querySelector('#library-cancel').onclick = attempt(() =>
+  folders.querySelector('#library-cancel').onclick = attempt(() =>
     library.cancel(),
   );
-  panel.querySelector('#catalog-play').onclick = () => play();
-  panel.querySelector('#catalog-enqueue').onclick = () => enqueue();
+  folders.querySelector('#catalog-play').onclick = () => play();
+  folders.querySelector('#catalog-enqueue').onclick = () => enqueue();
   for (const id of [
     'catalog-search',
     'catalog-group',
@@ -73,12 +106,12 @@ export function setupLibraryManagement({
     'catalog-descending',
     'catalog-filter',
   ])
-    panel
+    folders
       .querySelector(`#${id}`)
       .addEventListener(id === 'catalog-search' ? 'input' : 'change', () =>
         changed(true),
       );
-  panel.querySelector('#playlist-save').onclick = attempt(async () => {
+  playlists.querySelector('#playlist-save').onclick = attempt(async () => {
     await window.musicLibrary.playlist(
       $('playlist-name').value,
       queue.tracks.map((t) => t.id),
@@ -87,7 +120,7 @@ export function setupLibraryManagement({
     refresh();
     report('Playlist saved.');
   });
-  panel.querySelector('#playlist-update').onclick = attempt(async () => {
+  playlists.querySelector('#playlist-update').onclick = attempt(async () => {
     const id = $('saved-playlists').value;
     const existing = library.playlists.find((p) => p.id === id);
     if (!existing) throw new Error('Select a saved playlist');
@@ -100,13 +133,13 @@ export function setupLibraryManagement({
     refresh();
     report('Playlist updated.');
   });
-  panel.querySelector('#playlist-load').onclick = attempt(() =>
+  playlists.querySelector('#playlist-load').onclick = attempt(() =>
     loadPlaylist($('saved-playlists').value, false),
   );
-  panel.querySelector('#playlist-append').onclick = attempt(() =>
+  playlists.querySelector('#playlist-append').onclick = attempt(() =>
     loadPlaylist($('saved-playlists').value, true),
   );
-  panel.querySelector('#playlist-delete').onclick = attempt(async () => {
+  playlists.querySelector('#playlist-delete').onclick = attempt(async () => {
     await window.musicLibrary.deletePlaylist($('saved-playlists').value);
     await library.refresh();
     refresh();
@@ -140,8 +173,7 @@ export function setupLibraryManagement({
   engine.addEventListener('loopchange', refreshLoop);
   const bands = frequencies.map((frequency, index) => {
     const label = document.createElement('label');
-    label.textContent =
-      frequency < 1000 ? `${frequency} Hz` : `${frequency / 1000} kHz`;
+    const name = frequency < 1000 ? `${frequency}` : `${frequency / 1000}K`;
     const output = document.createElement('output');
     const input = document.createElement('input');
     input.type = 'range';
@@ -150,27 +182,27 @@ export function setupLibraryManagement({
     input.step = 1;
     input.value = engine.equalizerValues[index];
     input.setAttribute('aria-label', `Equalizer ${frequency} Hz`);
-    output.value = `${input.value} dB`;
+    output.value = input.value;
     input.oninput = () => {
       const values = [...engine.equalizerValues];
       values[index] = Number(input.value);
       engine.setEqualizer(values);
-      output.value = `${input.value} dB`;
+      output.value = input.value;
       savePlayback();
     };
-    label.append(input, output);
+    label.append(output, input, name);
     return { label, input, output };
   });
-  playback
+  equalizer
     .querySelector('#equalizer-bands')
     .append(...bands.map((b) => b.label));
-  playback.querySelector('#equalizer-reset').onclick = () => {
+  equalizer.querySelector('#equalizer-reset').onclick = () => {
     engine.setEqualizer([]);
     refresh();
     savePlayback();
   };
   function refresh() {
-    const select = panel.querySelector('#saved-playlists');
+    const select = playlists.querySelector('#saved-playlists');
     const selected = select.value;
     select.replaceChildren(
       ...library.playlists.map((p) => {
@@ -182,12 +214,24 @@ export function setupLibraryManagement({
     );
     if (library.playlists.some((p) => p.id === selected))
       select.value = selected;
+    folders.querySelector('#library-folders').replaceChildren(
+      ...(library.roots.length ? library.roots : ['No folders yet']).map(
+        (text) => {
+          const item = document.createElement('li');
+          item.textContent = text;
+          return item;
+        },
+      ),
+    );
     playback.querySelector('#shuffle').checked = queue.shuffle;
     refreshLoop();
     bands.forEach((band, index) => {
       band.input.value = engine.equalizerValues[index];
-      band.output.value = `${engine.equalizerValues[index]} dB`;
+      band.output.value = engine.equalizerValues[index];
     });
   }
-  return { panel, playback, refresh };
+  return {
+    pages: { playback, library: folders, playlists, equalizer },
+    refresh,
+  };
 }

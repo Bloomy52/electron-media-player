@@ -38,7 +38,7 @@
     sans-serif;
 }
 .about-dialog::backdrop {
-  background: #07152c66;
+  background: none;
 }
 .about-titlebar {
   padding: 10px 16px;

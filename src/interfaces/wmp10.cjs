@@ -1,11 +1,25 @@
-const { taskTabs, modernMenus } = require('./tabbed-chrome.cjs');
+const c = require('./chrome.cjs');
+const t = require('./tabbed-chrome.cjs');
+const { icon } = require('./icons.cjs');
+
+const tabs = [
+  ['Now Playing', 'data-view="now"'],
+  ['Library', 'data-view="library"'],
+  ['Playlists', 'data-menu="playlists"'],
+  ['Visuals', 'data-menu="families"'],
+  ['Equalizer', 'data-command="equalizer"'],
+  ['Options', 'data-command="playback-options"'],
+];
 module.exports = {
   id: '10',
   label: 'Electron Media Player 10',
   badge: '10',
-  template: `<div class="tabbed-title wmp10-title"><strong>◉ Electron Media Player <small>10</small></strong><button data-command="classic-menus" aria-label="Show classic menus" aria-pressed="false">Menus ▾</button><div data-slot="generation"></div></div>${modernMenus}${taskTabs(10)}
- <div class="wmp10-quick-access"><label>Quick Access <select data-quickaccess aria-label="Quick Access track"></select></label><button data-command="open">Open music…</button><button data-command="toggle-list" aria-pressed="true">Now Playing List</button></div>
- <div class="tabbed-client wmp10-client"><main><div data-slot="now"></div><div data-slot="library"></div></main><div class="tabbed-list"><div data-slot="playlist"></div><div class="wmp10-media-info"><div class="current-cover" data-current-cover aria-label="Current album artwork"></div><span data-current-description>No media information</span></div></div></div>
- <div class="wmp10-deck"><div data-slot="track"></div><div data-slot="seek"></div><div class="wmp10-deck-controls"><div data-slot="transport"></div><button data-command="mute" aria-pressed="false" aria-label="Toggle mute">Mute</button><div data-slot="volume"></div><span class="deck-brand">Electron Media Player 10</span><button data-command="fullscreen" aria-label="Full screen visualization">⛶</button></div></div><div data-slot="status"></div>`,
-  libraryTemplate: `<div class="wmp10-library-bar"><b>Library</b><button data-command="open">Add to Library…</button><label>Search <input type="search" data-library-search aria-label="Search Media Library" placeholder="Title, artist or album"></label></div><div class="library-browser"><div class="library-tree wmp10-library-tree" aria-label="Music categories"><strong>All Music</strong><button data-library-group="title">♫ All Music</button><button data-library-group="artist">　Album Artist</button><button data-library-group="album">　Album</button><button data-library-group="genre">　Genre</button><button data-command="show-list">Now Playing</button><button disabled title="Device synchronization is not implemented">Other Media</button></div><div class="library-results"><div data-slot="libraryList"></div></div></div>`,
+  columns: ['title', 'artist', 'album', 'duration', 'genre'],
+  template: `${t.title(c.button('dd', 'down', 'Menus', 'data-menu="all"'))}
+    <nav class="tabs" aria-label="Player tasks">${tabs.map(([label, attributes]) => `<button ${attributes}>${label}</button>`).join('')}<div class="stores"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30C22 28 26 0 60 0V30z"/></svg><button data-menu="versions">Player<br>Version</button></div></nav>
+    <div class="band now-only"><strong data-now="title"></strong><span data-now="artist"></span></div>
+    <div class="band lib library-only"><button data-command="open">${icon('music')}Add to Library</button><label>${c.search}</label></div>
+    <main class="panes">${c.nowView(`<div class="stage">${c.slot('stage', 'visual-stage')}${c.visualRow}</div>`)}${c.libraryView(`<ul class="tree" aria-label="Library categories"><li><button data-view="now">Now Playing</button></li><li class="open">Library<ul><li class="open">${c.groupButton('All Music', 'title')}<ul><li>${c.groupButton('Album Artist', 'artist')}</li><li>${c.groupButton('Album', 'album')}</li><li>${c.groupButton('Genre', 'genre')}</li></ul></li></ul></li><li class="open">My Playlists${c.playlistTree}</li>${c.missingFiles}</ul><div class="ltable">${c.slot('libraryList')}</div>`)}
+    <div class="side"><button class="lh" data-menu="playlists">Now Playing List ${icon('down')}</button><div class="info now-only"><div class="cover" data-current-cover></div><span data-now="album"></span></div>${c.queue}<p><span data-queue-count></span>, <span data-queue-total></span></p></div></main>
+    <div class="ctl">${c.button('cap l', 'rewind', 'Back five seconds', 'data-command="rewind"')}${c.slot('seek', 'seek')}${c.button('cap r', 'forward', 'Forward five seconds', 'data-command="forward"')}<div class="row">${c.slot('play', 'play')}${c.slot('stop', 'o10')}<i></i>${c.slot('previous', 'o10')}${c.slot('next', 'o10')}<i></i>${c.muteButton('o10')}${c.slot('volume', 'vol')}<div class="lcd">${c.readout}${c.slot('elapsed')}${c.button('lc', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.button('lc', 'repeat', 'Repeat', 'data-command="repeat"')}</div>${c.switchButton('o10')}</div></div>`,
 };

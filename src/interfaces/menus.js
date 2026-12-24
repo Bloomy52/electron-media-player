@@ -1,142 +1,238 @@
-// Delegation survives generation changes, which replace the historical chrome.
-const hosts =
-  '.menubar, .historical-menubar, .task-tabs, .wmp12-library-tools, .wmp12-now-options';
-const selector = hosts
-  .split(', ')
-  .map((host) => `${host} details`)
-  .join(', ');
-export function setupPlayerMenus(root) {
-  const menus = () => [...root.querySelectorAll(selector)];
-  const buttons = (menu) => [
-    ...menu.querySelectorAll('.menu-popup button:not(:disabled)'),
+// One popup at a time, opened by any [data-menu] button. The popup lives inside
+// the player so it takes the current interface's style, and its buttons carry
+// the same data attributes as every other control.
+export function setupPlayerMenus(root, getItems) {
+  let active = null;
+  const triggers = (trigger) => [
+    ...(
+      trigger.closest('[data-menubar]') || trigger.parentElement
+    ).querySelectorAll('[data-menu]'),
   ];
-  function close(restoreFocus = false, except = null) {
-    const opened = menus().filter((menu) => menu.open && menu !== except);
-    const focused = opened.find((menu) =>
-      menu.contains(document.activeElement),
+  const buttons = (list) =>
+    [...list.children]
+      .map((item) => item.querySelector(':scope > button'))
+      .filter((button) => button && !button.disabled);
+
+  function build(items, label) {
+    const list = document.createElement('ul');
+    list.setAttribute('role', 'menu');
+    list.setAttribute('aria-label', label);
+    for (const item of items) {
+      const entry = document.createElement('li');
+      entry.setAttribute('role', 'none');
+      if (item.separator) {
+        entry.className = 'sep';
+        list.append(entry);
+        continue;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.textContent = item.label;
+      button.disabled = item.disabled === true;
+      const checkable = typeof item.checked === 'boolean';
+      button.setAttribute('role', checkable ? 'menuitemcheckbox' : 'menuitem');
+      if (checkable) button.setAttribute('aria-checked', String(item.checked));
+      Object.assign(button.dataset, item.data);
+      entry.append(button);
+      if (item.items) {
+        entry.className = 'sub';
+        button.setAttribute('aria-haspopup', 'menu');
+        button.setAttribute('aria-expanded', 'false');
+        const submenu = build(item.items, item.label);
+        submenu.hidden = true;
+        entry.append(submenu);
+      }
+      list.append(entry);
+    }
+    return list;
+  }
+  // Keep every popup inside the window, scrolling it when the window is short.
+  function place(list, left, top) {
+    const margin = 4;
+    list.style.maxHeight = `${innerHeight - margin * 2}px`;
+    const { width, height } = list.getBoundingClientRect();
+    list.style.left = `${Math.max(margin, Math.min(left, innerWidth - width - margin))}px`;
+    list.style.top = `${Math.max(margin, Math.min(top, innerHeight - height - margin))}px`;
+  }
+  function closeSubmenus(list) {
+    for (const submenu of list.querySelectorAll('ul:not([hidden])')) {
+      submenu.hidden = true;
+      submenu.previousElementSibling.setAttribute('aria-expanded', 'false');
+    }
+  }
+  function openSubmenu(button) {
+    const submenu = button.nextElementSibling;
+    if (!submenu?.hidden) return submenu;
+    closeSubmenus(button.closest('ul'));
+    submenu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    const rect = button.getBoundingClientRect();
+    const { width } = submenu.getBoundingClientRect();
+    const right = rect.right - 3;
+    place(
+      submenu,
+      right + width > innerWidth - 4 && rect.left - width > 0
+        ? rect.left - width + 3
+        : right,
+      rect.top - 3,
     );
-    for (const menu of opened) menu.open = false;
-    if (restoreFocus) (focused || opened[0])?.querySelector('summary')?.focus();
+    return submenu;
   }
-  function place(menu) {
-    const popup = menu.querySelector('.menu-popup');
-    if (!popup) return;
-    const anchor = menu.querySelector('summary').getBoundingClientRect();
-    const margin = 8;
-    popup.style.maxWidth = `${Math.max(0, innerWidth - margin * 2)}px`;
-    popup.style.maxHeight = `${Math.max(0, innerHeight - margin * 2)}px`;
-    const rect = popup.getBoundingClientRect();
-    const below = innerHeight - anchor.bottom - margin;
-    const above = anchor.top - margin;
-    const up = below < rect.height && above > below;
-    popup.style.maxHeight = `${Math.max(0, up ? above : below)}px`;
-    popup.style.left = `${Math.max(margin, Math.min(anchor.left, innerWidth - rect.width - margin))}px`;
-    popup.style.top = `${up ? Math.max(margin, anchor.top - Math.min(rect.height, above)) : anchor.bottom}px`;
+  function close(restoreFocus = false) {
+    if (!active) return;
+    const { trigger, popup } = active;
+    active = null;
+    const focused = popup.contains(document.activeElement);
+    popup.remove();
+    trigger.classList.remove('open');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && focused) trigger.focus({ preventScroll: true });
   }
-  function announce(menu) {
-    close(false, menu);
-    place(menu);
+  function open(trigger, focus) {
+    close();
+    const popup = build(
+      getItems(trigger.dataset.menu),
+      trigger.getAttribute('aria-label') || trigger.textContent.trim(),
+    );
+    popup.classList.add('menu');
+    root.append(popup);
+    active = { trigger, popup };
+    trigger.classList.add('open');
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'true');
+    const rect = trigger.getBoundingClientRect();
+    if (trigger.classList.contains('combo'))
+      popup.style.minWidth = `${rect.width}px`;
+    place(popup, rect.left, rect.bottom);
     document.dispatchEvent(
-      new CustomEvent('player-menu-open', { detail: menu }),
+      new CustomEvent('player-menu-open', { detail: popup }),
     );
+    const items = buttons(popup);
+    if (focus === 'last') items.at(-1)?.focus();
+    else items[0]?.focus();
   }
   function click(event) {
-    const menu = event.target.closest(selector);
-    if (menu && root.contains(menu) && event.target.closest('summary')) {
-      // Place the popup in the same event as opening, before it can be clicked.
-      event.preventDefault();
-      close(false, menu);
-      menu.open = !menu.open;
-      if (menu.open) announce(menu);
+    const trigger = event.target.closest('[data-menu]');
+    if (trigger && root.contains(trigger)) {
+      if (active?.trigger === trigger) close(true);
+      else open(trigger);
       return;
     }
-    if (!event.target.closest('.menu-popup')) close();
-    // Commands inside popups are dispatched by the renderer, then dismissed there.
+    if (!active) return;
+    const button = event.target.closest('button');
+    if (!active.popup.contains(event.target)) close();
+    else if (button?.nextElementSibling)
+      buttons(openSubmenu(button))[0]?.focus();
+    // Other items run through the renderer's shared actions, which close the menu.
   }
-  function toggle(event) {
-    if (event.target.matches(selector) && event.target.open)
-      announce(event.target);
+  function hover(event) {
+    if (!active) return;
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (active.popup.contains(button)) {
+      if (button.nextElementSibling) openSubmenu(button);
+      else closeSubmenus(button.closest('ul'));
+      if (!button.disabled) button.focus({ preventScroll: true });
+    } else if (
+      button.dataset.menu &&
+      button !== active.trigger &&
+      button.closest('[data-menubar]') &&
+      button.closest('[data-menubar]') ===
+        active.trigger.closest('[data-menubar]')
+    )
+      open(button);
   }
   function outside(event) {
-    if (!event.target.closest(selector)) close();
-  }
-  function focus(event) {
-    close(false, event.target.closest(selector));
+    if (
+      active &&
+      !active.popup.contains(event.target) &&
+      !active.trigger.contains(event.target)
+    )
+      close();
   }
   function otherMenu(event) {
-    if (!event.detail?.matches(selector)) close();
+    if (event.detail !== active?.popup) close();
   }
   function key(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const menu = event.target.closest(selector);
-    if (!menu || !root.contains(menu)) return;
-    const summary = menu.querySelector('summary');
-    const items = buttons(menu);
+    if (!active) {
+      const trigger = event.target.closest?.('[data-menu]');
+      if (trigger && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventDefault();
+        open(trigger, event.key === 'ArrowUp' ? 'last' : 'first');
+      }
+      return;
+    }
+    const { trigger, popup } = active;
+    if (!popup.contains(event.target) && !trigger.contains(event.target))
+      return;
+    const list = document.activeElement.closest('ul') || popup;
+    const items = buttons(list);
     const index = items.indexOf(document.activeElement);
-    let target;
-    if (event.key === 'Escape' && menu.open) {
+    const nested = list !== popup;
+    if (event.key === 'Tab') {
       close(true);
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (nested) {
+        const parent = list.previousElementSibling;
+        closeSubmenus(parent.closest('ul'));
+        parent.focus();
+      } else close(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (!menu.open) {
-        menu.open = true;
-        announce(menu);
-      }
-      target =
-        items[
-          (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
-            items.length
-        ];
-      if (index < 0)
-        target = event.key === 'ArrowDown' ? items[0] : items.at(-1);
-    } else if ((event.key === 'Home' || event.key === 'End') && menu.open) {
-      target = event.key === 'Home' ? items[0] : items.at(-1);
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const peers = [...menu.closest(hosts).querySelectorAll('details')];
+      const step = event.key === 'ArrowDown' ? 1 : -1;
       const next =
-        peers[
-          (peers.indexOf(menu) +
-            (event.key === 'ArrowRight' ? 1 : -1) +
-            peers.length) %
-            peers.length
-        ];
-      const wasOpen = menu.open;
-      close();
-      target = next.querySelector('summary');
-      target.focus();
-      if (wasOpen) {
-        next.open = true;
-        announce(next);
-      }
+        index < 0 && step < 0
+          ? items.length - 1
+          : (index + step + items.length) % items.length;
+      closeSubmenus(list);
+      items[next]?.focus();
+    } else if (event.key === 'Home') items[0]?.focus();
+    else if (event.key === 'End') items.at(-1)?.focus();
+    else if (
+      event.key === 'ArrowRight' &&
+      document.activeElement.nextElementSibling &&
+      popup.contains(document.activeElement)
+    )
+      buttons(openSubmenu(document.activeElement))[0]?.focus();
+    else if (event.key === 'ArrowLeft' && nested) {
+      const parent = list.previousElementSibling;
+      closeSubmenus(parent.closest('ul'));
+      parent.focus();
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const peers = triggers(trigger);
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      open(
+        peers[(peers.indexOf(trigger) + step + peers.length) % peers.length],
+      );
     } else return;
     event.preventDefault();
     event.stopPropagation();
-    (target || summary).focus();
   }
-  const reposition = () =>
-    menus()
-      .filter((menu) => menu.open)
-      .forEach(place);
+  const dismiss = () => close();
   document.addEventListener('click', click);
   document.addEventListener('pointerdown', outside);
-  document.addEventListener('focusin', focus);
   document.addEventListener('player-menu-open', otherMenu);
+  root.addEventListener('pointerover', hover);
   root.addEventListener('keydown', key);
-  root.addEventListener('toggle', toggle, true);
-  const blur = () => close();
-  window.addEventListener('blur', blur);
-  window.addEventListener('resize', reposition);
+  window.addEventListener('blur', dismiss);
+  window.addEventListener('resize', dismiss);
   return {
     close,
+    get opened() {
+      return !!active;
+    },
     destroy() {
       close();
       document.removeEventListener('click', click);
       document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', focus);
       document.removeEventListener('player-menu-open', otherMenu);
+      root.removeEventListener('pointerover', hover);
       root.removeEventListener('keydown', key);
-      root.removeEventListener('toggle', toggle, true);
-      window.removeEventListener('blur', blur);
-      window.removeEventListener('resize', reposition);
+      window.removeEventListener('blur', dismiss);
+      window.removeEventListener('resize', dismiss);
     },
   };
 }

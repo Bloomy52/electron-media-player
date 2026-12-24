@@ -4,6 +4,24 @@ const {
   presentations,
   getPresentation,
 } = require('../src/interfaces/registry.cjs');
+const { menuItems } = require('../src/interfaces/menu-items.cjs');
+const menuState = {
+  versions: presentations,
+  generation: '9',
+  families: [{ id: 'legacy:bars', label: 'Bars and Waves' }],
+  family: 'legacy:bars',
+  playlists: [{ id: 'p1', name: 'Sunday' }],
+  view: 'now',
+  nowDisplay: 'visualization',
+  artworkDisplay: false,
+  compactNow: false,
+  listHidden: false,
+  libraryGroup: 'title',
+  hasTracks: false,
+  shuffle: true,
+  repeating: false,
+  muted: false,
+};
 test('presentation registry has unique IDs and safely falls back to WMP 8', () => {
   assert.equal(
     new Set(presentations.map((item) => item.id)).size,
@@ -20,12 +38,20 @@ test('presentation registry has unique IDs and safely falls back to WMP 8', () =
       (match) => match[1],
     );
     assert.equal(new Set(slots).size, slots.length);
+    // Every version offers the full set of live controls exactly once.
     for (const shared of [
-      'now',
-      'library',
+      'stage',
+      'libraryList',
       'playlist',
-      'track',
+      'queuePages',
+      'empty',
+      'previous',
+      'play',
+      'stop',
+      'next',
       'seek',
+      'volume',
+      'elapsed',
       'status',
     ])
       assert.ok(slots.includes(shared), `${definition.id} includes ${shared}`);
@@ -94,15 +120,60 @@ test('album browser keeps original playlist indices, separates artists and choos
   assert.equal(entries[0].index, 3);
 });
 
-test('WMP 12 separates library commands and Now Playing from WMP 11 task tabs', () => {
+test('every version can be reached from every other one, and views have buttons', () => {
+  for (const { id, template } of presentations) {
+    assert.ok(template.includes('data-menu="versions"'), `${id} versions`);
+    for (const view of ['now', 'library'])
+      assert.ok(template.includes(`data-view="${view}"`), `${id} ${view}`);
+    for (const command of ['window-minimize', 'window-close'])
+      assert.ok(template.includes(`data-command="${command}"`), `${id}`);
+    // Each menu named in a template must exist.
+    for (const [, name] of template.matchAll(/data-menu="([^"]+)"/g))
+      assert.ok(menuItems(name, menuState).length, `${id} ${name}`);
+  }
+  assert.throws(() => menuItems('constructor', menuState), /Unknown menu/);
+});
+
+test('menus reflect the current player state', () => {
+  const checked = (items) =>
+    items.filter((item) => item.checked).map((item) => item.label);
+  assert.deepEqual(checked(menuItems('versions', menuState)), [
+    'Version 9 Series',
+  ]);
+  assert.deepEqual(checked(menuItems('play', menuState)), ['Shuffle']);
+  assert.ok(
+    menuItems('play', menuState).find((item) => item.label === 'Stop').disabled,
+  );
+  assert.equal(menuItems('playlists', menuState)[0].data.playlist, 'p1');
+  assert.ok(
+    menuItems('playlists', { ...menuState, playlists: [] })[0].disabled,
+  );
+});
+
+test('WMP 12 has its own Now Playing window and no WMP 11 task tabs', () => {
   const twelve = getPresentation('12');
-  assert.ok(twelve.template.includes('wmp12-library-tools'));
   assert.ok(twelve.template.includes('Switch to Now Playing'));
   assert.ok(twelve.template.includes('Switch to Library'));
-  assert.ok(twelve.template.includes('wmp12-now-options'));
-  assert.ok(!twelve.template.includes('class="task-tabs"'));
-  assert.ok(getPresentation('11').template.includes('class="task-tabs"'));
-  assert.ok(twelve.libraryTemplate.includes('Recorded TV'));
+  assert.equal(twelve.compactNow, true);
+  assert.ok(!twelve.template.includes('class="tabs"'));
+  assert.ok(getPresentation('11').template.includes('class="tabs"'));
+  assert.ok(
+    presentations.every((item) => item.id === '12' || !item.compactNow),
+  );
+});
+
+test('sculpted shells are drawn for the exact window size', () => {
+  for (const id of ['7', '8', '9']) {
+    const { shell } = getPresentation(id);
+    for (const [width, height] of [
+      [700, 545],
+      [1060, 740],
+    ]) {
+      const svg = shell(width, height);
+      assert.ok(svg.includes(`width="${width}"`), id);
+      assert.ok(!/NaN|undefined/.test(svg), id);
+    }
+  }
 });
 
 test('album order groups by heading, then album, then track number', () => {

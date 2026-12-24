@@ -41,6 +41,13 @@ import metadata from '../package.json';
 if (started) app.quit();
 const primaryInstance = app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
+// Automated checks run in a window that can't be seen, heard, focused or clicked,
+// so the computer stays usable. It works only alongside the debugging port.
+const quiet =
+  app.commandLine.hasSwitch('quiet-window') &&
+  app.commandLine.hasSwitch('remote-debugging-port');
+if (quiet && process.platform === 'darwin')
+  app.setActivationPolicy('accessory');
 let mainWindow;
 let library;
 let libraryReady;
@@ -243,7 +250,10 @@ const createWindow = () => {
     transparent: true,
     backgroundColor: '#00000000',
     roundedCorners: false,
+    ...(quiet && { show: false, focusable: false, opacity: 0 }),
     webPreferences: {
+      backgroundThrottling: !quiet,
+      disableHtmlFullscreenWindowResize: quiet,
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       contextIsolation: true,
       nodeIntegration: false,
@@ -253,6 +263,11 @@ const createWindow = () => {
   windowSize = 'full';
   otherBounds = null;
   resizing = null;
+  if (quiet) {
+    mainWindow.setIgnoreMouseEvents(true);
+    mainWindow.webContents.setAudioMuted(true);
+    mainWindow.showInactive();
+  }
   mainWindow.on('closed', () => {
     globalShortcut.unregisterAll();
     mediaEnabled = false;
@@ -280,8 +295,11 @@ function showPlayerAbout() {
   if (!mainWindow || mainWindow.isDestroyed()) createWindow();
   const window = mainWindow;
   if (window.isMinimized()) window.restore();
-  window.show();
-  window.focus();
+  if (quiet) window.showInactive();
+  else {
+    window.show();
+    window.focus();
+  }
   const contents = window.webContents;
   const send = () => {
     pendingAboutRequests.delete(contents);

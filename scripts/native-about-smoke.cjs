@@ -2,48 +2,8 @@
 // macOS dedicated profile: --inspect=9230 --remote-debugging-port=9225.
 // Invoke actual native MenuItem handlers through the main-process inspector.
 const assert = require('node:assert/strict');
-const { connectPlayer, dropFiles } = require('./cdp.cjs');
+const { connectMain, connectPlayer, dropFiles } = require('./cdp.cjs');
 const music = require('./test-music.cjs');
-async function connectMain() {
-  const [target] = await (
-    await fetch(
-      `http://127.0.0.1:${process.env.WMP_MAIN_TEST_PORT || 9230}/json/list`,
-    )
-  ).json();
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.onopen = resolve;
-    socket.onerror = reject;
-  });
-  let id = 0;
-  const pending = new Map();
-  socket.onmessage = ({ data }) => {
-    const message = JSON.parse(data);
-    if (message.id) {
-      const job = pending.get(message.id);
-      pending.delete(message.id);
-      job(message);
-    }
-  };
-  return {
-    async evaluate(expression) {
-      const response = await new Promise((resolve) => {
-        pending.set(++id, resolve);
-        socket.send(
-          JSON.stringify({
-            id,
-            method: 'Runtime.evaluate',
-            params: { expression, awaitPromise: true, returnByValue: true },
-          }),
-        );
-      });
-      if (response.error || response.result.exceptionDetails)
-        throw new Error(JSON.stringify(response));
-      return response.result.result.value;
-    },
-    close: () => socket.close(),
-  };
-}
 async function main() {
   const native = await connectMain();
   let c;

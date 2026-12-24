@@ -15,7 +15,6 @@ async function main() {
     await c.send('Page.reload');
     await c.delay(700);
     await c.until('!!document.getElementById("generation")');
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await dropFiles(c, [(await music.loopWav()).file]);
     await c.until('!!__test.engine?.track');

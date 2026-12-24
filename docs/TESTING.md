@@ -33,10 +33,21 @@ Need to do some looping or conversions? Use [Audio Lab](https://bloomy52.github.
 
 ### Running Them
 
-Start a dedicated player with a fresh profile for each smoke script in this section. Run the player in one terminal and the script in another. Close the player before starting the next script.
+Build the app, then run every check or just the ones you name:
+
+```bash
+npm run package
+npm run smoke
+npm run smoke -- about window-frame
+```
+
+You can keep working while they run. Each check starts its own player with a fresh profile, and that player's window is invisible, muted, never takes focus and ignores your mouse. It closes when the check ends.
+
+To watch a check instead, start a player yourself and run the script next to it. Close the player before starting the next script.
 
 ```bash
 npm start -- -- --remote-debugging-port=9223 --user-data-dir="$(mktemp -d)"
+node scripts/interfaces-smoke.cjs
 ```
 
 On Windows, run this PowerShell command each time to create a new profile path.
@@ -46,6 +57,8 @@ $profilePath = Join-Path $env:TEMP ("wmp-regression-" + [guid]::NewGuid())
 npm start -- -- --remote-debugging-port=9223 --user-data-dir="$profilePath"
 ```
 
+Adding `--quiet-window` to either command gives you the invisible player. It only works together with `--remote-debugging-port`.
+
 | What it checks       | Scripts                                                                                                                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Interfaces and menus | `interfaces-smoke.cjs`, `generations-smoke.cjs`, `generation-presets-smoke.cjs`, `player-menus-smoke.cjs`, `menu-interaction-smoke.cjs`, `window-frame-smoke.cjs`, `about-smoke.cjs` |
@@ -53,17 +66,13 @@ npm start -- -- --remote-debugging-port=9223 --user-data-dir="$profilePath"
 | Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs`                                                                                                                 |
 | Visualizations       | `visualization-refinement-smoke.cjs`, `legacy-visualizations-smoke.cjs`                                                                                                              |
 
-Run `node scripts/loop-fixtures.mjs` before the loop and loop-policy smoke tests. The local loop smoke test reads the WAV from your test music and prints the path to its report.
+`npm run smoke` makes the loop fixtures for you. By hand, run `node scripts/loop-fixtures.mjs` before the loop and loop-policy smoke tests. The local loop smoke test reads the WAV from your test music and prints the path to its report.
 
-For example:
-
-```bash
-node scripts/interfaces-smoke.cjs
-```
+`npm run smoke` doesn't include `audio-failures.cjs`, `audio-stress.cjs` or `loops-local-smoke.cjs`; run those by hand.
 
 ### Library at Scale
 
-This one makes its own fixtures from your test music and uses its own profile on port 9225:
+`npm run smoke -- library library-scale` does all of this for you. By hand, this one makes its own fixtures from your test music and uses its own profile on port 9225:
 
 ```bash
 export TEST_ROOT="$(mktemp -d)"

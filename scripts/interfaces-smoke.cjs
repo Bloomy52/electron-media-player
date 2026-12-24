@@ -87,7 +87,6 @@ async function main() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Log.enable');
-    await send('Page.bringToFront');
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     original = await evaluate('localStorage.getItem("wmp8-settings")');
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {

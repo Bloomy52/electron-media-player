@@ -15,7 +15,6 @@ async function main() {
     await c.send('Page.reload');
     await c.delay(600);
     await c.until('!!document.getElementById("generation")');
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     for (const generation of ['7', '8', '9', '10', '11', '12']) {
       await c.evaluate(

@@ -62,6 +62,47 @@ async function connectPlayer() {
   await send('Page.enable');
   return { send, evaluate, delay, until, errors, close: () => socket.close() };
 }
+// The main process of a development Electron started with --inspect=9230.
+async function connectMain() {
+  const [target] = await (
+    await fetch(
+      `http://127.0.0.1:${process.env.WMP_MAIN_TEST_PORT || 9230}/json/list`,
+    )
+  ).json();
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  let id = 0;
+  const pending = new Map();
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id) {
+      const job = pending.get(message.id);
+      pending.delete(message.id);
+      job(message);
+    }
+  };
+  return {
+    async evaluate(expression) {
+      const response = await new Promise((resolve) => {
+        pending.set(++id, resolve);
+        socket.send(
+          JSON.stringify({
+            id,
+            method: 'Runtime.evaluate',
+            params: { expression, awaitPromise: true, returnByValue: true },
+          }),
+        );
+      });
+      if (response.error || response.result.exceptionDetails)
+        throw new Error(JSON.stringify(response));
+      return response.result.result.value;
+    },
+    close: () => socket.close(),
+  };
+}
 async function dropFiles(client, files) {
   await client.evaluate(
     `(() => { document.getElementById('test-input')?.remove();const input=document.createElement('input');input.type='file';input.multiple=true;input.id='test-input';input.hidden=true;input.onchange=()=>{const dt=new DataTransfer();for(const file of input.files)dt.items.add(file);document.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));};document.body.append(input);})()`,
@@ -73,7 +114,7 @@ async function dropFiles(client, files) {
   });
   await client.send('DOM.setFileInputFiles', { nodeId: node.nodeId, files });
 }
-module.exports = { connectPlayer, dropFiles };
+module.exports = { connectMain, connectPlayer, dropFiles };
 module.exports.processSnapshot = async function processSnapshot() {
   const info = await (
     await fetch(

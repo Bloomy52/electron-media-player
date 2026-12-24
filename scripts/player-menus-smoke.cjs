@@ -13,7 +13,6 @@ async function main() {
     await c.send('Page.reload');
     await c.delay(600);
     await c.until("!!document.getElementById('generation')");
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     for (const [width, height] of [
       [1060, 740],

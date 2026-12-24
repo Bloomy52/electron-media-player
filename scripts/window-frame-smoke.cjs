@@ -20,7 +20,6 @@ async function main() {
     c.evaluate(`${expression}.then(()=>false,()=>true)`);
   try {
     await c.until("!!document.getElementById('generation')");
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await select('8');
     await view('now');

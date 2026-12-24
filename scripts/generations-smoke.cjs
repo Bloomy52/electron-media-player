@@ -41,7 +41,6 @@ async function main() {
     );
   };
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
     hook = await c.send('Page.addScriptToEvaluateOnNewDocument', {

@@ -36,7 +36,6 @@ async function main() {
     return saved;
   };
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     const initial = await snapshot();
     assert.ok(

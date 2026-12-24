@@ -11,7 +11,6 @@ const music = require('./test-music.cjs');
       `(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}))})()`,
     );
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
     hook = await c.send('Page.addScriptToEvaluateOnNewDocument', {

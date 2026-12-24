@@ -12,6 +12,7 @@ LAME, Ogg, Vorbis, Opus, and zlib; their respective license terms also apply.
 The FFmpeg command-line sources are modified for WebAssembly; the changes are
 in fftools-n7.1.patch, and AUDIO-BUILD.md describes the full build.
 
+- Complete source for this core, including its libraries, patches and build files: https://github.com/Bloomy52/electron-media-player/releases/tag/ffmpeg-core-7.1.6
 - FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n7.1.6
 - WASM bindings source: https://github.com/ffmpegwasm/ffmpeg.wasm/tree/f876f907c7e9b9bf51d4ed0b913a855a63ae63fc
 - FFmpeg licensing: https://ffmpeg.org/legal.html

@@ -113,6 +113,6 @@ FFmpeg 7.x runs each command across several threads. Each loaded core starts a p
 
 The core enables libmp3lame, libvorbis, libopus and zlib, with Ogg linked through the audio libraries. LGPL and the respective permissive library notices apply; the application’s MIT license does not replace them. The texts under `licenses/` were retrieved on 2026-12-23 from the pinned commits (FFmpeg n7.1.6 LGPL-2.1; LAME 2badea1; Ogg 1.3.4; Vorbis 1.3.3; Opus 1.3.1; zlib 1.2.11).
 
-Before public redistribution, make the corresponding source for those commits available along with these build materials, as the LGPL requires.
+The corresponding source for those commits, together with these build materials, is published as [electron-media-player-ffmpeg-7.1.6-source.zip](https://github.com/Bloomy52/electron-media-player/releases/tag/ffmpeg-core-7.1.6) (SHA-256 `f4e2eda03db1745dab9f82d1a4b43b5082ea625fd1c840f6ae638cc3d3c71cda`). Publish a matching archive whenever the core is updated.
 
 The core remains a separate JS/WASM asset pair. Replacing it requires rebuilding/repackaging the app and signing it where required by the OS. Electron’s existing package-integrity protections remain enabled. Local packaging copies the notice, this audit, the license texts and the build materials into the application resources.

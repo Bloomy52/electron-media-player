@@ -66,7 +66,7 @@ More information about the visualizations and how they are implemented in Electr
 
 ### Building from Source
 
-There are currently no releases of Electron Media Player, so you will need to build the software from source.
+There are currently no prebuilt downloads of Electron Media Player, so you will need to build the software from source.
 
 You will need:
 
@@ -141,7 +141,7 @@ Please keep changes focused on the purpose of the project. For larger changes, o
 
 - **Electron Media Player:** This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 - **Visualizations:** Provided by [WMP Legacy Visualizers](https://github.com/ryancircelli/wmp-legacy-visualizers) by Ryan Circelli. See [VISUALIZATIONS.md](docs/VISUALIZATIONS.md) for licensing information.
-- **FFmpeg:** This software uses code of [FFmpeg](https://ffmpeg.org), Copyright © 2000-2026 the FFmpeg developers, licensed under the LGPL version 2.1 or later. The custom WASM build also includes LAME, Ogg, Vorbis, Opus, and zlib, and is based on [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) by Jerome Wu. See [NOTICE.md](vendor/ffmpeg/NOTICE.md) for credits and [AUDIT.md](vendor/ffmpeg/AUDIT.md) for build details.
+- **FFmpeg:** This software uses code of [FFmpeg](https://ffmpeg.org), Copyright © 2000-2026 the FFmpeg developers, licensed under the LGPL version 2.1 or later. The custom WASM build also includes LAME, Ogg, Vorbis, Opus, and zlib, and is based on [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) by Jerome Wu. See [NOTICE.md](vendor/ffmpeg/NOTICE.md) for credits, the [source code release](https://github.com/Bloomy52/electron-media-player/releases/tag/ffmpeg-core-7.1.6), and [AUDIT.md](vendor/ffmpeg/AUDIT.md) for build details.
 - **SpessaSynth Core:** Licensed under the Apache 2.0 License. See [NOTICE.md](vendor/spessasynth-licenses/NOTICE.md) for more information.
 
 The Windows Media Player interfaces were recreated using HTML and CSS based on screenshots of the original software. Microsoft's original skins and artwork are not included in the project.

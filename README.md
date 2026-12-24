@@ -119,11 +119,13 @@ Pushing a version tag builds the app for macOS, Windows, and Linux and publishes
 2. Tag the updated `main` and push the tag:
 
 ```bash
-git tag v1.1.0
+git tag -a v1.1.0 -m "v1.1.0"
 git push origin v1.1.0
 ```
 
 Tags with a suffix, such as `v1.1.0-beta.1`, are published as pre-releases.
+
+The release notes list the commits since the last full release. Commits starting with `feat` or `fix` go under Features or Fixes, and everything else goes under Other changes.
 
 ### What About MIDI Files?
 

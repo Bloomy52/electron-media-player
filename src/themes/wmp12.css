@@ -283,7 +283,7 @@
 }
 .p12[data-view='now'] .side,
 .p12[data-view='now'] :is(.cur .cover, .line, .pill > i),
-.p12[data-view='now'] .pill > [data-command]:not([data-command='mute']) {
+.p12[data-view='now'] .pill > [data-command='shuffle'] {
   display: none;
 }
 .p12[data-view='now'] .ctl {
@@ -323,6 +323,16 @@
   color: inherit;
   background: none;
   box-shadow: none;
+}
+/* Leave room for hour-long times beside the controls in the smallest window. */
+@media (max-width: 399px) {
+  .p12[data-view='now'] .ctl .row {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 10px;
+  }
+  .p12[data-view='now'] .vol {
+    width: 44px;
+  }
 }
 .p12[data-view='now'] .eb {
   color: inherit;

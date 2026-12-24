@@ -140,6 +140,15 @@ async function main() {
         );
       }
     }
+    // Version 12's small Now Playing window keeps the button too.
+    await click('[data-view=now]');
+    await c.delay(500);
+    assert.equal(
+      await c.evaluate(
+        "document.querySelector('[data-command=repeat]').checkVisibility()",
+      ),
+      true,
+    );
     // A menu bar moves between neighbours with Left and Right.
     await c.evaluate(
       `(()=>{const e=document.getElementById('generation');e.value='7';e.dispatchEvent(new Event('change'))})()`,

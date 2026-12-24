@@ -28,9 +28,9 @@ Chromium is selected using detected codec/container, `canPlayType`, and actual p
 
 ## Continuous decoding with the supplied command API
 
-The core is unchanged. Its JS filesystem has WORKERFS and custom output devices. WORKERFS reads slices of the local File through FileReaderSync in the dedicated decoder worker, so compressed input is not copied into WASM MEMFS.
+The supplied core is used unmodified. FFmpeg 7.x runs demuxing, decoding, filtering and output on its own threads, while the decoder worker blocks until the command returns. File reads and PCM writes are still handled on the decoder worker. Its JS filesystem has WORKERFS and custom output devices. WORKERFS reads slices of the local File through FileReaderSync in the dedicated decoder worker, so compressed input is not copied into WASM MEMFS.
 
-With embedded looping disabled, a single synchronous FFmpeg command runs continuously for the current play/seek interval. Output is a **non-seekable filesystem device**, not a temporary whole-track WAV file. It emits float32 WAV headers followed by PCM bytes. A small incremental header parser strips the header, preserves partial stereo frames and writes samples into an eight-second shared ring. It does not retain a converted file. Only a small write fragment is retained while the producer is blocked.
+With embedded looping disabled, a single FFmpeg command runs continuously for the current play/seek interval. Output is a **non-seekable filesystem device**, not a temporary whole-track WAV file. It emits float32 WAV headers followed by PCM bytes. A small incremental header parser strips the header, preserves partial stereo frames and writes samples into an eight-second shared ring. It does not retain a converted file. Only a small write fragment is retained while the producer is blocked.
 
 The core has a float32 encoder but no raw float32 muxer, which is why the device uses the WAV framing protocol. This framing never becomes an on-disk or full-track in-memory WAV. Ordinary playback requires no segment concatenation or cross-segment timing repair.
 
@@ -38,7 +38,7 @@ The worker sleeps with `Atomics.wait` when the ring is full. The worklet never b
 
 Seek/track changes invalidate an epoch, signal cancellation in shared memory, and discard obsolete queues. The custom output device returns an I/O error on cancellation, allowing FFmpeg to exit and free its C resources rather than throwing through WASM or decoding the obsolete whole track. Only the latest queued stream request is retained. Normal seeks keep the worker/module; it seeks before the input with up to two seconds of decoder preroll and trims to the requested time. Codec/container seek granularity and priming still apply; this is not a claim of sample-exact seeking for every codec.
 
-A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. Playback owns a current decoder and, when preparing a PCM handoff, one successor decoder; metadata uses its separate worker. Canceled successors wait for worklet acknowledgement before their workers are destroyed, so an already audible handoff can be promoted safely. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling between commands after 128 calls or a reported heap above 128 MB. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
+A separate, serialized FFprobe worker keeps metadata requests responsive while a playback command is blocked on backpressure. Playback owns a current decoder and, when preparing a PCM handoff, one successor decoder; metadata uses its separate worker. Canceled successors wait for worklet acknowledgement before their workers are destroyed, so an already audible handoff can be promoted safely. Worker/module resources are reused; CLI argv allocation in the supplied wrapper is bounded by recycling the worker between commands after 128 calls; a crashed core is also replaced. Each loaded core reserves a fixed 1 GiB of shared WASM memory (committed only as it is touched) and a pool of 32 nested workers. A metadata watchdog terminates stuck jobs after 15 seconds; a playback watchdog does the same for prolonged underruns while playing. Shutdown terminates workers, cancels their rings, disconnects nodes, closes the context and revokes track/artwork URLs.
 
 ## MIDI synthesis
 
@@ -79,7 +79,7 @@ Media Session publishes track/position state and play/pause/stop/seek/track acti
 
 ## Electron asset loading and isolation
 
-All decoder/worklet assets are emitted locally by webpack. Development uses COOP `same-origin` and COEP `require-corp`. Packaged builds use the secure standard `wmp://app/` protocol with the same headers. Its handler confines reads to the packaged renderer directory, validates the host/path and exposes no filesystem API to the renderer. This makes SharedArrayBuffer available without enabling Node, disabling the sandbox, or introducing FFmpeg pthreads.
+All decoder/worklet assets are emitted locally by webpack. Development uses COOP `same-origin` and COEP `require-corp`. Packaged builds use the secure standard `wmp://app/` protocol with the same headers. Its handler confines reads to the packaged renderer directory, validates the host/path and exposes no filesystem API to the renderer. This makes SharedArrayBuffer available without enabling Node, or disabling the sandbox. The FFmpeg core needs it too: its threads share WASM memory.
 
 Packaged preferences now belong to the `wmp://app/` origin. Settings from an older `file://` packaged build are not automatically migrated; choose them once after upgrading. The development origin is unchanged.
 
@@ -104,7 +104,7 @@ This matches the interleaved stereo float32 input shape documented by [WMP Legac
 
 ## Core provenance
 
-See [the supplied notice](../vendor/ffmpeg/NOTICE.md), [the core audit](../vendor/ffmpeg/AUDIT.md), and [upstream license texts](../vendor/ffmpeg/licenses). The adapter uses FFmpeg 5.1.4/Emscripten 3.1.61 unchanged, with no native FFmpeg playback dependency. The separate Audio Lab repository is untouched. Public redistribution still requires the exact original core/dependency source and build materials identified in the audit.
+See [the supplied notice](../vendor/ffmpeg/NOTICE.md), [the core audit](../vendor/ffmpeg/AUDIT.md), and [upstream license texts](../vendor/ffmpeg/licenses). The adapter uses the supplied FFmpeg 7.1.6/Emscripten 3.1.61 core unchanged, with no native FFmpeg playback dependency. The build recipe and pinned source commits are kept beside it. Public redistribution still requires making the corresponding source available, as described in the audit.
 
 ## Embedded loop points
 

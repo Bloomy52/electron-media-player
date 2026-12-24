@@ -56,20 +56,13 @@ async function readLoop(file) {
 let core;
 async function probe(file) {
   if (!core) {
-    globalThis.self ??= { location: { href: 'file:///fixture-worker.js' } };
-    const root = path.join(__dirname, '..', 'vendor', 'ffmpeg');
-    const { default: create } = await import(
-      `data:text/javascript;base64,${fs.readFileSync(path.join(root, 'ffmpeg-core.js')).toString('base64')}`
-    );
-    core = await create({
-      wasmBinary: fs.readFileSync(path.join(root, 'ffmpeg-core.wasm')),
-    });
+    const { loadCore } = await import('./ffmpeg-core.mjs');
+    core = await loadCore();
   }
   core.reset();
   core.FS.writeFile('/probe-input', fs.readFileSync(file));
   try {
-    // This build's ffprobe returns -1 even on success, so check its output instead.
-    core.ffprobe(
+    const code = core.ffprobe(
       '-v',
       'error',
       '-show_format',
@@ -80,8 +73,7 @@ async function probe(file) {
       '/probe.json',
       '/probe-input',
     );
-    if (!core.FS.analyzePath('/probe.json').exists)
-      throw new Error(`ffprobe could not read ${file}`);
+    if (code !== 0) throw new Error(`ffprobe could not read ${file}`);
     return JSON.parse(core.FS.readFile('/probe.json', { encoding: 'utf8' }));
   } finally {
     core.FS.unlink('/probe-input');

@@ -1,0 +1,16 @@
+{
+  "upstreamCommit": "f876f907c7e9b9bf51d4ed0b913a855a63ae63fc",
+  "compilerImage": "emscripten/emsdk:3.1.61-arm64",
+  "compilerImageDigest": "sha256:c8c7a4e913d36ea1a46908153cbd992d9251f10a910fb129064ce78a54fbf0c6",
+  "buildPlatform": "linux/arm64",
+  "ffmpegTag": "n7.1.6",
+  "ffmpegCommit": "bfc1195a2bc9b3d88cd4d1fddfb23193a6ef08ee",
+  "threading": "pthreads (FFMPEG_MT=yes)",
+  "files": {
+    "ffmpeg-core.js": "83969dbc781176d8b83199b71e0d350a3fb4dff671272df8962ae53a11460a17",
+    "ffmpeg-core.wasm": "e96739b6e4fb7e744324073f46ceb62c020a93351e13c564afeae6090267c19d"
+  },
+  "testFiles": {
+    "ffmpeg-core.node.js": "70c3756230ba386bdb9ac1d4cef3f133e4f78b39048df3e09a17afe69143bc5a"
+  }
+}

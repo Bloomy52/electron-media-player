@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
+import { loadCore } from './ffmpeg-core.mjs';
 const testMusic = createRequire(import.meta.url)('./test-music.cjs');
 const source = process.argv[2]
   ? path.resolve(process.argv[2])
@@ -11,13 +12,7 @@ const output =
   process.argv[3] ||
   fs.mkdtempSync(path.join(os.tmpdir(), 'wmp-format-fixtures-'));
 fs.mkdirSync(output, { recursive: true });
-globalThis.self = { location: { href: 'file:///fixture-worker.js' } };
-const { default: create } = await import(
-  `data:text/javascript;base64,${fs.readFileSync('vendor/ffmpeg/ffmpeg-core.js').toString('base64')}`
-);
-const core = await create({
-  wasmBinary: fs.readFileSync('vendor/ffmpeg/ffmpeg-core.wasm'),
-});
+const core = await loadCore();
 let logs = [];
 core.setLogger(({ message }) => {
   logs.push(message);

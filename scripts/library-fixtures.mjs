@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { loadCore } from './ffmpeg-core.mjs';
 const require = createRequire(import.meta.url);
 const { LibraryStore } = require('../src/library/store.cjs');
 const testMusic = require('./test-music.cjs');
@@ -21,13 +22,7 @@ const root =
 const music = path.join(root, 'music');
 const profile = path.join(root, 'profile');
 fs.mkdirSync(path.join(music, 'nested'), { recursive: true });
-globalThis.self = { location: { href: 'file:///fixture-worker.js' } };
-const { default: create } = await import(
-  `data:text/javascript;base64,${fs.readFileSync('vendor/ffmpeg/ffmpeg-core.js').toString('base64')}`
-);
-const core = await create({
-  wasmBinary: fs.readFileSync('vendor/ffmpeg/ffmpeg-core.wasm'),
-});
+const core = await loadCore();
 let logs = [];
 core.setLogger(({ message }) => {
   logs.push(message);

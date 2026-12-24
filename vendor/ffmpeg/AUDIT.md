@@ -1,16 +1,19 @@
 # Supplied FFmpeg core audit
 
-Inspected locally using the supplied WASM module; no Audio Lab files were modified.
+Copied unchanged from the `ffmpeg/` folder of the local AudioRoll-Web checkout on 2026-12-23 and inspected with `node scripts/audit-ffmpeg.mjs`, which also checks these hashes against `manifest.json`.
 
-- `ffmpeg-core.js` SHA-256: `faa9e7a2de9da9c6a87893bb099cdaa861a5f5630b228033d31c200a7b189821`
-- `ffmpeg-core.wasm` SHA-256: `2b797d15cd2c4f60c29c43d22a52f5198ce9ebeb8de2ba6fec6b7ea1f90e0944`
+- `ffmpeg-core.js` SHA-256: `83969dbc781176d8b83199b71e0d350a3fb4dff671272df8962ae53a11460a17`
+- `ffmpeg-core.wasm` SHA-256: `e96739b6e4fb7e744324073f46ceb62c020a93351e13c564afeae6090267c19d`
+- `ffmpeg-core.node.mjs` SHA-256: `70c3756230ba386bdb9ac1d4cef3f133e4f78b39048df3e09a17afe69143bc5a` (supplied as `ffmpeg-core.node.js`; renamed so Node loads it as a module. Used by scripts only and not bundled into the app.)
 
-The core reports FFmpeg 5.1.4, Emscripten 3.1.61, SIMD (`-msimd128`), disabled pthreads/network/GPL/nonfree, and file-only input/output protocols. Internal WASM memory is non-shared; the application’s PCM ring is a separate JavaScript SharedArrayBuffer. No WASM rebuild or binary/wrapper patch was required.
+The core reports FFmpeg 7.1.6, Emscripten 3.1.61, SIMD (`-msimd128`), pthreads, disabled network/GPL/nonfree, and file-only input/output protocols. It replaces the single-thread FFmpeg 5.1.4 core with the same component flags, so the enabled decoders, demuxers, encoders, muxers and filters are unchanged.
+
+FFmpeg 7.x runs each command across several threads. Each loaded core starts a pool of 32 nested workers and reserves a fixed 1 GiB shared WASM memory, which the system commits only as it is touched. The page must be cross-origin isolated.
 
 ## Reported configuration
 
 ```text
---target-os=none
+    --target-os=none
     --arch=x86_32
     --enable-cross-compile
     --disable-asm
@@ -27,11 +30,8 @@ The core reports FFmpeg 5.1.4, Emscripten 3.1.61, SIMD (`-msimd128`), disabled p
     --cxx=em++
     --objcc=emcc
     --dep-cc=emcc
-    --extra-cflags='-I/opt/include -O3 -msimd128'
-    --extra-cxxflags='-I/opt/include -O3 -msimd128'
-    --disable-pthreads
-    --disable-w32threads
-    --disable-os2threads
+    --extra-cflags='-I/opt/include -O3 -msimd128 -sUSE_PTHREADS -pthread'
+    --extra-cxxflags='-I/opt/include -O3 -msimd128 -sUSE_PTHREADS -pthread'
     --disable-gpl
     --disable-nonfree
     --disable-everything
@@ -71,7 +71,7 @@ The core reports FFmpeg 5.1.4, Emscripten 3.1.61, SIMD (`-msimd128`), disabled p
 ## Enabled decoders
 
 ```text
-V..... = Video
+ V..... = Video
  A..... = Audio
  S..... = Subtitle
  .F.... = Frame-level multithreading
@@ -109,8 +109,10 @@ V..... = Video
 
 ## Provenance and redistribution
 
-The supplied NOTICE.md is preserved. FFmpeg source is pinned there to n5.1.4 and bindings to f876f907c7e9b9bf51d4ed0b913a855a63ae63fc. The core enables libmp3lame, libvorbis, libopus and zlib, with Ogg linked through the audio libraries. LGPL and the respective permissive library notices apply; the application’s MIT license does not replace them.
+`AUDIO-BUILD.md`, `Dockerfile.audio-arm64`, `audio-core-flags.sh`, `build-scripts.patch`, `fftools-n7.1.patch` and `manifest.json` are the build materials supplied with the core. Paths inside them refer to the Audio Lab repository. They pin the source commits of FFmpeg, the ffmpeg.wasm bindings and every external library. The build was not reproduced here, so the pinned versions come from those materials rather than from independent verification of the binary.
 
-Upstream license texts are included under licenses/ (FFmpeg n5.1.4 LGPL-2.1; LAME upstream master COPYING (retrieved 2026-11-07); Ogg 1.3.5; Vorbis 1.3.7; Opus 1.5.2; zlib 1.3.1). These are identified reference sources for the license texts, **not a claim that those external-library versions were established for the supplied binary**. Its external dependency versions and complete original Audio Lab build recipe/source archive were not supplied. Before public redistribution, preserve or obtain the exact corresponding source/build materials, dependency copyright notices and relinking/replacement information required by the applicable licenses. Do not present this audit as a complete reproduction of the original build. No public release or upload was performed.
+The core enables libmp3lame, libvorbis, libopus and zlib, with Ogg linked through the audio libraries. LGPL and the respective permissive library notices apply; the application’s MIT license does not replace them. The texts under `licenses/` were retrieved on 2026-12-23 from the pinned commits (FFmpeg n7.1.6 LGPL-2.1; LAME 2badea1; Ogg 1.3.4; Vorbis 1.3.3; Opus 1.3.1; zlib 1.2.11).
 
-The core remains a separate JS/WASM asset pair. Replacing it requires rebuilding/repackaging the app and signing it where required by the OS. Electron’s existing package-integrity protections remain enabled. Local packaging copies NOTICE.md, this audit and license texts into the application resources.
+Before public redistribution, make the corresponding source for those commits available along with these build materials, as the LGPL requires.
+
+The core remains a separate JS/WASM asset pair. Replacing it requires rebuilding/repackaging the app and signing it where required by the OS. Electron’s existing package-integrity protections remain enabled. Local packaging copies the notice, this audit, the license texts and the build materials into the application resources.

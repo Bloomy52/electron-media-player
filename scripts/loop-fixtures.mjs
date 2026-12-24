@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { loadCore } from './ffmpeg-core.mjs';
 const require = createRequire(import.meta.url);
 const { wav, aiff } = require('../tests/loop-fixtures.cjs');
 const testMusic = require('./test-music.cjs');
@@ -9,13 +10,7 @@ const folder = path.resolve(
   process.argv[2] || '/private/tmp/wmp-loop-fixtures',
 );
 fs.mkdirSync(folder, { recursive: true });
-globalThis.self = { location: { href: 'file:///loop-fixtures.js' } };
-const { default: create } = await import(
-  `data:text/javascript;base64,${fs.readFileSync('vendor/ffmpeg/ffmpeg-core.js').toString('base64')}`
-);
-const core = await create({
-  wasmBinary: fs.readFileSync('vendor/ffmpeg/ffmpeg-core.wasm'),
-});
+const core = await loadCore();
 const logs = [];
 core.setLogger(({ message }) => logs.push(message));
 core.FS.writeFile('/input', fs.readFileSync((await testMusic.loopWav()).file));

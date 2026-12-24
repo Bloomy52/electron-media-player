@@ -40,12 +40,14 @@ jobs:
   build:
     needs: check
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { os: macos-latest, platform: darwin, arch: arm64 }
           - { os: macos-latest, platform: darwin, arch: x64 }
           - { os: windows-latest, platform: win32, arch: x64 }
-          - { os: ubuntu-latest, platform: linux, arch: x64 }
+          # The rpm maker fails with the rpm version in newer Ubuntu images.
+          - { os: ubuntu-24.04, platform: linux, arch: x64 }
     runs-on: ${{ matrix.os }}
     defaults:
       run:

@@ -170,7 +170,7 @@ const createWindow = () => {
     height: 740,
     minWidth: 760,
     minHeight: 560,
-    title: 'Electron Media Player Reimagined',
+    title: 'Electron Media Player',
     backgroundColor: '#c5cee0',
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
@@ -323,7 +323,7 @@ app.whenReady().then(() => {
       label: 'Help',
       submenu: [
         {
-          label: 'About Windows Media Player Reimagined',
+          label: 'About Electron Media Player',
           click: showPlayerAbout,
         },
       ],

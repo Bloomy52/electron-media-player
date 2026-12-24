@@ -104,3 +104,37 @@ test('WMP 12 separates library commands and Now Playing from WMP 11 task tabs', 
   assert.ok(getPresentation('11').template.includes('class="task-tabs"'));
   assert.ok(twelve.libraryTemplate.includes('Recorded TV'));
 });
+
+test('album order groups by heading, then album, then track number', () => {
+  const { albumOrder } = require('../src/library/presentation.cjs');
+  const track = (title, artist, album, trackNumber, genre) => ({
+    track: { title, artist, album, trackNumber, genre },
+  });
+  const entries = [
+    track('Two', 'B', 'First', 2, 'Jazz'),
+    track('Solo', 'A', 'Other', 1, 'Rock'),
+    track('One', 'B', 'First', 1, 'Jazz'),
+    track('Untagged'),
+  ];
+  const titles = (items) => items.map((item) => item.track.title);
+  assert.deepEqual(titles(albumOrder(entries, 'title')), [
+    'Solo',
+    'One',
+    'Two',
+    'Untagged',
+  ]);
+  assert.deepEqual(titles(albumOrder(entries, 'genre')), [
+    'One',
+    'Two',
+    'Solo',
+    'Untagged',
+  ]);
+  // An explicit sort, such as length, keeps its order inside each album.
+  assert.deepEqual(titles(albumOrder(entries, 'title', 'duration')), [
+    'Solo',
+    'Two',
+    'One',
+    'Untagged',
+  ]);
+  assert.equal(entries[0].heading, undefined);
+});

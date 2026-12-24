@@ -59,4 +59,34 @@ function albumEntries(entries) {
       a.album.localeCompare(b.album) || a.artist.localeCompare(b.artist),
   );
 }
-module.exports = { libraryEntries, albumEntries };
+// Order entries for the album-by-album library: heading, then artist and album.
+// Within an album, tracks keep the chosen sort unless it is the default title sort.
+function albumOrder(entries, group, sort = 'title') {
+  const heading = (track) =>
+    group === 'genre'
+      ? track.genre || 'Unknown genre'
+      : track.artist || 'Unknown artist';
+  const sections = new Map();
+  for (const entry of entries) {
+    const name = heading(entry.track);
+    if (!sections.has(name)) sections.set(name, []);
+    sections.get(name).push(entry);
+  }
+  return [...sections]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([name, items]) =>
+      albumEntries(items).flatMap((album) => {
+        const tracks = ['title', 'album'].includes(sort)
+          ? album.entries.toSorted(
+              (a, b) => (a.track.trackNumber || 0) - (b.track.trackNumber || 0),
+            )
+          : album.entries;
+        return tracks.map((entry) => ({
+          ...entry,
+          heading: name,
+          albumKey: album.key,
+        }));
+      }),
+    );
+}
+module.exports = { libraryEntries, albumEntries, albumOrder };

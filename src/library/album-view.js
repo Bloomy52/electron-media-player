@@ -86,3 +86,52 @@ export function renderAlbums(
   container.replaceChildren(...tiles);
   return null;
 }
+
+// The Songs, Artist and Genre views of versions 11 and 12: covers beside tracks.
+export function renderAlbumSections(entries, columns, row) {
+  const heading = document.createElement('div');
+  heading.className = 'gh';
+  for (const label of ['Album', ...columns]) {
+    const cell = document.createElement('span');
+    cell.textContent = label;
+    heading.append(cell);
+  }
+  const nodes = [heading];
+  let section, name, key, rows;
+  for (const entry of entries) {
+    const { track, index } = entry;
+    if (entry.heading !== name || entry.albumKey !== key) {
+      section = document.createElement('section');
+      if (entry.heading !== name) {
+        const title = document.createElement('h3');
+        title.className = 'library-group-heading';
+        title.textContent = entry.heading;
+        section.append(title);
+      }
+      name = entry.heading;
+      key = entry.albumKey;
+      const album = track.album || 'Unknown album';
+      const details = document.createElement('p');
+      for (const text of [
+        album,
+        track.artist || 'Unknown artist',
+        track.genre || 'Unknown genre',
+      ]) {
+        const line = document.createElement('span');
+        line.textContent = text;
+        details.append(line);
+      }
+      const side = document.createElement('div');
+      side.className = 'ga';
+      const covered = entries.find(
+        (item) => item.albumKey === key && item.track.artworkURL,
+      );
+      side.append(albumCover(covered?.track.artworkURL, album), details);
+      rows = document.createElement('div');
+      section.append(side, rows);
+      nodes.push(section);
+    }
+    rows.append(row(track, index, true));
+  }
+  return nodes;
+}

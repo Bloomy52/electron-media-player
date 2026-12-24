@@ -29,6 +29,8 @@ const shapes = {
     '<path d="M12 4a5.500 5.500 0 1 0 1.500 5M12.500 1v4h-4" fill="none" stroke="currentColor" stroke-width="1.600"/>',
   repeatOne:
     '<path d="M8.300 3.800a4.300 4.300 0 1 0 1.200 4.700M8.900 1v3.300H5.600" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M13 5.500h2V15h-2V8l-1.700.7V6.900z"/>',
+  repeatLoop:
+    '<path d="M8 8C6.500 5.500 5.500 4.800 4.200 4.800a3.200 3.200 0 0 0 0 6.400C5.500 11.200 6.500 10.500 8 8s2.500-3.200 3.800-3.200a3.200 3.200 0 0 1 0 6.400C10.500 11.200 9.500 10.500 8 8z" fill="none" stroke="currentColor" stroke-width="1.700"/>',
   music:
     '<path d="M6 2l8-1v10a2.500 2 0 1 1-1.500-2V4L7.500 5v7.500A2.500 2 0 1 1 6 10.700z"/>',
   person: '<circle cx="8" cy="5" r="3"/><path d="M2 15q0-6 6-6t6 6z"/>',

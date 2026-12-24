@@ -1021,6 +1021,7 @@ const repeatNames = {
   one: 'Repeat: one track',
   embedded: 'Repeat: embedded loop',
 };
+const repeatIcons = { one: 'repeatOne', embedded: 'repeatLoop' };
 function setRepeat(mode) {
   $('repeat').value = mode;
   $('repeat').dispatchEvent(new Event('change'));
@@ -1055,8 +1056,9 @@ const commands = {
   'preset-next': () => $('preset-next').click(),
   shuffle: () => $('shuffle').click(),
   repeat: () => {
-    // An embedded loop is chosen from the menu or Options, so it steps to Off.
+    // Songs with loop markers, such as many game MIDI files, add their own loop.
     const order = ['off', 'all', 'one'];
+    if (engine.loopMetadata) order.push('embedded');
     setRepeat(order[(order.indexOf($('repeat').value) + 1) % order.length]);
   },
   'view-back': () => traverseView(-1),
@@ -1113,7 +1115,7 @@ function syncPlaybackButtons() {
       button.setAttribute('aria-pressed', String(on));
   const mode = $('repeat').value;
   for (const button of playerRoot.querySelectorAll('[data-command="repeat"]')) {
-    setIcon(button, mode === 'one' ? 'repeatOne' : 'repeat');
+    setIcon(button, repeatIcons[mode] || 'repeat');
     button.setAttribute('aria-label', repeatNames[mode]);
     button.title = repeatNames[mode];
   }

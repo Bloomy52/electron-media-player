@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('playerFiles', {
 });
 
 contextBridge.exposeInMainWorld('playerWindow', {
+  platform: process.platform,
   minimize: () => ipcRenderer.invoke('window:minimize'),
   maximize: () => ipcRenderer.invoke('window:maximize'),
   close: () => ipcRenderer.invoke('window:close'),

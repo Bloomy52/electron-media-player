@@ -18,7 +18,11 @@ switching never reloads the track or creates a second player.
 
 The app draws its own title bars, so there is no macOS or Windows frame. Drag the title bar to move the window (in
 version 8, the silver bar or the blue tab at the top right), drag any edge or corner to resize it, and use the drawn
-minimize, maximize and close buttons. Version 8 has no maximize button, as in the original.
+window buttons.
+
+The window buttons follow your computer. On macOS, every version has the round close, minimize and zoom buttons at the top
+left. On Windows and Linux, each version has its own period buttons at the top right, and version 8 has no maximize button, as
+in the original.
 
 Versions 7, 8 and 9 aren't rectangles inside, so their shells are drawn as SVG for the exact window size and redrawn when
 it changes. Version 8's window is transparent outside its outline. The smallest window is 700×545.

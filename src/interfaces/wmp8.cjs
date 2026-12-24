@@ -33,7 +33,7 @@ module.exports = {
   shell,
   columns: ['title', 'artist', 'album', 'duration', 'genre'],
   template: `<div data-shell></div>
-    <div class="bar8">${c.button('o8 blue', 'updown', 'Menus', 'data-menu="all"')}<span></span>${c.button('o8', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.button('o8', 'eq', 'Equalizer', 'data-command="equalizer"')}${c.button('o8', 'page', 'Show or hide playlist', 'data-command="toggle-list"')}</div>
+    <div class="bar8" data-mac-caption>${c.button('o8 blue', 'updown', 'Menus', 'data-menu="all"')}<span></span>${c.button('o8', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.button('o8', 'eq', 'Equalizer', 'data-command="equalizer"')}${c.button('o8', 'page', 'Show or hide playlist', 'data-command="toggle-list"')}</div>
     <div class="tab8">${c.queueCombo()}${c.caption(false)}</div>
     ${c.tasks()}${orbitLogo('logo8')}<span class="grip8" aria-hidden="true"></span>
     <main class="screen">${c.nowView(`<div class="stage">${c.heading}${c.slot('stage', 'visual-stage')}${c.visualRow}</div><div class="side"><h3 data-queue-name></h3>${c.queue}<p>Total Time: <span data-queue-total></span></p></div>`)}${c.libraryView(c.darkLibrary())}</main>

@@ -16,6 +16,17 @@ const caption = (maximize = true) =>
         `<button class="c-${name.toLowerCase()}" data-command="window-${name.toLowerCase()}" aria-label="${name} window"></button>`,
     )
     .join('')}</span>`;
+// macOS puts its round buttons at the left of every window, close first.
+const macCaption = `<span class="lights">${[
+  ['close', 'Close', 'M2.500 2.500l5 5M7.500 2.500l-5 5'],
+  ['minimize', 'Minimize', 'M1.800 5h6.400'],
+  ['maximize', 'Zoom', 'M5 1.800v6.400M1.800 5h6.400'],
+]
+  .map(
+    ([command, name, path]) =>
+      `<button class="l-${command}" data-command="window-${command}" aria-label="${name} window"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="${path}"/></svg></button>`,
+  )
+  .join('')}</span>`;
 const search =
   '<input type="search" data-library-search aria-label="Search Media Library" placeholder="Search">';
 const muteButton = (className) =>
@@ -75,6 +86,7 @@ module.exports = {
   button,
   menuButton,
   caption,
+  macCaption,
   search,
   muteButton,
   switchButton,

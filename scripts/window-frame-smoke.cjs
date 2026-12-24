@@ -32,6 +32,27 @@ async function main() {
       ),
       true,
     );
+    // Window buttons follow the computer: left and close first on macOS only.
+    const mac = await c.evaluate("playerWindow.platform==='darwin'");
+    for (const id of ['7', '8', '9', '10', '11', '12']) {
+      await select(id);
+      await view('library');
+      const buttons = await c.evaluate(
+        "[...document.querySelectorAll('[data-command^=window-]')].map(e=>({name:e.dataset.command.slice(7),x:e.getBoundingClientRect().x,width:innerWidth}))",
+      );
+      const order = mac
+        ? ['close', 'minimize', 'maximize']
+        : ['minimize', ...(id === '8' ? [] : ['maximize']), 'close'];
+      assert.deepEqual(
+        buttons.map((button) => button.name),
+        order,
+      );
+      assert.ok(
+        buttons.every(({ x, width }) =>
+          mac ? x < width / 4 : x > (width * 3) / 4,
+        ),
+      );
+    }
     // Version 12's Now Playing has its own remembered size.
     await select('12');
     await view('now');

@@ -1,5 +1,6 @@
 import { presentations, getPresentation } from './registry.cjs';
 import { setIcon } from './icons.cjs';
+import { macCaption } from './chrome.cjs';
 
 const controls = {
   stage: '#visual-stage',
@@ -55,6 +56,8 @@ export class InterfaceController {
       if (slot.dataset.class) control.className = slot.dataset.class;
       slot.replaceWith(control);
     }
+    if (window.playerWindow.platform === 'darwin')
+      this.placeMacCaption(template.content);
     const paired = this.shared.previous.classList.contains('double');
     setIcon(this.shared.previous, paired ? 'rewind' : 'previous');
     setIcon(this.shared.next, paired ? 'forward' : 'next');
@@ -72,6 +75,14 @@ export class InterfaceController {
     this.shellSize = '';
     this.drawShell();
     if (notify) this.onChange(presentation.id);
+  }
+  // Version 8 has no title bar, so it names the strip that holds the Mac buttons.
+  placeMacCaption(content) {
+    const caption = content.querySelector('.caps');
+    const bar =
+      content.querySelector('[data-mac-caption]') || caption.parentElement;
+    caption.remove();
+    bar.insertAdjacentHTML('afterbegin', macCaption);
   }
   // Sculpted shells are drawn for the exact window size instead of being stretched.
   drawShell() {

@@ -28,6 +28,12 @@ export function setupWindowFrame(root, report) {
     return handle;
   });
   root.append(...handles);
+  const showActive = () => {
+    root.dataset.windowActive = String(document.hasFocus());
+  };
+  window.addEventListener('focus', showActive);
+  window.addEventListener('blur', showActive);
+  showActive();
   return {
     minimize: () => attempt(window.playerWindow.minimize()),
     maximize: () => attempt(window.playerWindow.maximize()),

@@ -66,12 +66,23 @@ export function setupWindowFrame(root, report) {
     root.dataset.clickThrough = String(value);
     attempt(window.playerWindow.clickThrough(value));
   };
-  const onButtons = (event) => {
-    pressed = event.buttons !== 0;
+  const release = () => {
+    pressed = false;
+    updateClickThrough();
   };
-  for (const type of ['pointerdown', 'pointermove', 'pointerup'])
-    window.addEventListener(type, onButtons, true);
-  window.addEventListener('pointercancel', () => (pressed = false), true);
+  window.addEventListener('pointerdown', () => (pressed = true), true);
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
+  // Moving the window by its title bar can swallow the release, so a later move with
+  // no button held also ends the drag. A held button alone doesn't start one, because
+  // it may belong to a drag from another app whose release never arrives here.
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      if (pressed && event.buttons === 0) release();
+    },
+    true,
+  );
   window.playerWindow.onPointer((x, y) => {
     pointer = { x, y };
     updateClickThrough();

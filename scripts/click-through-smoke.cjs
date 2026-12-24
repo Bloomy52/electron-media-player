@@ -58,6 +58,26 @@ w.setIgnoreMouseEvents = () => { test.calls++; };
     }
     await select('10');
     await check(0, 0, true, 'outside a rounded corner');
+    // A drag from another app can cross the player without ever reporting its release.
+    await c.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: 300,
+      y: 300,
+      button: 'left',
+      buttons: 1,
+    });
+    await check(300, 300, false, 'middle after a passing drag');
+    await check(0, 0, true, 'corner after a passing drag');
+    // A drag that began on the player keeps the mouse until it ends.
+    const drag = { x: 300, y: 300, button: 'left', clickCount: 1 };
+    await check(300, 300, false, 'before a drag');
+    await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...drag });
+    await check(0, 0, false, 'during a drag');
+    await c.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      ...drag,
+    });
+    await check(1, 0, true, 'after a drag');
     // An open menu or dialog is clickable even where it overhangs the outline.
     await select('8');
     await c.evaluate(

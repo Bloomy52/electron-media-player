@@ -7,9 +7,16 @@ import {
   protocol,
   net,
   globalShortcut,
+  screen,
 } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { rendererAsset } from './security.cjs';
+import {
+  windowSizes,
+  resizeEdges,
+  resizedBounds,
+  recentered,
+} from './window-bounds.cjs';
 import { extensions } from './audio/formats.cjs';
 protocol.registerSchemesAsPrivileged([
   {
@@ -73,6 +80,67 @@ const mediaAccelerators = {
   MediaStop: 'stop',
 };
 let mediaEnabled = false;
+let windowSize = 'full';
+let otherBounds = null;
+let resizing = null;
+function windowHandler(channel, operation) {
+  ipcMain.handle(`window:${channel}`, (event, ...args) => {
+    trusted(event);
+    return operation(...args);
+  });
+}
+windowHandler('minimize', () => mainWindow.minimize());
+windowHandler('close', () => mainWindow.close());
+windowHandler('maximize', () => {
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+// Version 12 shows Now Playing in a smaller window with its own remembered size.
+windowHandler('compact', (compact) => {
+  if (typeof compact !== 'boolean') throw new Error('Invalid window size');
+  const next = compact ? 'compact' : 'full';
+  if (next === windowSize) return;
+  windowSize = next;
+  resizing = null;
+  const { minimum, initial } = windowSizes[next];
+  const current = mainWindow.getNormalBounds();
+  const target = recentered(current, otherBounds || initial);
+  otherBounds = { width: current.width, height: current.height };
+  mainWindow.setMinimumSize(minimum.width, minimum.height);
+  if (!mainWindow.isMaximized() && !mainWindow.isFullScreen())
+    mainWindow.setBounds(target);
+});
+// macOS caches a transparent window's shadow, so refresh it for the new outline.
+windowHandler('outline-changed', () => {
+  if (process.platform === 'darwin') mainWindow.invalidateShadow();
+});
+windowHandler('resize-start', (edge) => {
+  if (!resizeEdges.includes(edge)) throw new Error('Invalid window edge');
+  resizing =
+    mainWindow.isMaximized() || mainWindow.isFullScreen()
+      ? null
+      : {
+          edge,
+          bounds: mainWindow.getBounds(),
+          cursor: screen.getCursorScreenPoint(),
+        };
+});
+windowHandler('resize-move', () => {
+  if (!resizing) return;
+  const cursor = screen.getCursorScreenPoint();
+  mainWindow.setBounds(
+    resizedBounds(
+      resizing.bounds,
+      resizing.edge,
+      cursor.x - resizing.cursor.x,
+      cursor.y - resizing.cursor.y,
+      windowSizes[windowSize].minimum,
+    ),
+  );
+});
+windowHandler('resize-end', () => {
+  resizing = null;
+});
 ipcMain.handle('media:enable', (event, enabled) => {
   trusted(event);
   if (typeof enabled !== 'boolean')
@@ -179,6 +247,9 @@ const createWindow = () => {
       sandbox: true,
     },
   });
+  windowSize = 'full';
+  otherBounds = null;
+  resizing = null;
   mainWindow.on('closed', () => {
     globalShortcut.unregisterAll();
     mediaEnabled = false;

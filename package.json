@@ -1,7 +1,7 @@
 {
   "name": "electron-media-player",
   "productName": "Electron Media Player",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A classic Windows Media Player-inspired local music player with WMP 7/7.1 through 12 interfaces",
   "keywords": [],

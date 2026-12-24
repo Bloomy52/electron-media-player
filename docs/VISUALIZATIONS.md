@@ -8,6 +8,7 @@ build-only dependency for upstream sources. `npm ci`, `npm test`, `npm run lint`
 use the normal project workflow. Core rendering algorithms are unchanged.
 
 ## Version compatibility
+
 The following table shows which visualization families are available in each historical WMP version.
 
 | Family              |       WMP 7/7.1        | WMP 8 | WMP 9 | WMP 10 | WMP 11 | WMP 12 |
@@ -150,7 +151,7 @@ from the ignored local `test_music/` folder (see [TESTING.md](TESTING.md)), chec
 actual PCM spectrum, both backends, scaling, fullscreen, pause/resume, optional engines, persistence and
 cleanup. It writes screenshots and a performance report to a temporary directory. Automated unit tests
 compare real upstream rendering on PCM versus silence for the six initial families and verify analyzer bytes
-and historical selection. 
+and historical selection.
 
 Milestone 6 verification on macOS arm64: 26 automated tests, lint and packaging passed. The refinement
 suite covers actual menu/keyboard selection, 100 rapid preset changes, 18 rapid track switches, WMP 7/8/9,

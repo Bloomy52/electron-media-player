@@ -1,48 +1,49 @@
 # Historical player presentations
 
-The supported selector entries are WMP **7/7.1**, **8**, **9 Series**, **10**, **11** and **12 (Windows 7)**. They share one
-AudioEngine, persistent library/queue/playlists, PCM pipeline and pinned visualization integration. Interface
-components move the existing controls/canvases rather than constructing another player. WMP 12 uses the same host window for distinct Library and Now Playing modes.
+Electron Media Player recreates the full-mode windows of Windows Media Player **7/7.1**, **8**, **9 Series**, **10**, **11** and **12**.
+All six share one AudioEngine, library, queue, set of playlists and visualization integration. An interface is a template
+with slots; the controller moves the one set of live controls (seek, volume, playlist, canvas and so on) into it, so
+switching never reloads the track or creates a second player.
 
-| Generation | Presentation and navigation                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 7/7.1      | Sculpted silver housing, vertical task strip, split console and category-based library                                                                                            |
-| 8          | Original XP-inspired layout, left task navigation and separate library/queue                                                                                                      |
-| 9          | Compact task strip, Quick Access selector, inline transport and searchable grouped library                                                                                        |
-| 10         | Metallic-blue top task tabs, Quick Access track selector, tree/detail library, list/media-information panel and horizontal playback deck                                          |
-| 11         | Glossy dark task tabs, tab menus, back/forward view history, breadcrumb/search, Music navigation, album tiles/details, current-art thumbnail and centered glass playback controls |
-| 12         | Light Library commands, multi-media tree, Play list, album browser; separate simplified Now Playing with mode-return controls                                                     |
+| Version | Window and navigation                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------- |
+| 7/7.1   | Windows 2000 title and menu bars around a sculpted silver housing, picture task tiles on the left, black screen |
+| 8       | Shaped blue Windows XP window with no title bar, task list on the left, controls hanging below the window       |
+| 9       | Windows 2000 title and menu bars around a swept pale-blue shell, task list with album cover pane                |
+| 10      | Rounded silver-blue window, task tabs across the top, tree library, playback deck with a slanted display        |
+| 11      | Glass frame, black tab strip with drop arrows, back/forward, breadcrumb, albums beside their tracks             |
+| 12      | Light-blue Library window with command bar and list pane, plus a separate small Now Playing window              |
 
-## Using WMP 10, 11 and 12
+## The window
 
-Choose **Player version** while music plays or is paused. Audio source, playback position, gain/mute and
-playlist stay intact. Unrestricted visualizations retain the same live engine. Period mode retains the
-family/preset name when available, selecting its matching historical implementation; an unavailable family
-falls back to period Bars and Waves. Resize and version changes do not reload the track.
+The app draws its own title bars, so there is no macOS or Windows frame. Drag the title bar to move the window (in
+version 8, the silver bar or the blue tab at the top right), drag any edge or corner to resize it, and use the drawn
+minimize, maximize and close buttons. Version 8 has no maximize button, as in the original.
 
-The **Now Playing** and **Library** task tabs work; their arrows expose relevant menus. **Menus** or
-**Ctrl+M** toggles classic File/View/Play/Tools menus. List-pane controls hide/show the shared Now Playing
-list. WMP 10's Quick Access selector selects a track. WMP 11's back/forward buttons navigate view/category/
-album history instead of offering Quick Access.
+Versions 7, 8 and 9 aren't rectangles inside, so their shells are drawn as SVG for the exact window size and redrawn when
+it changes. Version 8's window is transparent outside its outline. The smallest window is 700×545.
 
-Only one classic/task/Organize menu opens at a time; selecting another heading or a direct bar command dismisses its peers. Outside clicks dismiss menus, and Escape returns focus to the opening heading. Popups use each generation’s existing palette, border, font and selection treatment.
+Version 12's Now Playing uses a smaller window (400×420 to begin with, at least 340×300). Its size and the Library's size are
+remembered separately until you close the app. Its controls appear when the pointer is over the window.
 
-WMP 10 browses All Music, Album Artist and Album with shared detail rows and live search. WMP 11 adds
-album tiles using embedded JPEG/PNG covers, per-album tracks, Artists and Songs views. Click a tile to
-browse it; double-click or Enter selects or adds that track in the shared queue and plays it. **Play first track**
-selects that album's first displayed track; it does not create a separate album queue. The persistent collection and Now Playing queue are separate. Missing artwork uses an original music-note placeholder.
-No cover art or media information is downloaded.
+## Getting around
 
-In WMP 11, the Now Playing tab menu offers **Album Art**, a static display of the current track's cover,
-and **Show Visualization**. Artwork display suspends visualization rendering/PCM analysis while audio
-continues. Selecting a visualization—even the already selected preset—returns to audio-reactive rendering.
-Track artwork also appears in the library and playback deck. Album Art is not advertised as a visualization
-family. Fullscreen uses the same stage and retains its working exit/menu/settings controls.
+- **Change version:** Version Chooser (7, 8, 9), Player Version (10, 11), Version (12), or View → Player version.
+- **Menus:** versions 7 and 9 have a menu bar. Versions 8 and 10 have a Menus button, version 12 has Organize, and version 11 has
+  Menus at the end of the Now Playing and Library arrow menus. **Ctrl+M** opens the menus in any version.
+- **Playlists:** pick a saved playlist to play it. New playlist, Create playlist and Save list open the Playlists options.
+- **Visualizations:** pick a family from the Visual Effects or Visuals menu. The star button or Choose a preset lists presets.
+  In version 12's Now Playing, right-click the visualization.
+- **Album art:** versions 11 and 12 can show the cover in place of the visualization. This pauses visualization work.
+- **Options:** playback, library folders and filters, playlists, visualizations and the equalizer share one window, styled for
+  each version. The settings themselves are the same everywhere.
+- **Missing Files:** versions 7 to 10 list it in the library tree. In 11 and 12 use Options → Library → Show.
 
-Selected generation, per-generation library grouping, the artwork preference and list-pane preference
-persist with existing visualization/volume settings. Search, album-detail selection, navigation history,
-and classic-menu visibility are session state; the indexed collection, monitored folders, queue, saved playlists and playback options persist. History starts afresh on a generation
-change. Queue removal/clearing preserves library records; bounded file/artwork caches own blob-URL cleanup.
+Only one menu opens at a time. Clicking elsewhere, Escape, switching apps or resizing the window closes it. Arrow keys, Home
+and End move through menus.
+
+The chosen version, library grouping per version, album-art preference and playlist-pane preference are saved. Search text and
+back/forward history last for the session.
 
 ## Visualization compatibility
 
@@ -58,43 +59,28 @@ WMP 10's Spikes color is the upstream documented player color. The historical an
 arithmetic for 9/10 and `wmp11` arithmetic for 11. No upstream algorithms, source assets or WASM core
 were modified. See [visualization architecture](VISUALIZATIONS.md) for timing, rendering and licensing.
 
-## References and approximations
+## What is ours, and what is approximate
 
-Microsoft's [WMP 10 release announcement](https://news.microsoft.com/source/2004/09/02/final-availability-of-windows-media-player-10-brings-more-music-and-more-choices-to-music-fans/)
-and [WMP 11 release announcement](https://news.microsoft.com/source/2006/10/30/microsoft-releases-windows-media-player-11-for-windows-xp/)
-provide the period context and the latter's emphasis on artwork and search. WMP 10's task arrangement was
-checked against the [Advent/Medion guide](https://cdn.medion.com/downloads/anleitungen/bdapcadv20027907uk.pdf),
-printed page 34. WMP 11's layout/navigation were checked against the annotated figures on printed pages
-263–267 of [Pearson's Vista chapter](https://ptgmedia.pearsoncmg.com/images/9780789734723/samplechapter/0789734729_Chapter_08.pdf).
-The downloaded reference pages were inspected locally and are not included in the application/repository.
+These are original HTML, CSS and SVG drawings based on period screenshots. No Microsoft skins, logos, artwork or libraries
+are included. Three things are deliberately our own in every version:
 
-These are original HTML/CSS full-mode interpretations. Metallic/gloss colors, geometry, fonts and symbols
-approximate historical chrome; native OS window controls remain. WMP 11 uses a light library inside dark
-chrome and a tabbed Now Playing view, not WMP 12's separate compact window. Rip, Burn, Sync, Guide,
-Online Stores, Year browsing and unsupported device/service functions are not implemented. Genre organization, shuffle/repeat, saved playlists and EQ are available through shared library/playback tools. Unavailable task/category controls are disabled; no proprietary skins, DLLs or logo assets
-are distributed. Metadata editing and automatic folder watching are absent; Refresh/Rescan explicitly update the persistent library.
+- The logo, a play symbol with an orbiting electron, stands where the Windows logo was.
+- The seek handle is the same orange electron.
+- Buttons for things this app can't do (CD burning, radio, online stores, device sync) are replaced with ones it can: Add Music, My
+  Playlists, Visual Effects, Graphic Equalizer, Version Chooser and similar.
 
-## WMP 12 (Windows 7)
+Some details could not be confirmed from the screenshots and are our best estimates: all of version 10's exact colors, version
+11's glass tint and play button color, the library layouts of 7, 8, 9 and 10, and parts of Now Playing in 7, 10, 11 and 12.
+Text uses the fonts installed on your computer, so it varies slightly between macOS and Windows.
 
-The light-blue Library replaces WMP 11 task tabs with Organize/Stream/Create playlist commands and a
-Play/Burn/Sync list header. It keeps navigation history, a media tree, album tiles/details, search, artwork
-and shared playback controls. Only local music is active; unavailable services and other media types are disabled.
-The lower-right **Switch to Now Playing** button opens a simplified dark surface without library chrome;
-the upper-right **Switch to Library** button returns. **Now Playing options** or right-click on the stage
-opens artwork/visualization/settings commands. Ctrl+M toggles classic menus in Library. Visualization
-settings show the shared selector toolbar when opened; otherwise WMP 12 keeps it collapsed.
+Not recreated: skin mode, mini player mode, collapsing library tree branches, Windows Aero transparency behind the window, star
+ratings and metadata editing. The library doesn't watch folders; use Look for changes in Options → Library.
 
-The separation and mode-button positions follow the help reproduced in
-[DiscoverSkills' WMP 12 guide](https://manuals.plus/m/2126e96225b1c253b2f1299d85d8ede38a24281dc52defdc02d9073d0271d023).
-The Organize/Stream controls are also documented in the
-[Philips manual, printed page 21](https://www.documents.philips.com/assets/20231127/124583ab4f42402ab015b0c7007951f9.pdf).
-This is an original interpretation in the same application window, preserving its 760×560 minimum.
-It does not reproduce native Aero transparency or independently resize a compact OS window.
-WMP 12 uses Alchemy, Bars and Waves and Battery with upstream WMP 12 presets/analyzer. Album Art stays
-a static display mode and suspends PCM/render work. Optional packs retain compatibility/distribution labels.
+## References
 
-## Current library/playback integration
-
-All six generations expose folder scanning, refresh/rescan/cancellation, persistent metadata/artwork, artist/album/genre organization, search/sorting and missing/duplicate/error filters in Media Library. Library rows add/select tracks in the separate persistent queue; large lists are paged. Saved playlist controls create, load/append, update and delete ordered references without changing source files. WMP 12 Create playlist opens those controls. WMP 7/9/10/11 retain their distinct task strips, menus and library structures; the populated WMP 8 library hides its initial help card so rows remain visible at minimum size.
-
-Generation-styled Playback options and Tools menu entries expose shuffle, repeat-one/all, media keys and EQ. Shared PCM prebuffering supports conditional gapless handoffs without replacing visualization or audio engines; native boundaries remain Chromium-dependent. Refer to the README for usage and current platform limitations. Milestone 9 skins/Studio are excluded from this branch.
+- Microsoft's [WMP 10](https://news.microsoft.com/source/2004/09/02/final-availability-of-windows-media-player-10-brings-more-music-and-more-choices-to-music-fans/)
+  and [WMP 11](https://news.microsoft.com/source/2006/10/30/microsoft-releases-windows-media-player-11-for-windows-xp/) release announcements
+- WMP 10 task arrangement: [Advent/Medion guide](https://cdn.medion.com/downloads/anleitungen/bdapcadv20027907uk.pdf), printed page 34
+- WMP 11 layout: [Pearson's Vista chapter](https://ptgmedia.pearsoncmg.com/images/9780789734723/samplechapter/0789734729_Chapter_08.pdf), printed pages 263–267
+- WMP 12: [DiscoverSkills guide](https://manuals.plus/m/2126e96225b1c253b2f1299d85d8ede38a24281dc52defdc02d9073d0271d023) and the
+  [Philips manual, printed page 21](https://www.documents.philips.com/assets/20231127/124583ab4f42402ab015b0c7007951f9.pdf)

@@ -46,12 +46,12 @@ $profilePath = Join-Path $env:TEMP ("wmp-regression-" + [guid]::NewGuid())
 npm start -- -- --remote-debugging-port=9223 --user-data-dir="$profilePath"
 ```
 
-| What it checks       | Scripts                                                                                                                                                    |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interfaces and menus | `interfaces-smoke.cjs`, `generations-smoke.cjs`, `generation-presets-smoke.cjs`, `player-menus-smoke.cjs`, `menu-interaction-smoke.cjs`, `about-smoke.cjs` |
-| Formats and decoding | `formats-smoke.cjs`, `audio-failures.cjs`, `audio-stress.cjs`                                                                                              |
-| Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs`                                                                                       |
-| Visualizations       | `visualization-refinement-smoke.cjs`, `legacy-visualizations-smoke.cjs`                                                                                    |
+| What it checks       | Scripts                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Interfaces and menus | `interfaces-smoke.cjs`, `generations-smoke.cjs`, `generation-presets-smoke.cjs`, `player-menus-smoke.cjs`, `menu-interaction-smoke.cjs`, `window-frame-smoke.cjs`, `about-smoke.cjs` |
+| Formats and decoding | `formats-smoke.cjs`, `audio-failures.cjs`, `audio-stress.cjs`                                                                                                                        |
+| Embedded loops       | `loops-smoke.cjs`, `loops-policy-smoke.cjs`, `loops-local-smoke.cjs`                                                                                                                 |
+| Visualizations       | `visualization-refinement-smoke.cjs`, `legacy-visualizations-smoke.cjs`                                                                                                              |
 
 Run `node scripts/loop-fixtures.mjs` before the loop and loop-policy smoke tests. The local loop smoke test reads the WAV from your test music and prints the path to its report.
 

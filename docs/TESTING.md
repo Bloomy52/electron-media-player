@@ -91,7 +91,7 @@ The scale check adds 1,000 tiny WAV files, makes sure the app stays responsive w
 ### Other Scripts
 
 - `generate-format-fixtures.mjs` turns one of your songs into a set of temporary files in other formats (including a 20-minute WMA and a 99 MB WAV) and prints where it put them.
-- `audit-ffmpeg.mjs` checks the bundled FFmpeg core's configuration and licenses.
+- `audit-ffmpeg.mjs` checks the bundled FFmpeg core's hashes, version, configuration and licenses.
 
 ## Environment Variables
 

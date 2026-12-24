@@ -24,10 +24,8 @@ async function initialize() {
         mainScriptUrlOrBlob: `${coreURL.href}#${btoa(JSON.stringify({ wasmURL: wasmURL.href }))}`,
       });
       core.setLogger(({ message }) => {
-        if (!message.startsWith('Aborted')) {
-          logs.push(message);
-          if (logs.length > 24) logs.shift();
-        }
+        logs.push(message);
+        if (logs.length > 24) logs.shift();
       });
       core.FS.mkdir('/input');
     })();
@@ -49,12 +47,8 @@ function run(args, probe = false) {
     argv = core.stringsToPtr(strings);
     commandArguments.set(key, argv);
   }
-  try {
-    core._ffmpeg(strings.length, argv);
-  } catch (error) {
-    if (!error.message?.startsWith('Aborted')) throw error;
-  }
-  return core.ret;
+  // FFmpeg 7.x returns its exit code; only a real crash throws.
+  return core._ffmpeg(strings.length, argv);
 }
 function probeJSON(args) {
   const chunks = [];
@@ -386,7 +380,13 @@ self.onmessage = async ({ data }) => {
       Atomics.load(new Int32Array(data.buffer, 0, 8), 4)
     )
       self.postMessage({ id, result: { cancelled: true, frames: 0 } });
-    else self.postMessage({ id, error: error.message || String(error) });
+    else
+      self.postMessage({
+        id,
+        error: error.message || String(error),
+        // A trapped or aborted core cannot run again; the client replaces it.
+        crashed: error instanceof WebAssembly.RuntimeError,
+      });
   } finally {
     if (mounted) core.FS.unmount('/input');
     if (core) delete core.FS.devices[core.FS.makedev(80, 0)];

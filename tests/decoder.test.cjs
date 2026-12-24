@@ -203,12 +203,28 @@ test('decoder cancellation coalesces queued streams and marks in-flight work obs
     data: {
       id: workers[0].last.id,
       result: { cancelled: true },
-      metrics: { calls: 128, heap: 33554432 },
+      metrics: { calls: 128, heap: 1073741824 },
     },
   });
   assert.equal(client.worker, null);
   promises.push(client.request('probe', {}).catch(() => {}));
   assert.equal(workers.length, 2);
+  // The threaded core's fixed 1 GiB heap must not recycle a healthy worker.
+  workers[1].onmessage({
+    data: {
+      id: workers[1].last.id,
+      result: {},
+      metrics: { calls: 1, heap: 1073741824 },
+    },
+  });
+  assert.equal(client.worker, workers[1]);
+  const crash = client.request('probe', {});
+  workers[1].onmessage({
+    data: { id: workers[1].last.id, error: 'unreachable', crashed: true },
+  });
+  await assert.rejects(crash, /unreachable/);
+  assert.equal(workers[1].closed, true);
+  assert.equal(client.worker, null);
   client.destroy();
   await Promise.all(promises);
   assert.equal(workers[0].closed, true);

@@ -227,7 +227,7 @@ async function main() {
     await c.delay(1000);
     assert.ok(
       await c.evaluate(
-        `document.querySelector('.visual-toolbar').contains(document.getElementById('visual-settings'))`,
+        `document.getElementById('options-dialog').contains(document.getElementById('visual-settings'))`,
       ),
     );
     await c.send('Emulation.setDeviceMetricsOverride', {

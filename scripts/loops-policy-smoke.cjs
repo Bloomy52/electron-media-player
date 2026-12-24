@@ -78,7 +78,7 @@ async function main() {
     // Inspect the existing shared control in the two most different interfaces.
     for (const generation of ['7', '12']) {
       await evaluate(
-        `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'));document.getElementById('playback-options').open=true;__test.engine.pause()`,
+        `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'));__test.engine.pause()`,
       );
       const shot = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(

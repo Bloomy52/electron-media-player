@@ -129,7 +129,7 @@ async function main() {
       await c.evaluate("document.querySelector('[data-view=library]').click()");
       assert.equal(
         await c.evaluate(
-          "document.getElementById('library-management').isConnected",
+          "document.getElementById('library-folder').isConnected",
         ),
         true,
       );
@@ -152,7 +152,7 @@ async function main() {
     }
     assert.equal(await c.evaluate('__m10.contexts.length'), 1);
     await c.evaluate(
-      "const e=document.querySelector('#equalizer-bands input');e.value=6;e.dispatchEvent(new Event('input'));document.getElementById('playback-options').open=true",
+      "const e=document.querySelector('#equalizer-bands input');e.value=6;e.dispatchEvent(new Event('input'));document.querySelector('[data-command=equalizer],[data-command=playback-options]').click()",
     );
     await c.delay(150);
     assert.ok(await c.evaluate('__m10.filters[0].gain.value>5.8'));

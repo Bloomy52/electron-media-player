@@ -41,7 +41,7 @@ const music = require('./test-music.cjs');
         await change('generation', generation);
         if (['11', '12'].includes(generation))
           await c.evaluate(
-            `document.querySelector('[data-now-display="visualization"]').click()`,
+            `document.querySelector('[data-menu="now-playing"]').click();document.querySelector('.menu [data-now-display="visualization"]').click()`,
           );
         const families = await c.evaluate(
           `[...document.getElementById('mode').options].map(x=>x.value)`,

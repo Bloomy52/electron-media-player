@@ -121,21 +121,13 @@ async function main() {
         assert.ok(
           await c.evaluate(`!document.getElementById('library-view').hidden`),
         );
-        if (id !== '8') {
-          await click('[data-library-group="artist"]');
-          assert.equal(
-            await c.evaluate(
-              `document.querySelectorAll('.library-track').length`,
-            ),
-            3,
-          );
-        } else
-          assert.equal(
-            await c.evaluate(
-              `document.querySelectorAll('#library-list .track').length`,
-            ),
-            3,
-          );
+        await click('[data-library-group="artist"]');
+        assert.equal(
+          await c.evaluate(
+            `document.querySelectorAll('.library-track').length`,
+          ),
+          3,
+        );
         await click('[data-view="now"]');
         await c.until(`__ui().level.freq[0].some(x=>x>0)`);
       }
@@ -178,30 +170,26 @@ async function main() {
       );
       assert.equal(families.length, id === '10' ? 7 : 3);
       assert.ok(!families.includes('legacy:musical'));
-      await click('[data-command="visualizations"]');
+      await click('[data-menu="families"]');
+      await click('.menu [data-command="visualizations"]');
       assert.ok(
         await c.evaluate(`!document.getElementById('visual-menu').hidden`),
       );
       await click('#visual-menu-toggle');
-      await click('[data-command="classic-menus"]');
-      assert.ok(
-        await c.evaluate(
-          `!document.querySelector('.tabbed-classic-menus').hidden`,
-        ),
-      );
       await c.evaluate(
         `document.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))`,
       );
-      assert.ok(
-        await c.evaluate(
-          `document.querySelector('.tabbed-classic-menus').hidden`,
-        ),
+      assert.ok(await c.evaluate(`!!document.querySelector('.menu')`));
+      await c.evaluate(
+        `document.dispatchEvent(new PointerEvent('pointerdown'))`,
       );
-      assert.ok(
-        await c.evaluate(
-          `[...document.querySelectorAll('.task-tabs > button')].filter(b=>['Rip','Burn','Sync'].includes(b.textContent)).every(b=>b.disabled)`,
-        ),
-      );
+      assert.ok(await c.evaluate(`!document.querySelector('.menu')`));
+      const toggleList = async () => {
+        await click(
+          id === '10' ? '[data-menu="all"]' : '[data-menu="now-playing"]',
+        );
+        await click('.menu [data-command="toggle-list"]');
+      };
       await click('[data-view="library"]');
       await c.evaluate(
         `document.querySelector('[data-library-search]').value='does-not-exist';document.querySelector('[data-library-search]').dispatchEvent(new Event('input',{bubbles:true}))`,
@@ -215,14 +203,14 @@ async function main() {
       await c.evaluate(
         `document.querySelector('[data-library-search]').value='';document.querySelector('[data-library-search]').dispatchEvent(new Event('input',{bubbles:true}))`,
       );
-      await click('[data-command="toggle-list"]');
+      await toggleList();
       assert.equal(
         await c.evaluate(
-          `getComputedStyle(document.querySelector('.tabbed-list')).display`,
+          `getComputedStyle(document.querySelector('.side')).display`,
         ),
         'none',
       );
-      await click('[data-command="toggle-list"]');
+      await toggleList();
       fs.writeFileSync(
         path.join(artifacts, `wmp${id}-library.png`),
         Buffer.from((await c.send('Page.captureScreenshot')).data, 'base64'),
@@ -259,7 +247,8 @@ async function main() {
       await c.evaluate(`!!document.querySelector('.album-detail-header')`),
     );
     await play(2);
-    await click('[data-now-display="artwork"]');
+    await click('[data-menu="now-playing"]');
+    await click('.menu [data-now-display="artwork"]');
     await c.until(`document.querySelector('#now-artwork img')?.naturalWidth>0`);
     assert.ok(
       await c.evaluate(
@@ -280,14 +269,11 @@ async function main() {
     await click('[data-view="library"]');
     assert.equal(
       await c.evaluate(
-        `getComputedStyle(document.querySelector('.wmp12-library-tools')).display`,
+        `getComputedStyle(document.querySelector('.cmd')).display`,
       ),
       'flex',
     );
-    assert.equal(
-      await c.evaluate(`document.querySelector('.task-tabs')`),
-      null,
-    );
+    assert.equal(await c.evaluate(`document.querySelector('.tabs')`), null);
     await click('[data-library-group="album"]');
     assert.ok(
       await c.evaluate(`document.querySelectorAll('.album-tile').length>=1`),
@@ -301,44 +287,40 @@ async function main() {
     );
     await click('[aria-label="Switch to Now Playing"]');
     assert.equal(
-      await c.evaluate(
-        `getComputedStyle(document.querySelector('.wmp12-library-tools')).display`,
-      ),
-      'none',
+      await c.evaluate(`document.querySelector('.cmd').checkVisibility()`),
+      false,
     );
     assert.equal(
       await c.evaluate(
-        `getComputedStyle(document.querySelector('.tabbed-list')).display`,
+        `getComputedStyle(document.querySelector('.side')).display`,
       ),
       'none',
     );
     await c.evaluate(
       `document.getElementById('visual-stage').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))`,
     );
+    assert.ok(await c.evaluate(`!!document.querySelector('.menu')`));
+    await click('.menu [data-now-display="artwork"]');
     assert.ok(
       await c.evaluate(
-        `document.querySelector('.wmp12-now-options details').open`,
-      ),
-    );
-    await click('.wmp12-now-options [data-now-display="artwork"]');
-    assert.ok(
-      await c.evaluate(
-        `!document.querySelector('.wmp12-now-options details').open && document.getElementById('visual-menu').hidden && !document.getElementById('now-artwork').hidden && !__ui().canDraw && !__ui().unsubscribe && __ui().frame===null && __ui().timer===null`,
+        `!document.querySelector('.menu') && document.getElementById('visual-menu').hidden && !document.getElementById('now-artwork').hidden && !__ui().canDraw && !__ui().unsubscribe && __ui().frame===null && __ui().timer===null`,
       ),
     );
     fs.writeFileSync(
       path.join(artifacts, 'wmp12-artwork.png'),
       Buffer.from((await c.send('Page.captureScreenshot')).data, 'base64'),
     );
-    await click('.wmp12-now-options [data-now-display="visualization"]');
+    await click('[data-menu="now-playing"]');
+    await click('.menu [data-now-display="visualization"]');
     await c.until(`__ui().active && __ui().level.freq[0].some(x=>x>0)`);
-    await click('.wmp12-now-options [data-command="settings"]');
+    await click('[data-menu="now-playing"]');
+    await click('.menu [data-command="settings"]');
     assert.ok(
       await c.evaluate(
-        `document.getElementById('visual-settings').open && getComputedStyle(document.querySelector('.visual-toolbar')).display!=='none'`,
+        `document.getElementById('options-dialog').open && document.getElementById('visual-settings').checkVisibility()`,
       ),
     );
-    await c.evaluate(`document.getElementById('visual-settings').open=false`);
+    await c.evaluate(`document.getElementById('options-dialog').close()`);
     await click('[aria-label="Switch to Library"]');
     assert.ok(
       await c.evaluate(`!document.getElementById('library-view').hidden`),
@@ -364,7 +346,7 @@ async function main() {
       await click('[data-view="library"]');
       assert.ok(
         await c.evaluate(
-          `document.getElementById('library-view').getBoundingClientRect().bottom<=document.getElementById('seek').getBoundingClientRect().top+1`,
+          `document.getElementById('library-view').getBoundingClientRect().bottom<=document.getElementById('play').getBoundingClientRect().top+1`,
         ),
       );
       fs.writeFileSync(

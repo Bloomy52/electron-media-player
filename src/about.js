@@ -12,6 +12,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
       <dl></dl>
       <p data-about="description"></p>
       <div class="about-project"><p data-about="copyright"></p><p data-about="license"></p></div>
+      <p class="about-credits">This software uses code of FFmpeg (ffmpeg.org), Copyright © 2000–2026 the FFmpeg developers, and the LAME MP3 encoder (lame.sourceforge.io). Both are licensed under the GNU LGPL; license texts are included with the app.</p>
       <p class="about-disclaimer">This is an independently developed project. This project is not affiliated with, endorsed by, or sponsored by Microsoft.</p>
     </div>
     <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;

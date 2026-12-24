@@ -234,12 +234,15 @@ libraryHandler('scan', async (addFolder, force) => {
 });
 const createWindow = () => {
   mainWindow = new BrowserWindow({
-    width: 1060,
-    height: 740,
-    minWidth: 760,
-    minHeight: 560,
+    ...windowSizes.full.initial,
+    minWidth: windowSizes.full.minimum.width,
+    minHeight: windowSizes.full.minimum.height,
     title: 'Electron Media Player',
-    backgroundColor: '#c5cee0',
+    // Every interface draws its own frame, and version 8 isn't a rectangle.
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    roundedCorners: false,
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       contextIsolation: true,

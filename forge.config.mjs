@@ -8,11 +8,15 @@ import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 // The packaged Linux binary uses the product name, not the npm package name.
-const linuxOptions = { options: { bin: 'Electron Media Player' } };
+const linuxOptions = {
+  options: { bin: 'Electron Media Player', icon: './assets/icon.png' },
+};
 
 const config = {
   packagerConfig: {
     asar: true,
+    // Each platform adds its own extension. macOS uses both .icon and .icns.
+    icon: './assets/icon',
     // Ad-hoc signature: keeps the bundle valid without an Apple Developer ID.
     // It is not notarized, so macOS still asks before the first launch.
     osxSign: {
@@ -36,7 +40,7 @@ const config = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({ setupIcon: './assets/icon.ico' }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm(linuxOptions),
     new MakerDeb(linuxOptions),

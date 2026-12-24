@@ -492,6 +492,9 @@ app.whenReady().then(() => {
     },
   ]);
   Menu.setApplicationMenu(applicationMenu);
+  // The packaged app has its own icon; npm start would show Electron's.
+  if (process.platform === 'darwin' && !app.isPackaged)
+    app.dock.setIcon(path.join(app.getAppPath(), 'assets', 'icon.png'));
   createWindow();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();

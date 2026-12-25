@@ -6,7 +6,7 @@ Every Windows Media Player from version 7 to version 12, now with less Windows.
 
 ## Why This Exists
 
-One of my favorite features of Windows Media Player was its visualizations (specifically Alchemy). When Microsoft, in their infinite wisdom, replaced the beautiful and wonferfully perfect Windows Media Player with the new and boring Media Player, I was pissed. What did I do, you ask? I decided to recreate the experience of using Windows Media Player while also being able to use it on my Mac. 
+One of my favorite features of Windows Media Player was its visualizations (specifically Alchemy). When Microsoft, in their infinite wisdom, replaced the beautiful and wonderfully perfect Windows Media Player with the new and boring Media Player, I was pissed. What did I do, you ask? I decided to recreate the experience of using Windows Media Player while also being able to use it on my Mac.
 
 Instead of creating six separate applications for each historical version, I decided to have all six versions use the same underlying media player. This means you can switch between different versions of Windows Media Player without having to restart the app or the song you are currently playing.
 

@@ -132,14 +132,14 @@ function applyWindowSize() {
   )
     return;
   shownSize = windowSize;
+  const bounds = mainWindow.getNormalBounds();
+  const { workArea } = screen.getDisplayMatching(bounds);
   mainWindow.setBounds(
     recentered(
-      mainWindow.getNormalBounds(),
+      bounds,
       rememberedSizes[windowSize] ||
-        startingSize(
-          windowSizes[windowSize],
-          screen.getDisplayMatching(mainWindow.getBounds()).workAreaSize,
-        ),
+        startingSize(windowSizes[windowSize], workArea),
+      workArea,
     ),
   );
 }

@@ -29,10 +29,14 @@ function resizedBounds(bounds, edge, dx, dy, minimum) {
   };
 }
 
-function recentered(bounds, { width, height }) {
+// Keeps the center, but never puts the title bar above the display's work area.
+function recentered(bounds, { width, height }, workArea) {
   return {
     x: Math.round(bounds.x + (bounds.width - width) / 2),
-    y: Math.max(0, Math.round(bounds.y + (bounds.height - height) / 2)),
+    y: Math.max(
+      workArea.y,
+      Math.round(bounds.y + (bounds.height - height) / 2),
+    ),
     width,
     height,
   };

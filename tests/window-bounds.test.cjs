@@ -44,13 +44,29 @@ test('no edge can shrink the window below its minimum or push it along', () => {
 });
 
 test('changing window size keeps the center and stays below the screen top', () => {
-  assert.deepEqual(recentered(start, { width: 400, height: 420 }), {
+  const primary = { x: 0, y: 25, width: 1920, height: 1055 };
+  assert.deepEqual(recentered(start, { width: 400, height: 420 }, primary), {
     x: 400,
     y: 190,
     width: 400,
     height: 420,
   });
-  assert.equal(recentered(start, { width: 400, height: 2000 }).y, 0);
+  assert.equal(recentered(start, { width: 400, height: 2000 }, primary).y, 25);
+});
+
+test('changing window size keeps the window on a display above the main one', () => {
+  const above = { x: 0, y: -1080, width: 1920, height: 1080 };
+  const bounds = { x: 100, y: -1000, width: 1200, height: 820 };
+  const compact = { width: 400, height: 420 };
+  assert.deepEqual(recentered(bounds, compact, above), {
+    x: 500,
+    y: -800,
+    ...compact,
+  });
+  assert.equal(
+    recentered(bounds, { width: 400, height: 2000 }, above).y,
+    above.y,
+  );
 });
 
 test('screen points map to window fractions, and outside points to nothing', () => {

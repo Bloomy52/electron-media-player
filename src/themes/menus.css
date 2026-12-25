@@ -24,6 +24,8 @@
   width: 100%;
   text-align: left;
   padding: 3px 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .menu [aria-checked='true']::before {
@@ -217,8 +219,8 @@
     0 0 0 1px #0941b0,
     3px 4px 12px #0008;
 }
-.p8 .options-t,
-.p10 .options-t {
+.p8 .options-title,
+.p10 .options-title {
   height: 24px;
   border-radius: 5px 5px 0 0;
 }
@@ -232,8 +234,8 @@
     0 0 0 1px #3c5570,
     3px 5px 16px #000a;
 }
-.p11 .options-t,
-.p12 .options-t {
+.p11 .options-title,
+.p12 .options-title {
   color: #000;
   height: 26px;
   border-radius: 4px 4px 0 0;

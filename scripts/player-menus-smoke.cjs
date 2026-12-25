@@ -10,6 +10,8 @@ async function main() {
   // Every visible popup button must be on screen and not covered by anything.
   const reachable = `[...document.querySelectorAll('.menu button')].filter(b=>b.checkVisibility()).filter(b=>{const r=b.getBoundingClientRect();return r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}).map(b=>b.textContent)`;
   try {
+    // The longest name allowed must not push the Playlists menu off the window.
+    await c.evaluate(`musicLibrary.playlist('W'.repeat(100),[])`);
     await c.send('Page.reload');
     await c.delay(600);
     await c.until("!!document.getElementById('generation')");
@@ -29,6 +31,25 @@ async function main() {
           `(()=>{const e=document.getElementById('generation');e.value='${generation}';e.dispatchEvent(new Event('change'));document.querySelector('[data-view=library]').click()})()`,
         );
         await c.delay(150);
+        for (const view of ['now', 'library']) {
+          await c.evaluate(
+            `document.querySelector('[data-view=${view}]').click()`,
+          );
+          await c.delay(150);
+          await c.evaluate(
+            "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true}))",
+          );
+          assert.equal(
+            await c.evaluate(
+              "document.querySelectorAll('.menu').length===1&&document.querySelector('[data-menu].open').checkVisibility()",
+            ),
+            true,
+            `${generation} ${view}: Ctrl+M opens a menu from a visible button`,
+          );
+          await c.evaluate(
+            "document.dispatchEvent(new PointerEvent('pointerdown'))",
+          );
+        }
         const count = await c.evaluate(
           `[...document.querySelectorAll('[data-menu]')].filter(b=>b.checkVisibility()).map((b,i)=>b.dataset.menuTest=i).length`,
         );

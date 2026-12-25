@@ -47,9 +47,11 @@ export function setupPlayerMenus(root, getItems) {
     }
     return list;
   }
-  // Keep every popup inside the window, scrolling it when the window is short.
+  // Keep every popup inside the window, scrolling it when the window is short
+  // and shortening its labels when the window is narrow.
   function place(list, left, top) {
     const margin = 4;
+    list.style.maxWidth = `${innerWidth - margin * 2}px`;
     list.style.maxHeight = `${innerHeight - margin * 2}px`;
     const { width, height } = list.getBoundingClientRect();
     list.style.left = `${Math.max(margin, Math.min(left, innerWidth - width - margin))}px`;

@@ -1088,10 +1088,17 @@ const commands = {
     listHidden = false;
     syncPresentation();
   },
-  'classic-menus': () =>
-    playerRoot
-      .querySelector('[data-menu="all"],[data-menu="now-playing"]')
-      ?.click(),
+  // Version 7 has no single Menus button, so it opens the first menu in its bar.
+  'classic-menus': () => {
+    const shown = (selector) =>
+      [...playerRoot.querySelectorAll(selector)].find((button) =>
+        button.checkVisibility(),
+      );
+    (
+      shown('[data-menu="all"],[data-menu="now-playing"]') ||
+      shown('[data-menubar] [data-menu]')
+    )?.click();
+  },
   visualizations: () => {
     setNowDisplay('visualization');
     showView('now');
@@ -1320,6 +1327,7 @@ management = setupLibraryManagement({
     playlist.tracks = [];
     playlist.index = -1;
     playlist.resetOrder();
+    queueName = '';
     playlist.add(tracks);
     void loadCurrent();
   },
@@ -1327,7 +1335,6 @@ management = setupLibraryManagement({
     playlist.add(
       shownEntries()
         .map((entry) => entry.track)
-    queueName = '';
         .filter((track) => !track.missing && !track.error),
     );
     render();

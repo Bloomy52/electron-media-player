@@ -36,7 +36,6 @@ async function main() {
     return saved;
   };
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     const initial = await snapshot();
     assert.ok(
@@ -129,7 +128,7 @@ async function main() {
       await c.evaluate("document.querySelector('[data-view=library]').click()");
       assert.equal(
         await c.evaluate(
-          "document.getElementById('library-management').isConnected",
+          "document.getElementById('library-folder').isConnected",
         ),
         true,
       );
@@ -152,7 +151,7 @@ async function main() {
     }
     assert.equal(await c.evaluate('__m10.contexts.length'), 1);
     await c.evaluate(
-      "const e=document.querySelector('#equalizer-bands input');e.value=6;e.dispatchEvent(new Event('input'));document.getElementById('playback-options').open=true",
+      "const e=document.querySelector('#equalizer-bands input');e.value=6;e.dispatchEvent(new Event('input'));document.querySelector('[data-command=equalizer],[data-command=playback-options]').click()",
     );
     await c.delay(150);
     assert.ok(await c.evaluate('__m10.filters[0].gain.value>5.8'));
@@ -317,6 +316,10 @@ async function main() {
       `(async()=>{const s=await musicLibrary.snapshot();return !s.playlists.some(p=>p.id===${JSON.stringify(uiList.id)})})()`,
     );
     assert.equal((await snapshot()).tracks.length, before);
+    const queueName = "document.querySelector('[data-queue-name]').textContent";
+    assert.notEqual(await c.evaluate(queueName), 'Now Playing list');
+    await click('catalog-play');
+    await c.until(`${queueName}==='Now Playing list'`);
     await c.evaluate("document.querySelector('[data-view=library]').click()");
     await change('catalog-group', 'album');
     await c.until(

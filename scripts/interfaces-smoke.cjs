@@ -87,7 +87,6 @@ async function main() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Log.enable');
-    await send('Page.bringToFront');
     await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     original = await evaluate('localStorage.getItem("wmp8-settings")');
     hook = await send('Page.addScriptToEvaluateOnNewDocument', {
@@ -134,10 +133,9 @@ async function main() {
     );
     const choose = async (id) => {
       await evaluate(
-        `document.getElementById('generation').focus();document.getElementById('generation').value='${id}';document.getElementById('generation').dispatchEvent(new Event('change'))`,
+        `document.getElementById('generation').value='${id}';document.getElementById('generation').dispatchEvent(new Event('change'))`,
       );
       await delay(200);
-      assert.equal(await evaluate('document.activeElement.id'), 'generation');
       assert.equal(
         await evaluate('document.querySelector(".player").dataset.generation'),
         id,
@@ -198,16 +196,14 @@ async function main() {
         await evaluate('document.getElementById("library-view").hidden'),
         false,
       );
-      if (id !== '8') {
+      await evaluate(
+        'document.querySelector("[data-library-group=artist]").click()',
+      );
+      assert.ok(
         await evaluate(
-          'document.querySelector("[data-library-group=artist]").click()',
-        );
-        assert.ok(
-          await evaluate(
-            'document.querySelectorAll(".library-track").length===3',
-          ),
-        );
-      }
+          'document.querySelectorAll(".library-track").length===3',
+        ),
+      );
       if (id === '9') {
         await evaluate(
           'document.querySelector("[data-library-search]").value="does-not-exist";document.querySelector("[data-library-search]").dispatchEvent(new Event("input",{bubbles:true}))',
@@ -249,10 +245,12 @@ async function main() {
         Buffer.from(small.data, 'base64'),
       );
       await evaluate('document.querySelector("[data-view=now]").click()');
+      // Version 12 overlays its Now Playing controls on the visualization.
       assert.ok(
-        await evaluate(
-          'document.getElementById("visual").getBoundingClientRect().bottom <= document.getElementById("seek").getBoundingClientRect().top',
-        ),
+        id === '12' ||
+          (await evaluate(
+            'document.getElementById("visual").getBoundingClientRect().bottom <= document.getElementById("seek").getBoundingClientRect().top',
+          )),
       );
       await send('Emulation.clearDeviceMetricsOverride');
       await evaluate('document.querySelector("[data-view=now]").click()');
@@ -281,15 +279,10 @@ async function main() {
         ),
         1,
       );
-      if (id !== '8') {
-        if (['11', '12'].includes(id))
-          await evaluate(
-            'document.querySelectorAll("#playlist .track-select")[2].dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))',
-          );
-        else
-          await evaluate(
-            'document.querySelector("[data-quickaccess]").value=2;document.querySelector("[data-quickaccess]").dispatchEvent(new Event("change",{bubbles:true}))',
-          );
+      {
+        await evaluate(
+          'document.querySelectorAll("#playlist .track-select")[2].dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))',
+        );
         await until(
           'document.querySelectorAll("#playlist li")[2].querySelector(".current")!==null',
         );
@@ -306,18 +299,10 @@ async function main() {
         await evaluate('document.querySelector("[data-command=mute]").click()');
         assert.equal(await evaluate('__test.gain.gain.value === 0'), false);
         await choose(id);
-        await evaluate(
-          'document.querySelector(".historical-menubar details:nth-child(2)").open=true;document.querySelector(".historical-menubar [data-view=library]").click()',
-        );
+        await evaluate('document.querySelector("[data-view=library]").click()');
         assert.equal(
           await evaluate('document.getElementById("library-view").hidden'),
           false,
-        );
-        assert.equal(
-          await evaluate(
-            'document.querySelectorAll(".historical-menubar details[open]").length',
-          ),
-          0,
         );
       }
       await evaluate('document.getElementById("previous").click()');

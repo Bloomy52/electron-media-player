@@ -1,12 +1,9 @@
-@import './themes/wmp8.css';
-@import './themes/historical.css';
-@import './themes/tabbed.css';
-
-@import './themes/wmp12.css';
-
+@import './themes/shared.css';
 @import './library/modern.css';
-
-@import './themes/about.css';
-
+@import './themes/historical.css';
+@import './themes/wmp8.css';
+@import './themes/tabbed.css';
+@import './themes/wmp12.css';
 @import './themes/menus.css';
+@import './themes/about.css';
 @import './themes/icons.css';

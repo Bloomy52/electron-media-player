@@ -32,7 +32,6 @@ async function main() {
     );
   const c = await connectPlayer();
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     const state = await c.evaluate('musicLibrary.snapshot()');
     assert.ok(state.roots.includes(info.music), 'Dedicated profile required');

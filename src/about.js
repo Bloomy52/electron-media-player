@@ -1,4 +1,4 @@
-import { decorateIcons } from './interfaces/icons.cjs';
+import { orbitLogo } from './interfaces/icons.cjs';
 // Kept outside the replaceable presentation so every generation shares one modal.
 export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   const dialog = document.createElement('dialog');
@@ -8,7 +8,7 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   dialog.innerHTML = `
     <div class="about-titlebar">About Electron Media Player</div>
     <div class="about-content">
-      <div class="about-brand"><span class="emblem" aria-hidden="true">▶</span><div class="about-heading"><h1 id="about-title">Electron Media Player</h1><p data-about="interface"></p></div></div>
+      <div class="about-brand">${orbitLogo()}<div class="about-heading"><h1 id="about-title">Electron Media Player</h1><p data-about="interface"></p></div></div>
       <dl></dl>
       <p data-about="description"></p>
       <div class="about-project"><p data-about="copyright"></p><p data-about="license"></p></div>
@@ -17,7 +17,6 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
     </div>
     <form method="dialog" class="about-actions"><button autofocus>OK</button></form>`;
   document.body.append(dialog);
-  decorateIcons(dialog);
   let opener;
   let pending = false;
   const fill = (field, text) => {
@@ -26,10 +25,9 @@ export function setupAboutDialog(getGeneration, closeMenus, reportError) {
   async function open() {
     if (dialog.open || pending) return;
     pending = true;
+    // Closing first returns focus from a menu item to the button that opened it.
+    closeMenus(true);
     opener = document.activeElement;
-    const menuSummary = opener?.closest('details')?.querySelector('summary');
-    if (menuSummary) opener = menuSummary;
-    closeMenus();
     try {
       const info = await window.playerFiles.about();
       dialog.dataset.generation = getGeneration();

@@ -7,9 +7,18 @@ import {
   protocol,
   net,
   globalShortcut,
+  screen,
 } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { rendererAsset } from './security.cjs';
+import {
+  windowSizes,
+  startingSize,
+  resizeEdges,
+  resizedBounds,
+  recentered,
+  pointWithin,
+} from './window-bounds.cjs';
 import { extensions } from './audio/formats.cjs';
 protocol.registerSchemesAsPrivileged([
   {
@@ -34,6 +43,13 @@ import metadata from '../package.json';
 if (started) app.quit();
 const primaryInstance = app.requestSingleInstanceLock();
 if (!primaryInstance) app.quit();
+// Automated checks run in a window that can't be seen, heard, focused or clicked,
+// so the computer stays usable. It works only alongside the debugging port.
+const quiet =
+  app.commandLine.hasSwitch('quiet-window') &&
+  app.commandLine.hasSwitch('remote-debugging-port');
+if (quiet && process.platform === 'darwin')
+  app.setActivationPolicy('accessory');
 let mainWindow;
 let library;
 let libraryReady;
@@ -73,6 +89,114 @@ const mediaAccelerators = {
   MediaStop: 'stop',
 };
 let mediaEnabled = false;
+let windowSize = 'full';
+let shownSize = 'full';
+const rememberedSizes = {};
+let resizing = null;
+let pointerTimer = null;
+let clickThrough = false;
+function windowHandler(channel, operation) {
+  ipcMain.handle(`window:${channel}`, (event, ...args) => {
+    trusted(event);
+    return operation(...args);
+  });
+}
+windowHandler('minimize', () => mainWindow.minimize());
+windowHandler('close', () => mainWindow.close());
+windowHandler('maximize', () => {
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+// Version 12 shows Now Playing in a smaller window with its own remembered size.
+windowHandler('compact', (compact) => {
+  if (typeof compact !== 'boolean') throw new Error('Invalid window size');
+  const next = compact ? 'compact' : 'full';
+  if (next === windowSize) return;
+  windowSize = next;
+  resizing = null;
+  // Read the outgoing size before the new minimum can stretch it.
+  if (shownSize !== next) {
+    const { width, height } = mainWindow.getNormalBounds();
+    rememberedSizes[shownSize] = { width, height };
+  }
+  const { minimum } = windowSizes[next];
+  mainWindow.setMinimumSize(minimum.width, minimum.height);
+  applyWindowSize();
+});
+// A view chosen while the window is maximized gets its own size once it is restored.
+function applyWindowSize() {
+  if (
+    shownSize === windowSize ||
+    mainWindow.isMaximized() ||
+    mainWindow.isFullScreen()
+  )
+    return;
+  shownSize = windowSize;
+  const bounds = mainWindow.getNormalBounds();
+  const { workArea } = screen.getDisplayMatching(bounds);
+  mainWindow.setBounds(
+    recentered(
+      bounds,
+      rememberedSizes[windowSize] ||
+        startingSize(windowSizes[windowSize], workArea),
+      workArea,
+    ),
+  );
+}
+// macOS caches a transparent window's shadow, so refresh it for the new outline.
+windowHandler('outline-changed', () => {
+  if (process.platform === 'darwin') mainWindow.invalidateShadow();
+});
+windowHandler('resize-start', (edge) => {
+  if (!resizeEdges.includes(edge)) throw new Error('Invalid window edge');
+  resizing =
+    mainWindow.isMaximized() || mainWindow.isFullScreen()
+      ? null
+      : {
+          edge,
+          bounds: mainWindow.getBounds(),
+          cursor: screen.getCursorScreenPoint(),
+        };
+});
+windowHandler('resize-move', () => {
+  if (!resizing) return;
+  const cursor = screen.getCursorScreenPoint();
+  mainWindow.setBounds(
+    resizedBounds(
+      resizing.bounds,
+      resizing.edge,
+      cursor.x - resizing.cursor.x,
+      cursor.y - resizing.cursor.y,
+      windowSizes[windowSize].minimum,
+    ),
+  );
+});
+windowHandler('resize-end', () => {
+  resizing = null;
+});
+// Clicks on the see-through parts of the window belong to whatever is behind it.
+// The page knows its own shape, so it answers for each new pointer position.
+windowHandler('click-through', (value) => {
+  if (typeof value !== 'boolean') throw new Error('Invalid click-through');
+  if (value === clickThrough) return;
+  clickThrough = value;
+  mainWindow.setIgnoreMouseEvents(quiet || value);
+});
+// The cursor is polled because a window that ignores the mouse isn't told about it.
+let lastPointer = '';
+function watchPointer() {
+  lastPointer = '';
+  clearInterval(pointerTimer);
+  pointerTimer = setInterval(() => {
+    if (resizing || !mainWindow.isVisible() || mainWindow.isMinimized()) return;
+    const cursor = screen.getCursorScreenPoint();
+    const point = pointWithin(mainWindow.getContentBounds(), cursor);
+    const key = point ? `${point.x},${point.y}` : '';
+    if (key === lastPointer) return;
+    lastPointer = key;
+    if (point) mainWindow.webContents.send('window:pointer', point);
+  }, 40);
+}
 ipcMain.handle('media:enable', (event, enabled) => {
   trusted(event);
   if (typeof enabled !== 'boolean')
@@ -166,20 +290,43 @@ libraryHandler('scan', async (addFolder, force) => {
 });
 const createWindow = () => {
   mainWindow = new BrowserWindow({
-    width: 1060,
-    height: 740,
-    minWidth: 760,
-    minHeight: 560,
+    ...startingSize(windowSizes.full, screen.getPrimaryDisplay().workAreaSize),
+    minWidth: windowSizes.full.minimum.width,
+    minHeight: windowSizes.full.minimum.height,
     title: 'Electron Media Player',
-    backgroundColor: '#c5cee0',
+    // Every interface draws its own frame, and version 8 isn't a rectangle.
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    roundedCorners: false,
+    ...(quiet && { show: false, focusable: false, opacity: 0 }),
     webPreferences: {
+      backgroundThrottling: !quiet,
+      disableHtmlFullscreenWindowResize: quiet,
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
+  windowSize = 'full';
+  shownSize = 'full';
+  delete rememberedSizes.full;
+  delete rememberedSizes.compact;
+  resizing = null;
+  clickThrough = false;
+  if (quiet) {
+    mainWindow.setIgnoreMouseEvents(true);
+    mainWindow.webContents.setAudioMuted(true);
+    mainWindow.showInactive();
+  }
+  watchPointer();
+  // A reloaded page has forgotten the pointer, so send it again even if it hasn't moved.
+  mainWindow.webContents.on('did-finish-load', () => {
+    lastPointer = '';
+  });
   mainWindow.on('closed', () => {
+    clearInterval(pointerTimer);
     globalShortcut.unregisterAll();
     mediaEnabled = false;
   });
@@ -190,6 +337,8 @@ const createWindow = () => {
         mainWindow.isVisible() && !mainWindow.isMinimized(),
       );
   };
+  for (const event of ['unmaximize', 'leave-full-screen'])
+    mainWindow.on(event, applyWindowSize);
   for (const event of ['minimize', 'restore', 'show', 'hide'])
     mainWindow.on(event, notifyVisibility);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -206,8 +355,11 @@ function showPlayerAbout() {
   if (!mainWindow || mainWindow.isDestroyed()) createWindow();
   const window = mainWindow;
   if (window.isMinimized()) window.restore();
-  window.show();
-  window.focus();
+  if (quiet) window.showInactive();
+  else {
+    window.show();
+    window.focus();
+  }
   const contents = window.webContents;
   const send = () => {
     pendingAboutRequests.delete(contents);

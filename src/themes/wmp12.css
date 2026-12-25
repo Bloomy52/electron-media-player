@@ -1,345 +1,350 @@
-/* Original Windows 7-era interpretation; no Microsoft skin assets. */
-.player[data-generation='12'] {
-  padding: 0;
-  min-height: 520px;
-  border: 1px solid #819db7;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #edf5fc;
-  color: #263b51;
-  font-family: 'Segoe UI', Tahoma, sans-serif;
+/* ---------- 12 ---------- */
+.p12 {
+  background: linear-gradient(
+    110deg,
+    #9cc4ea,
+    #c3dcf3 30%,
+    #a9cbeb 55%,
+    #bcd7f1
+  );
+  box-shadow:
+    inset 0 0 0 1px #2f4a66,
+    inset 0 0 0 2px #ffffff99;
+  padding: 0 6px 6px;
 }
-.wmp12-title {
+.body12 {
+  flex: 1;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 5px 10px;
-  background: linear-gradient(#e5f4ff, #bed7ec 55%, #e6f2fc);
-  border-bottom: 1px solid #aac3da;
+  min-height: 0;
+  background: linear-gradient(
+    120deg,
+    #f8fbfe,
+    #dfecf6 35%,
+    #f6fafd 50%,
+    #dbe9f3 80%
+  );
+  box-shadow: 0 0 0 1px #6d8aa6;
 }
-.wmp12-title strong {
-  font-weight: normal;
-  font-size: 12px;
-}
-.wmp12-title small {
-  opacity: 0.65;
-}
-.wmp12-title .generation-selector {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-}
-.wmp12-title .generation-selector select {
-  max-width: 215px;
-}
-.wmp12-title .explorer-history button {
-  background: radial-gradient(at 35% 25%, #e5f7ff, #4290c9 60%, #235483);
-  color: white;
-  border-color: #7aa4c4;
-}
-.wmp12-return {
-  display: none;
-}
-.wmp12-library-tools {
-  display: flex;
-  align-items: stretch;
-  min-height: 36px;
-  background: linear-gradient(#fbfdff, #e5eef8);
-  border-bottom: 1px solid #bacde0;
-  padding: 0 8px;
-  position: relative;
-  z-index: 12;
-}
-.wmp12-library-tools > button,
-.wmp12-library-tools summary,
-.wmp12-list-tasks button {
-  border: 0;
-  background: none;
-  padding: 9px 12px;
-  color: #294a69;
-  font-size: 11px;
-}
-.wmp12-library-tools button:disabled {
-  opacity: 0.5;
-}
-.wmp12-library-tools details {
-  position: relative;
-}
-.wmp12-library-tools summary {
-  cursor: pointer;
-  list-style: none;
-}
-.wmp12-library-tools .menu-popup {
-  top: 100%;
-  left: 0;
-}
-.wmp12-list-tasks {
-  margin-left: auto;
-  display: flex;
-  width: 212px;
-  justify-content: space-around;
-  border-left: 1px solid #c1d3e5;
-}
-.wmp12-list-tasks button:first-child {
-  background: linear-gradient(#fff, #dceaf6);
-  border: 1px solid #bbcede;
-  border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-  min-width: 70px;
-}
-.wmp12-client {
-  background: white;
-}
-.wmp12-client .tabbed-list aside {
-  background: #f9fcff;
-  color: #294564;
-  border-color: #cfdeeb;
-}
-.wmp12-client .tabbed-list .section-title {
-  background: #edf5fc;
-  color: #3c5873;
-  border-color: #cfdeeb;
-}
-.wmp12-address {
-  background: #f5faff;
-  border-color: #d7e4f0;
-}
-.wmp12-tree {
-  background: #f5faff;
-  width: 150px;
-}
-.wmp12-tree > button[data-library-group]:not(:first-of-type) {
-  padding-left: 24px;
-}
-.player[data-generation='12'] #library-list {
-  background: white;
-}
-.player[data-generation='12'] .library-columns {
-  background: #f3f8fc;
-  border-color: #d7e4ef;
-  color: #45617d;
-}
-.player[data-generation='12'] .library-group-heading {
-  background: #edf5fb;
-  color: #375878;
-}
-.wmp12-deck {
-  flex-shrink: 0;
-  background: linear-gradient(#f7fcff, #d4e6f5 50%, #e6f3ff);
-  border-top: 1px solid #afc8dd;
-  padding: 4px 10px 9px;
-}
-.wmp12-deck .seek-row {
-  padding: 0 3px;
-}
-.wmp12-deck-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding-top: 7px;
-}
-.wmp12-current {
-  display: flex;
-  align-items: center;
+.left12 {
+  flex: 1;
   min-width: 0;
-  gap: 8px;
-}
-.wmp12-current .current-cover {
-  width: 38px;
-  height: 38px;
-}
-.wmp12-current .track-info {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+}
+.p12 .addr {
+  height: 29px;
+  padding: 0 6px;
+  background: linear-gradient(#e9f1fa, #dde8f5);
+}
+.p12 .nb {
+  background: radial-gradient(
+    circle at 50% 110%,
+    #7fd0ff,
+    #2867b0 55%,
+    #7fa8d8
+  ) !important;
+  box-shadow:
+    0 0 0 1px #3c5f8c,
+    inset 0 1px 1px #fff;
+}
+.p12 .nb.f {
+  background: linear-gradient(#e7eef6, #c5d3e2) !important;
+  box-shadow: 0 0 0 1px #9db0c5;
+}
+.p12 .cmd {
+  height: 28px;
+  padding: 0 8px;
+  gap: 16px;
+  color: #1e395b;
+  background: linear-gradient(#fafcff, #e3edf8 50%, #dae4f3);
+  border-bottom: 1px solid #c0cbdb;
+}
+.cmd button {
+  display: flex !important;
+  align-items: center;
+  gap: 5px;
+}
+.cmd button .i {
+  width: 8px;
+  height: 8px;
+}
+.cmd .ab .i {
+  width: 12px;
+  height: 12px;
+}
+.p12 .gh {
+  background: #eef4fa;
+}
+.p12 .groups h3 {
+  color: #2b57a5;
+}
+.p12 .groups .track-select span:last-child {
+  color: #5f7081;
+}
+.p12 .groups .current,
+.p12 .pl .current {
+  color: #1a5fd0;
+}
+.p12 .tree .selected {
+  color: inherit;
+}
+.p12 .side {
+  width: 208px;
+  border-left: 1px solid #b5c4d6;
+}
+.ptabs {
+  display: flex;
+  gap: 3px;
+  height: 29px;
+  align-items: flex-end;
+  padding: 0 5px;
+  background: linear-gradient(#e9f1fa, #dde8f5);
+}
+.ptabs button {
+  flex: 1;
+  height: 22px;
+  color: #1e395b !important;
+  border: 1px solid #b5c4d6 !important;
+  border-bottom: 0 !important;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(#f3f7fc, #d9e4f0) !important;
+  opacity: 1 !important;
+}
+.ptabs button.on {
+  height: 25px;
+  background: #fafcff !important;
+}
+.pcmd {
+  display: flex;
+  gap: 16px;
+  height: 28px;
+  align-items: center;
+  padding: 0 9px;
+  color: #1e395b;
+  background: linear-gradient(#fafcff, #e6eef8);
+}
+.pcmd button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pcmd .i {
+  color: #7b4fa0;
+}
+.pinfo {
+  display: flex;
+  gap: 8px;
+  padding: 9px;
+}
+.pinfo .cover {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.pinfo div {
   min-width: 0;
-  padding: 0;
-  gap: 2px;
+  line-height: 15px;
 }
-.wmp12-current .track-info strong {
-  font-size: 11px;
-  max-width: 100%;
-}
-.wmp12-current .track-info span {
-  font-size: 9px;
-  color: #5b7895;
-  margin: 0;
-  max-width: 100%;
+.pinfo div > * {
+  display: block;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.wmp12-current #track-artwork {
-  display: none;
+.pinfo strong {
+  font-weight: normal;
+  color: #1a5fd0;
 }
-.wmp12-transport .transport {
-  gap: 5px;
-}
-.wmp12-transport .transport button {
-  width: 27px;
-  height: 29px;
-  border: 1px solid #a4c0d8;
-  background: linear-gradient(#fff, #d0e2f2);
-  color: #285b84;
-  box-shadow: inset 0 1px white;
-  white-space: nowrap;
-  padding: 0;
-  line-height: 1;
-  font-size: 12px;
-}
-.wmp12-transport .transport #play {
-  width: 44px;
-  height: 44px;
-  border: 2px solid #a7c7e3;
-  background: radial-gradient(at 35% 25%, #e4f6ff, #398dca 50%, #1a4c80 80%);
-  color: white;
-  box-shadow:
-    0 0 3px #80c4f2,
-    inset 0 0 0 2px #447da9;
-}
-.wmp12-sound {
+.pname {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
+  padding: 3px 9px;
+  color: #3e6d9c;
+  border-top: 1px solid #c6d4e2;
 }
-.wmp12-sound > button {
-  background: none;
-  border: 0;
-  color: #315c83;
-  padding: 4px;
+.pname em {
+  color: #222;
 }
-.wmp12-sound .volume {
-  font-size: 9px;
-  gap: 4px;
+.p12 .side p {
+  padding: 4px 9px;
+  color: #4c5d70;
+  border-top: 1px solid #c6d4e2;
 }
-.wmp12-sound .volume input {
-  width: 65px;
-}
-.player[data-generation='12'] .status {
-  background: #e9f3fb;
-  border: 0;
-  color: #5d7893;
-}
-.wmp12-now-options {
-  display: none;
-}
-/* The compact surface replaces library chrome, rather than another task tab. */
-.player[data-generation='12'][data-view='now'] {
-  background: #07101b;
-  color: #dceaf8;
-}
-.player[data-generation='12'][data-view='now'] .wmp12-title {
-  background: linear-gradient(#263e58, #0c1c2d);
-  border-color: #35516b;
-  color: #d7e7f7;
-}
-.player[data-generation='12'][data-view='now'] .explorer-history,
-.player[data-generation='12'][data-view='now'] .wmp12-library-tools,
-.player[data-generation='12'][data-view='now'] .tabbed-classic-menus,
-.player[data-generation='12'][data-view='now'] .tabbed-list,
-.player[data-generation='12'][data-view='now'] #now-view > .section-title {
-  display: none;
-}
-.player[data-generation='12'][data-view='now'] .wmp12-return {
-  display: block;
-  color: #c8e0f5;
-  background: #1f3b56;
-  border: 1px solid #58738e;
-  border-radius: 3px;
-  padding: 5px 8px;
-}
-.player[data-generation='12'][data-view='now'] .wmp12-now-options {
-  display: flex;
-  background: #101e2e;
-  padding: 4px 10px;
+.p12 .ctl {
   position: relative;
-  z-index: 12;
-  font-size: 11px;
+  height: 44px;
+  flex: none;
+  margin: 0 -1px;
+  background: linear-gradient(#f3f8fd, #e2edf8 50%, #cfdfee 52%, #dfeaf7);
+  box-shadow: 0 0 0 1px #6d8aa6;
 }
-.wmp12-now-options details {
-  position: relative;
-}
-.wmp12-now-options summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 3px;
-}
-.wmp12-now-options .menu-popup {
-  top: 100%;
+.p12 .ctl > .seek {
+  position: absolute;
+  top: -6px;
   left: 0;
+  height: 12px;
 }
-.player[data-generation='12'] #now-view {
-  background: #030810;
+.p12 .seek::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(90deg, #2f86d6 var(--v), #b6c8da var(--v));
 }
-.player[data-generation='12'] .visual-toolbar {
-  background: linear-gradient(#243c53, #102132);
-  color: #dceafa;
-  border-color: #3c536b;
+.p12 .seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #eaf4ff;
+  box-shadow: 0 0 0 1px #2c5e96;
+  opacity: 0;
 }
-.player[data-generation='12'] .settings-panel {
-  color: #203b54;
-  background: #e7f2fb;
+.p12 .ctl:hover .seek::-webkit-slider-thumb,
+.p12 .seek:focus-visible::-webkit-slider-thumb {
+  opacity: 1 !important;
 }
-.player[data-generation='12'][data-view='now'] .wmp12-deck {
-  background: linear-gradient(#29435d, #102438 55%, #1d354c);
-  border-color: #4e6882;
-  color: #d2e5f6;
+.p12 .ctl .row {
+  height: 44px;
+  padding: 0 10px;
 }
-.player[data-generation='12'][data-view='now'] .wmp12-current .track-info span,
-.player[data-generation='12'][data-view='now'] .wmp12-sound > button {
-  color: #aacce9;
+.p12 .pill {
+  height: 25px;
+  padding: 0 12px;
+  border-radius: 13px;
+  color: #1f5aa3;
+  background: linear-gradient(#fff9, #d5e3f1);
+  box-shadow: 0 0 0 1px #a5b9cf;
 }
-.player[data-generation='12'][data-view='now'] .wmp12-sound [data-view='now'] {
-  display: none;
+.p12 .wl,
+.p12 .wr {
+  color: #1f5aa3;
+  background: linear-gradient(
+    #fdfeff,
+    #d8e6f4 50%,
+    #bdd2e8 52%,
+    #dcebfa
+  ) !important;
+  box-shadow: 0 0 0 1px #8aa5c3;
 }
-.player[data-generation='12'][data-view='now'] .status {
-  background: #0e2032;
-  color: #a2bdd5;
+.p12 .play {
+  background: radial-gradient(
+    circle at 50% 105%,
+    #8fe3ff,
+    #2d7fd0 42%,
+    #1c4f92 62%,
+    #7fb0e4
+  ) !important;
+  box-shadow:
+    0 0 0 1px #1d4478,
+    0 0 0 2px #eaf4ff,
+    0 0 0 3px #7f9dbf;
 }
-@media (max-width: 850px) {
-  .wmp12-title {
-    gap: 5px;
-    padding: 4px 6px;
-  }
-  .wmp12-title strong {
-    font-size: 10px;
-  }
-  .wmp12-title .generation-selector select {
-    max-width: 180px;
-  }
-  .wmp12-tree {
-    width: 110px;
-  }
-  .wmp12-current .current-cover,
-  .wmp12-current .track-info span {
-    display: none;
-  }
-  .wmp12-deck-controls {
-    grid-template-columns: minmax(0, 1fr) auto 190px;
-    gap: 5px;
-  }
-  .wmp12-sound .volume input {
-    width: 45px;
-  }
+.p12 .eb {
+  color: #2f6fb8;
+}
+.tolib {
+  width: 24px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: #fff !important;
+  background: #0006 !important;
+  box-shadow: 0 0 0 1px #fff6;
+}
+.meta {
+  position: absolute;
+  left: 13px;
+  top: 10px;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.meta > * {
+  display: block;
+}
+.meta strong {
+  font:
+    17px/22px 'Segoe UI',
+    sans-serif;
 }
 
-.player[data-generation='12'] .generation-selector {
+/* Now Playing is a small window of its own; its controls appear on demand. */
+.p12 #now-view {
+  position: relative;
+  background: #000;
+  box-shadow: 0 0 0 1px #223a52;
+}
+.now-tools {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  display: flex;
+  gap: 5px;
+}
+.p12[data-view='now'] .side,
+.p12[data-view='now'] :is(.cur .cover, .line, .pill > i) {
+  display: none;
+}
+.p12[data-view='now'] .ctl {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 560px;
+  height: auto;
+  margin: 0 auto;
+  padding: 3px 10px 6px;
+  color: #e9f3fc;
+  border-radius: 5px;
+  background: linear-gradient(#2a3a4acc, #0b121acc);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #ffffff40;
+}
+.p12[data-view='now'] :is(.ctl, .now-tools) {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.p12[data-view='now']:is(:hover, :has(:focus-visible), :has(.menu))
+  :is(.ctl, .now-tools),
+.p12[data-view='now']:has(#status.showing) .ctl {
+  opacity: 1;
+}
+.p12[data-view='now'] .ctl > .seek {
+  position: static;
+}
+.p12[data-view='now'] .ctl .row {
+  height: 36px;
+  padding: 0;
+}
+.p12[data-view='now'] .pill {
+  padding: 0;
+  color: inherit;
+  background: none;
+  box-shadow: none;
+}
+/* Leave room for hour-long times beside the controls in the smallest window. */
+@media (max-width: 399px) {
+  .p12[data-view='now'] .ctl .row {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 10px;
+  }
+  .p12[data-view='now'] .vol {
+    width: 32px;
+  }
+}
+.p12[data-view='now'] .eb {
   color: inherit;
 }
-.player[data-generation='12'] .visual-toolbar summary {
-  color: #203b54;
+.p12[data-view='now'] #status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: #0b121acc;
 }
-.player[data-generation='12']
-  .visual-toolbar:not(:has(#visual-settings[open])) {
-  display: none;
-}
-
-/* Windows Media Player 12 visualization menu theme */
-
 .player[data-generation='12'] {
   --visual-menu-bg: #eef4fb;
   --visual-menu-text: #294564;

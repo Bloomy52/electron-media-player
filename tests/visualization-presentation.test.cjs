@@ -74,3 +74,20 @@ test('family and preset navigation wraps in catalog order without inventing name
   });
   assert.equal(nextSelection([], 'bars', '4', 1), null);
 });
+
+test('Bars fill a large view at a whole-number enlargement and stay native in a small one', () => {
+  const { barsSize } = require('../src/visualizations/presentation.cjs');
+  assert.deepEqual(barsSize(388, 387, 'stretch'), [388, 387]);
+  assert.deepEqual(barsSize(1500, 846, 'stretch'), [375, 212]);
+  assert.deepEqual(barsSize(1500, 846, 'native'), [1500, 846]);
+  for (let width = 340; width < 4000; width += 7) {
+    const [surface] = barsSize(width, 800, 'stretch');
+    assert.ok(surface >= 330 && surface <= 660, `${width}: ${surface}`);
+  }
+  // Half resolution halves the surface again, which must still hold all 50 bars.
+  assert.deepEqual(barsSize(1500, 846, 'stretch', 0.5), [750, 423]);
+  for (let width = 660; width < 4000; width += 7) {
+    const [surface] = barsSize(width, 800, 'stretch', 0.5);
+    assert.ok(surface / 2 >= 330, `${width}: ${surface}`);
+  }
+});

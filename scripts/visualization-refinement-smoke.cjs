@@ -44,7 +44,6 @@ async function main() {
     );
   try {
     saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     hook = await c.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `window.__refine={targets:[],contexts:[],errors:[]};const E=EventTarget;window.EventTarget=class extends E{constructor(){super();__refine.targets.push(this);this.addEventListener('visualizationerror',e=>__refine.errors.push(e.detail))}};const AC=AudioContext;window.AudioContext=class extends AC{constructor(...a){super(...a);__refine.contexts.push(this)}};window.__visual=()=>__refine.targets.find(x=>x.registry&&x.legacyCanvas);`,
@@ -227,7 +226,7 @@ async function main() {
     await c.delay(1000);
     assert.ok(
       await c.evaluate(
-        `document.querySelector('.visual-toolbar').contains(document.getElementById('visual-settings'))`,
+        `document.getElementById('options-dialog').contains(document.getElementById('visual-settings'))`,
       ),
     );
     await c.send('Emulation.setDeviceMetricsOverride', {

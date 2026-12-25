@@ -2,9 +2,18 @@ import { setupAboutDialog } from './about';
 import { icon, setIcon } from './interfaces/icons.cjs';
 import './index.css';
 import { setupPlayerMenus } from './interfaces/menus';
+import { menuItems } from './interfaces/menu-items.cjs';
+import { setupOptionsDialog } from './interfaces/options';
+import { setupWindowFrame } from './interfaces/window-frame';
+import { presentations } from './interfaces/registry.cjs';
 import { InterfaceController } from './interfaces/controller';
-import { renderAlbums } from './library/album-view';
-import { libraryEntries, albumEntries } from './library/presentation.cjs';
+import { renderAlbums, renderAlbumSections } from './library/album-view';
+import {
+  libraryEntries,
+  albumEntries,
+  albumOrder,
+  albumCovers,
+} from './library/presentation.cjs';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/legacy-engine';
 import { setupVisualizationControls } from './visualizations/controls';
@@ -50,12 +59,23 @@ const libraryGroups = {
 let albumFilter = null;
 let nowDisplay = 'visualization';
 let listHidden = false;
+let queueName = '';
 let viewHistory = [];
 let historyIndex = -1;
+let statusTimer;
+// Messages replace the current track line for a moment; errors stay until the next one.
 const status = (message, error = false) => {
-  $('status').textContent = message;
-  $('status').classList.toggle('error', error);
+  const line = $('status');
+  line.textContent = message;
+  line.title = message;
+  line.classList.toggle('error', error);
+  line.classList.add('showing');
+  clearTimeout(statusTimer);
+  if (!error)
+    statusTimer = setTimeout(() => line.classList.remove('showing'), 5000);
 };
+const playerRoot = document.querySelector('.player');
+const windowFrame = setupWindowFrame(playerRoot, status);
 const engine = new AudioEngine(
   update,
   (message) => status(message, true),
@@ -118,6 +138,7 @@ function savePlayback() {
     })
     .catch((error) => status(error.message, true));
   engine.cancelNext();
+  syncPlaybackButtons();
   syncMediaKeys();
   scheduleNext();
 }
@@ -249,13 +270,14 @@ const cleanupVisualControls = setupVisualizationControls(
   (message) => status(message, true),
 );
 const onVisualizationSelection = () => {
-  if (['11', '12'].includes(generation) && nowDisplay === 'artwork')
+  if (interfaces.presentation.albumLayout && nowDisplay === 'artwork')
     setNowDisplay('visualization');
 };
 visuals.addEventListener('selectionchange', onVisualizationSelection);
 const interfaces = new InterfaceController(
-  document.querySelector('.player'),
+  playerRoot,
   (id) => {
+    playerMenus.close();
     libraryGroups[generation] = libraryGroup;
     generation = id;
     libraryGroup = libraryGroups[id] || 'title';
@@ -267,7 +289,17 @@ const interfaces = new InterfaceController(
     showView(activeView);
     saveSettings();
   },
+  windowFrame.updateClickThrough,
 );
+// Styles draw the played part of a slider's track up to this position.
+function fillSlider(input) {
+  const { min, max, value } = input;
+  input.style.setProperty('--v', `${((value - min) / (max - min)) * 100}%`);
+}
+function setText(selector, text) {
+  for (const node of playerRoot.querySelectorAll(selector))
+    if (node.textContent !== text) node.textContent = text;
+}
 function update() {
   const audio = engine.audio;
   updateArtwork();
@@ -299,6 +331,7 @@ function update() {
   $('duration').textContent = formatTime(duration);
   $('seek').disabled = !duration;
   $('seek').value = duration ? (audio.currentTime / duration) * 1000 : 0;
+  fillSlider($('seek'));
   setIcon($('play'), audio.paused ? 'play' : 'pause');
   $('play').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
   $('title').textContent = loadedTrack?.title || 'No track selected';
@@ -314,10 +347,22 @@ function update() {
   $('caption').textContent = loadedTrack
     ? loadedTrack.title
     : 'Open music to begin';
-  for (const button of document.querySelectorAll(
-    '.wmp11-transport-well > [data-command="stop"]',
-  ))
-    button.disabled = !playlist.current;
+  const title = loadedTrack?.title || 'No track selected';
+  setText('[data-now="title"]', title);
+  setText(
+    '[data-now="artist"]',
+    loadedTrack ? loadedTrack.artist || 'Unknown artist' : 'Add music to begin',
+  );
+  setText(
+    '[data-now="album"]',
+    loadedTrack ? loadedTrack.album || 'Unknown album' : '',
+  );
+  setText(
+    '[data-track-line]',
+    loadedTrack && ['7', '8', '9'].includes(generation)
+      ? `Song: ${title}`
+      : title,
+  );
   for (const id of ['play', 'stop', 'previous', 'next'])
     $(id).disabled = !playlist.current;
 }
@@ -356,13 +401,11 @@ function setNowDisplay(value) {
   saveSettings();
 }
 function syncPresentation() {
-  const root = document.querySelector('.player');
-  const art = ['11', '12'].includes(generation) && nowDisplay === 'artwork';
+  const root = playerRoot;
+  const art = interfaces.presentation.albumLayout && nowDisplay === 'artwork';
   root.dataset.nowDisplay = art ? 'artwork' : 'visualization';
   root.dataset.view = activeView;
-  root.dataset.listHidden = String(
-    ['10', '11', '12'].includes(generation) && listHidden,
-  );
+  root.dataset.listHidden = String(listHidden);
   nowArtwork.hidden = !art;
   const definition = visuals.definition;
   const preset =
@@ -375,6 +418,10 @@ function syncPresentation() {
   $('visual-label').title = art
     ? 'Static album artwork display'
     : definition.category;
+  setText(
+    '[data-visual-label]',
+    preset ? `${definition.label}: ${preset}` : definition.label,
+  );
   visuals.setViewVisible(activeView === 'now' && !art);
   for (const button of document.querySelectorAll('[data-now-display]'))
     button.setAttribute(
@@ -420,32 +467,49 @@ function selectLibraryGroup(group) {
   libraryGroup = group;
   libraryPage = 0;
   if ($('catalog-group')) $('catalog-group').value = group;
+  if ($('catalog-filter')?.value === 'missing')
+    $('catalog-filter').value = 'all';
   libraryGroups[generation] = group;
   albumFilter = null;
   showView('library');
   renderLibrary();
   saveSettings();
 }
+const columnLabels = {
+  number: '#',
+  title: 'Title',
+  artist: 'Artist',
+  album: 'Album',
+  duration: 'Length',
+  genre: 'Genre',
+};
+function cellText(track, column) {
+  if (column === 'number') return String(track.trackNumber || '');
+  if (column === 'duration')
+    return track.duration ? formatTime(track.duration) : '—';
+  if (column === 'title') return track.title;
+  return track[column] || `Unknown ${column}`;
+}
 function trackRow(track, index, library = false) {
   const row = document.createElement('div');
   row.className = `track${(library ? track.id === playlist.current?.id : index === playlist.index) ? ' current' : ''}${track.missing ? ' missing' : ''}${track.error ? ' unreadable' : ''}${track.duplicateOf ? ' duplicate' : ''}`;
   const button = document.createElement('button');
   button.className = 'track-select';
-  button.textContent = `${index + 1}. ${track.artist ? `${track.artist} — ` : ''}${track.title}`;
-  if (library) {
-    button.replaceChildren(
-      ...[
-        track.title,
-        track.artist || 'Unknown artist',
-        track.album || 'Unknown album',
-        track.duration ? formatTime(track.duration) : '—',
-      ].map((text) => {
-        const cell = document.createElement('span');
-        cell.textContent = text;
-        return cell;
-      }),
-    );
-    row.classList.add('library-track');
+  const cells = library
+    ? interfaces.presentation.columns.map((column) => cellText(track, column))
+    : [track.title, track.duration ? formatTime(track.duration) : ''];
+  button.replaceChildren(
+    ...cells.map((text) => {
+      const cell = document.createElement('span');
+      cell.textContent = text;
+      return cell;
+    }),
+  );
+  if (library) row.classList.add('library-track');
+  else {
+    const artist = document.createElement('em');
+    artist.textContent = track.artist ? ` - ${track.artist}` : '';
+    button.firstElementChild.append(artist);
   }
   button.title = `${track.location || track.name}${track.missing ? ' · Missing file' : ''}${track.error ? ' · ' + track.error : ''}${track.duplicateOf ? ' · Duplicate content' : ''} · Double-click to play`;
   button.addEventListener('dblclick', () => {
@@ -562,16 +626,29 @@ function filteredEntries() {
             : true,
     );
 }
+function showsAlbumSections() {
+  return !!interfaces.presentation.albumLayout && libraryGroup !== 'album';
+}
+// The matching tracks in the order the library lists them.
+function shownEntries() {
+  const matches = filteredEntries();
+  return showsAlbumSections()
+    ? albumOrder(
+        matches,
+        libraryGroup,
+        $('catalog-sort').value,
+        $('catalog-descending').checked,
+      )
+    : matches;
+}
 function renderLibrary() {
   if (!management) return;
+  const { albumLayout = false, columns } = interfaces.presentation;
+  const sections = showsAlbumSections();
   $('library-list').classList.remove('album-grid');
-  const intro = document.querySelector('.library-intro');
-  if (intro) intro.hidden = catalogTracks.length > 0;
-  const allEntries = filteredEntries();
-  const albumGrid =
-    ['11', '12'].includes(generation) &&
-    libraryGroup === 'album' &&
-    !albumFilter;
+  $('library-list').classList.toggle('groups', sections);
+  const allEntries = shownEntries();
+  const albumGrid = albumLayout && libraryGroup === 'album' && !albumFilter;
   const total = albumGrid ? albumEntries(allEntries).length : allEntries.length;
   const pageSize = albumGrid ? 60 : 150;
   libraryPage = Math.max(
@@ -609,7 +686,7 @@ function renderLibrary() {
       next,
     );
   }
-  if (['11', '12'].includes(generation) && libraryGroup === 'album') {
+  if (albumLayout && libraryGroup === 'album') {
     if (albumGrid) {
       for (const group of albumEntries(allEntries).slice(
         libraryPage * pageSize,
@@ -637,9 +714,22 @@ function renderLibrary() {
     syncLibraryControls(selected?.album);
     return;
   }
+  const labels = columns.map((column) => columnLabels[column]);
+  if (sections && entries.length) {
+    const covers = albumCovers(entries, allEntries);
+    for (const key of new Set(entries.map((entry) => entry.albumKey)))
+      if (covers.has(key)) void library.artwork(covers.get(key));
+    $('library-list').replaceChildren(
+      ...renderAlbumSections(entries, labels, trackRow, covers),
+      pager,
+    );
+    syncLibraryControls();
+    return;
+  }
   const heading = document.createElement('div');
   heading.className = 'library-columns';
-  for (const label of ['Title', 'Artist', 'Album', 'Length']) {
+  heading.hidden = sections;
+  for (const label of labels) {
     const cell = document.createElement('span');
     cell.textContent = label;
     heading.append(cell);
@@ -664,17 +754,22 @@ function renderLibrary() {
     empty.className = 'library-empty';
     empty.textContent = catalogTracks.length
       ? 'No matching tracks.'
-      : 'Add local music to your Media Library.';
+      : 'Your library is empty. Add music files or a folder to fill it.';
     rows.push(empty);
   }
   $('library-list').replaceChildren(heading, ...rows, pager);
   syncLibraryControls();
 }
 function syncLibraryControls(album) {
+  const missing = $('catalog-filter').value === 'missing';
+  for (const button of playerRoot.querySelectorAll(
+    '[data-command="missing-files"]',
+  ))
+    button.classList.toggle('selected', missing);
   for (const button of document.querySelectorAll('[data-library-group]')) {
     button.classList.toggle(
       'selected',
-      button.dataset.libraryGroup === libraryGroup,
+      !missing && button.dataset.libraryGroup === libraryGroup,
     );
     button.setAttribute(
       'aria-pressed',
@@ -682,18 +777,42 @@ function syncLibraryControls(album) {
     );
   }
   const title =
+    (missing && 'Missing Files') ||
     album ||
     { title: 'Songs', artist: 'Artists', album: 'Albums', genre: 'Genres' }[
       libraryGroup
     ];
-  for (const node of document.querySelectorAll(
-    '[data-library-heading],[data-library-breadcrumb]',
-  ))
+  for (const node of document.querySelectorAll('[data-library-heading]'))
     node.textContent = title;
   const search = document.querySelector('[data-library-search]');
   if (search && search.value !== libraryQuery) search.value = libraryQuery;
   if ($('catalog-search')) $('catalog-search').value = libraryQuery;
   if ($('catalog-group')) $('catalog-group').value = libraryGroup;
+}
+function syncQueueSummary() {
+  const count = playlist.tracks.length;
+  const seconds = playlist.tracks.reduce(
+    (total, track) => total + (track.duration || 0),
+    0,
+  );
+  setText('[data-queue-name]', queueName || 'Now Playing list');
+  setText('[data-queue-count]', `${count} ${count === 1 ? 'item' : 'items'}`);
+  setText('[data-queue-total]', formatTime(seconds));
+}
+function syncPlaylists() {
+  for (const list of playerRoot.querySelectorAll('[data-playlist-tree]')) {
+    list.replaceChildren(
+      ...library.playlists.map(({ id, name }) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.dataset.playlist = id;
+        if (list.closest('.ic')) button.innerHTML = icon('list');
+        button.append(name);
+        item.append(button);
+        return item;
+      }),
+    );
+  }
 }
 function render() {
   queuePage = Math.max(
@@ -710,13 +829,7 @@ function render() {
         return li;
       }),
   );
-  let queuePager = $('queue-pages');
-  if (!queuePager) {
-    queuePager = document.createElement('div');
-    queuePager.id = 'queue-pages';
-    queuePager.className = 'library-page';
-    $('playlist').after(queuePager);
-  }
+  const queuePager = $('queue-pages');
   queuePager.replaceChildren();
   if (playlist.tracks.length > 150) {
     for (const [label, direction] of [
@@ -738,34 +851,17 @@ function render() {
     queuePager.append(document.createTextNode(`Page ${queuePage + 1}`));
   }
   renderLibrary();
-  for (const select of document.querySelectorAll('[data-quickaccess]')) {
-    select.replaceChildren(
-      ...playlist.tracks
-        .slice(
-          Math.max(0, playlist.index - 250),
-          Math.max(0, playlist.index - 250) + 500,
-        )
-        .map((track, offset) => {
-          const index = Math.max(0, playlist.index - 250) + offset;
-          const option = document.createElement('option');
-          option.value = index;
-          option.textContent = `${index + 1}. ${track.title}`;
-          return option;
-        }),
-    );
-    if (!playlist.tracks.length) {
-      const option = document.createElement('option');
-      option.textContent = 'Now Playing list';
-      select.append(option);
-    }
-    select.value = playlist.index;
-    select.disabled = !playlist.tracks.length;
-  }
+  syncQueueSummary();
+  syncPlaylists();
   $('empty').hidden = playlist.tracks.length > 0;
   $('count').textContent =
     `${playlist.tracks.length} track${playlist.tracks.length === 1 ? '' : 's'}`;
   $('clear').disabled = !playlist.tracks.length;
+  for (const button of playerRoot.querySelectorAll('[data-command="clear"]'))
+    button.disabled = !playlist.tracks.length;
+  fillSlider($('volume'));
   syncMute();
+  syncPlaybackButtons();
   update();
 }
 function advanceAvailable(direction, automatic) {
@@ -847,11 +943,8 @@ async function openFiles() {
     opening = false;
   }
 }
-$('open').onclick = openFiles;
-$('library-open').onclick = openFiles;
 const unsubscribeOpen = window.playerFiles.onOpenRequest(openFiles);
 $('play').onclick = togglePlay;
-$('play-menu').onclick = togglePlay;
 $('stop').onclick = () => {
   loading = false;
   ++loadSequence;
@@ -867,10 +960,13 @@ for (const [id, direction] of [
   $(id).onclick = () => {
     if (advanceAvailable(direction, false)) loadCurrent();
   };
-$('seek').oninput = () =>
+$('seek').oninput = () => {
+  fillSlider($('seek'));
   engine.seek((Number($('seek').value) / 1000) * engine.audio.duration);
+};
 $('volume').oninput = () => {
   engine.audio.volume = Number($('volume').value) / 100;
+  fillSlider($('volume'));
   saveSettings();
 };
 $('clear').onclick = () => {
@@ -884,16 +980,18 @@ $('clear').onclick = () => {
   playlist.index = -1;
   playlist.resetOrder();
   queuePage = 0;
+  queueName = '';
   render();
   saveQueue();
-  status('Queue cleared. Your library and saved playlists are unchanged.');
+  status('List cleared. Your library and saved playlists are unchanged.');
 };
+let windowSized = Promise.resolve();
 function showView(view, remember = true) {
   activeView = view;
   $('now-view').hidden = view !== 'now';
   syncPresentation();
   $('library-view').hidden = view !== 'library';
-  document.querySelectorAll('[data-view]').forEach((button) => {
+  document.querySelectorAll('button[data-view]').forEach((button) => {
     button.classList.toggle('selected', button.dataset.view === view);
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
     if (button.getAttribute('role') === 'tab')
@@ -902,25 +1000,83 @@ function showView(view, remember = true) {
         String(button.dataset.view === view),
       );
   });
+  // Version 12 puts Now Playing in a window of its own size.
+  windowSized = windowFrame.compact(
+    interfaces.presentation.compactNow === true && view === 'now',
+  );
   if (remember) rememberView();
 }
-$('view-menu').onclick = () =>
-  showView($('library-view').hidden ? 'library' : 'now');
-const playerRoot = document.querySelector('.player');
-const playerMenus = setupPlayerMenus(playerRoot);
+const playerMenus = setupPlayerMenus(playerRoot, (name) =>
+  menuItems(name, menuState()),
+);
+function menuState() {
+  return {
+    versions: presentations,
+    generation,
+    families: visuals.registry.list(),
+    family: visuals.mode,
+    playlists: library.playlists,
+    view: activeView,
+    nowDisplay,
+    artworkDisplay: interfaces.presentation.albumLayout === true,
+    compactNow: interfaces.presentation.compactNow === true,
+    listHidden,
+    libraryGroup,
+    hasTracks: playlist.tracks.length > 0,
+    shuffle: playlist.shuffle,
+    repeat: $('repeat').value,
+    canLoop: engine.loopMetadata != null,
+    muted: engine.audio.muted,
+  };
+}
 const closeMenus = (restoreFocus = false) => playerMenus.close(restoreFocus);
 const aboutDialog = setupAboutDialog(() => generation, closeMenus, status);
+const repeatNames = {
+  off: 'Repeat: off',
+  all: 'Repeat: all tracks',
+  one: 'Repeat: one track',
+  embedded: 'Repeat: embedded loop',
+};
+const repeatIcons = { one: 'repeatOne', embedded: 'repeatLoop' };
+function setRepeat(mode) {
+  $('repeat').value = mode;
+  $('repeat').dispatchEvent(new Event('change'));
+  status(repeatNames[mode]);
+}
 const commands = {
   about: () => aboutDialog.open(),
-  'playback-options': () => {
-    management.playback.open = !management.playback.open;
-  },
+  'playback-options': () => options.open('playback'),
+  equalizer: () => options.open('equalizer'),
+  'manage-library': () => options.open('library'),
   'saved-playlists': () => {
-    showView('library');
-    document.querySelector('.saved-playlists').open = true;
+    options.open('playlists');
     $('playlist-name').focus();
   },
-  'music-library': () => selectLibraryGroup('album'),
+  settings: () => options.open('visualizations'),
+  'add-folder': () => {
+    options.open('library');
+    $('library-folder').click();
+  },
+  'missing-files': () => {
+    selectLibraryGroup('title');
+    $('catalog-filter').value = 'missing';
+    renderLibrary();
+  },
+  'toggle-albums': () =>
+    selectLibraryGroup(libraryGroup === 'album' ? 'title' : 'album'),
+  'switch-view': () => showView(activeView === 'now' ? 'library' : 'now'),
+  'window-minimize': windowFrame.minimize,
+  'window-maximize': windowFrame.maximize,
+  'window-close': windowFrame.close,
+  'preset-previous': () => $('preset-previous').click(),
+  'preset-next': () => $('preset-next').click(),
+  shuffle: () => $('shuffle').click(),
+  repeat: () => {
+    // Songs with loop markers, such as many game MIDI files, add their own loop.
+    const order = ['off', 'all', 'one'];
+    if (engine.loopMetadata) order.push('embedded');
+    setRepeat(order[(order.indexOf($('repeat').value) + 1) % order.length]);
+  },
   'view-back': () => traverseView(-1),
   'view-forward': () => traverseView(1),
   'toggle-list': () => {
@@ -932,15 +1088,16 @@ const commands = {
     listHidden = false;
     syncPresentation();
   },
+  // Version 7 has no single Menus button, so it opens the first menu in its bar.
   'classic-menus': () => {
-    const menus = playerRoot.querySelector('.tabbed-classic-menus');
-    if (!menus) return;
-    closeMenus();
-    menus.hidden = !menus.hidden;
-    for (const button of playerRoot.querySelectorAll(
-      '[data-command="classic-menus"]',
-    ))
-      button.setAttribute('aria-pressed', String(!menus.hidden));
+    const shown = (selector) =>
+      [...playerRoot.querySelectorAll(selector)].find((button) =>
+        button.checkVisibility(),
+      );
+    (
+      shown('[data-menu="all"],[data-menu="now-playing"]') ||
+      shown('[data-menubar] [data-menu]')
+    )?.click();
   },
   visualizations: () => {
     setNowDisplay('visualization');
@@ -959,20 +1116,33 @@ const commands = {
     engine.audio.muted = !engine.audio.muted;
     syncMute();
   },
-  fullscreen: () => {
+  fullscreen: async () => {
     showView('now');
+    // Let the window settle first, or its resize lands in the middle of the change.
+    await windowSized;
     $('fullscreen').click();
-  },
-  settings: () => {
-    setNowDisplay('visualization');
-    showView('now');
-    $('visual-settings').open = true;
   },
   help: () =>
     status(
-      'Open local audio files. Double-click or Enter plays a track. Player version changes the interface while your music keeps playing. Historical visualizations follow the selected player version. Settings offers optional packs and an unrestricted catalog.',
+      'Double-click a track, or press Enter, to play it. Change the player version at any time; your music keeps playing.',
     ),
 };
+function syncPlaybackButtons() {
+  for (const [command, on] of [
+    ['shuffle', playlist.shuffle],
+    ['repeat', $('repeat').value !== 'off'],
+  ])
+    for (const button of playerRoot.querySelectorAll(
+      `button[data-command="${command}"]:not([role])`,
+    ))
+      button.setAttribute('aria-pressed', String(on));
+  const mode = $('repeat').value;
+  for (const button of playerRoot.querySelectorAll('[data-command="repeat"]')) {
+    setIcon(button, repeatIcons[mode] || 'repeat');
+    button.setAttribute('aria-label', repeatNames[mode]);
+    button.title = repeatNames[mode];
+  }
+}
 function syncMute() {
   for (const button of playerRoot.querySelectorAll('[data-command="mute"]')) {
     button.setAttribute('aria-pressed', String(engine.audio.muted));
@@ -997,6 +1167,32 @@ playerRoot.addEventListener('click', (event) => {
     setNowDisplay(button.dataset.nowDisplay);
     showView('now');
   }
+  if (button.dataset.version) {
+    closeMenus();
+    interfaces.activate(button.dataset.version);
+    // The button that opened the menu went with the old interface.
+    (
+      playerRoot.querySelector('[data-menu="versions"]') ||
+      playerRoot.querySelector('[data-menu]')
+    )?.focus({ preventScroll: true });
+  }
+  if (button.dataset.family && button.closest('.menu')) {
+    closeMenus(true);
+    setNowDisplay('visualization');
+    showView('now');
+    $('mode').value = button.dataset.family;
+    $('mode').dispatchEvent(new Event('change'));
+  }
+  if (button.dataset.repeat) {
+    closeMenus(true);
+    setRepeat(button.dataset.repeat);
+  }
+  if (button.dataset.playlist) {
+    closeMenus(true);
+    loadPlaylist(button.dataset.playlist, false)
+      .then(() => loadCurrent())
+      .catch((error) => status(error.message, true));
+  }
   if (
     button.dataset.command &&
     Object.hasOwn(commands, button.dataset.command)
@@ -1004,13 +1200,6 @@ playerRoot.addEventListener('click', (event) => {
     closeMenus(true);
     commands[button.dataset.command]();
   }
-});
-playerRoot.addEventListener('change', (event) => {
-  if (
-    event.target.matches('[data-quickaccess]') &&
-    playlist.select(Number(event.target.value))
-  )
-    loadCurrent();
 });
 playerRoot.addEventListener('input', (event) => {
   if (event.target.matches('[data-library-search]')) {
@@ -1033,20 +1222,14 @@ playerRoot.addEventListener(
     // Handle this before the shared stage's visualization-only context menu.
     event.stopPropagation();
     closeMenus();
-    const menu = playerRoot.querySelector('.wmp12-now-options details');
-    menu.open = true;
-    menu.querySelector('button').focus();
+    playerRoot.querySelector('[data-menu="now-playing"]').click();
   },
   true,
 );
 document.addEventListener('keydown', (event) => {
-  if (aboutDialog.isOpen()) return;
+  if (aboutDialog.isOpen() || options.isOpen()) return;
   if (event.key === 'Escape') playerMenus.close(true);
-  if (
-    event.ctrlKey &&
-    event.key.toLowerCase() === 'm' &&
-    ['10', '11', '12'].includes(generation)
-  ) {
+  if (event.ctrlKey && event.key.toLowerCase() === 'm') {
     event.preventDefault();
     commands['classic-menus']();
   }
@@ -1086,6 +1269,7 @@ window.addEventListener('beforeunload', () => {
       index: playlist.index,
     });
   clearTimeout(prefetchTimer);
+  clearTimeout(statusTimer);
   library.destroy();
   interfaces.destroy();
   playerMenus.destroy();
@@ -1096,6 +1280,27 @@ window.addEventListener('beforeunload', () => {
   engine.destroy();
   metadataDecoder.destroy();
 });
+async function loadPlaylist(id, append) {
+  const saved = library.playlists.find((item) => item.id === id);
+  if (!saved) throw new Error('Select a saved playlist');
+  const tracks = saved.ids
+    .map((trackId) => library.records.get(trackId))
+    .filter(Boolean);
+  if (!append) {
+    ++loadSequence;
+    engine.clear();
+    loadedTrack = null;
+    playlist.tracks = [];
+    playlist.index = -1;
+    playlist.resetOrder();
+    queuePage = 0;
+    queueName = saved.name;
+  }
+  playlist.add(tracks);
+  render();
+  saveQueue();
+  status(`Loaded playlist: ${saved.name}`);
+}
 management = setupLibraryManagement({
   library,
   queue: playlist,
@@ -1113,7 +1318,7 @@ management = setupLibraryManagement({
   },
   report: status,
   play: () => {
-    const tracks = filteredEntries()
+    const tracks = shownEntries()
       .map((entry) => entry.track)
       .filter((track) => !track.missing && !track.error);
     if (!tracks.length) return;
@@ -1122,42 +1327,26 @@ management = setupLibraryManagement({
     playlist.tracks = [];
     playlist.index = -1;
     playlist.resetOrder();
+    queueName = '';
     playlist.add(tracks);
     void loadCurrent();
   },
   enqueue: () => {
     playlist.add(
-      filteredEntries()
+      shownEntries()
         .map((entry) => entry.track)
         .filter((track) => !track.missing && !track.error),
     );
     render();
     saveQueue();
   },
-  loadPlaylist: async (id, append) => {
-    const saved = library.playlists.find((item) => item.id === id);
-    if (!saved) throw new Error('Select a saved playlist');
-    const tracks = saved.ids
-      .map((trackId) => library.records.get(trackId))
-      .filter(Boolean);
-    if (!append) {
-      ++loadSequence;
-      engine.clear();
-      loadedTrack = null;
-      playlist.tracks = [];
-      playlist.index = -1;
-      playlist.resetOrder();
-      queuePage = 0;
-    }
-    playlist.add(tracks);
-    render();
-    saveQueue();
-    status(`Loaded playlist: ${saved.name}`);
-  },
+  loadPlaylist,
   savePlayback,
 });
-interfaces.shared.management = management.panel;
-interfaces.shared.playback = management.playback;
+const options = setupOptionsDialog($('options-dialog'), management.pages);
+const versionField = document.createElement('label');
+versionField.append('Player version ', interfaces.select);
+management.pages.playback.prepend(versionField);
 let previousMediaState;
 async function syncMediaKeys() {
   const enabled = !!engine.track && $('media-keys').checked;

@@ -59,4 +59,48 @@ function albumEntries(entries) {
       a.album.localeCompare(b.album) || a.artist.localeCompare(b.artist),
   );
 }
-module.exports = { libraryEntries, albumEntries };
+// Order entries for the album-by-album library: heading, then artist and album.
+// Within an album, tracks follow their numbers for the title and album sorts, and
+// otherwise keep the order they came in, which libraryEntries has already reversed.
+function albumOrder(entries, group, sort = 'title', descending = false) {
+  const direction = descending ? -1 : 1;
+  const heading = (track) =>
+    group === 'genre'
+      ? track.genre || 'Unknown genre'
+      : track.artist || 'Unknown artist';
+  const sections = new Map();
+  for (const entry of entries) {
+    const name = heading(entry.track);
+    if (!sections.has(name)) sections.set(name, []);
+    sections.get(name).push(entry);
+  }
+  return [...sections]
+    .sort(([a], [b]) => direction * a.localeCompare(b))
+    .flatMap(([name, items]) => {
+      const albums = albumEntries(items);
+      if (descending) albums.reverse();
+      return albums.flatMap((album) => {
+        const tracks = ['title', 'album'].includes(sort)
+          ? album.entries.toSorted(
+              (a, b) =>
+                direction *
+                ((a.track.trackNumber || 0) - (b.track.trackNumber || 0)),
+            )
+          : album.entries;
+        return tracks.map((entry) => ({
+          ...entry,
+          heading: name,
+          albumKey: album.key,
+        }));
+      });
+    });
+}
+// The track whose cover stands for each album, by album key. A track on the current
+// page comes first, so a cover from another page is only used when it is needed.
+function albumCovers(page, all) {
+  const covers = new Map();
+  for (const { albumKey, track } of [...page, ...all])
+    if (track.artworkMime && !covers.has(albumKey)) covers.set(albumKey, track);
+  return covers;
+}
+module.exports = { libraryEntries, albumEntries, albumOrder, albumCovers };

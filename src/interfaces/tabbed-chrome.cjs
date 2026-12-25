@@ -1,7 +1,24 @@
-// Original controls modeled on the task tabs introduced in WMP 10.
-function taskTabs(version) {
-  return `<div class="task-tabs" aria-label="Player tasks"><div class="task-split"><button role="tab" data-view="now" aria-controls="now-view">Now Playing</button><details><summary aria-label="Now Playing options">▾</summary><div class="menu-popup"><button data-command="visualizations">Visualizations…</button>${version === 11 ? '<button data-now-display="artwork">Album Art</button><button data-now-display="visualization">Show Visualization</button>' : ''}<button data-command="fullscreen">Full Screen</button><button data-command="settings">Visualization settings</button><button data-command="playback-options">Shuffle, repeat and equalizer…</button></div></details></div><div class="task-split"><button role="tab" data-view="library" aria-controls="library-view">Library</button><details><summary aria-label="Library options">▾</summary><div class="menu-popup"><button data-command="open">Add to Library…</button><button data-library-group="album">Albums</button><button data-library-group="artist">Artists</button><button data-library-group="title">Songs</button></div></details></div>${['Rip', 'Burn', 'Sync', ...(version === 10 ? ['Guide'] : []), 'Online Stores'].map((name) => `<button disabled title="${name} is not implemented in this local player">${name}</button>`).join('')}</div>`;
-}
-const localMusicTree = `<nav class="music-explorer" aria-label="Library navigation"><strong>Music</strong><button data-library-group="artist">♬ Artist</button><button data-library-group="album">▣ Album</button><button data-library-group="title">♫ Songs</button><button data-library-group="genre">Genre</button><button disabled title="Year metadata browsing is not implemented">Year</button><strong>Playlists</strong><button data-command="show-list">Now Playing list</button></nav>`;
-const modernMenus = `<div class="historical-menubar tabbed-classic-menus" hidden aria-label="Classic player menus"><details><summary>File</summary><div class="menu-popup"><button data-command="open">Open…</button><button data-command="clear">Clear Now Playing list</button></div></details><details><summary>View</summary><div class="menu-popup"><button data-view="now">Now Playing</button><button data-view="library">Library</button><button data-command="toggle-list">Show / hide list pane</button><button data-command="visualizations">Visualizations…</button><button data-command="fullscreen">Full Screen</button></div></details><details><summary>Play</summary><div class="menu-popup"><button data-command="play">Play / Pause</button><button data-command="stop">Stop</button><button data-command="previous">Previous</button><button data-command="next">Next</button><button data-command="mute">Mute</button></div></details><details><summary>Tools</summary><div class="menu-popup"><button data-command="settings">Visualization settings</button><button data-command="playback-options">Shuffle, repeat and equalizer…</button></div></details><details><summary>Help</summary><div class="menu-popup"><button data-command="help">Player help</button><button data-command="about">About Electron Media Player</button></div></details></div>`;
-module.exports = { taskTabs, localMusicTree, modernMenus };
+// Building blocks for the Explorer-style interfaces, versions 10 to 12.
+const c = require('./chrome.cjs');
+const { icon, emblem } = require('./icons.cjs');
+
+const title = (extra = '') =>
+  `<div class="title">${emblem}<strong>Electron Media Player</strong>${extra}${c.caption()}</div>`;
+const historyButtons = `<span class="nav">${c.button('nb', 'viewBack', 'Back to previous view', 'data-command="view-back"')}${c.button('nb f', 'viewForward', 'Forward to next view', 'data-command="view-forward"')}</span>`;
+const searchField = `<label>${c.search}${icon('mag')}</label>`;
+const branch = (symbol, label, attributes) =>
+  `<li><button ${attributes}>${icon(symbol)}${label}</button></li>`;
+const groupBranch = (symbol, label, group) =>
+  branch(symbol, label, `data-library-group="${group}"`);
+const currentTrack = `<div class="cur"><div class="cover" data-current-cover></div>${c.readout}${c.slot('elapsed')}</div>`;
+const pill = (previous, next) =>
+  `<div class="pill">${c.button('pi', 'shuffle', 'Shuffle', 'data-command="shuffle"')}${c.button('pi', 'repeat', 'Repeat', 'data-command="repeat"')}<i></i>${c.slot('stop', 'pi')}<span class="wing">${c.slot('previous', `wl ${previous}`)}${c.slot('play', 'play')}${c.slot('next', `wr ${next}`)}</span>${c.muteButton('pi')}${c.slot('volume', 'vol')}</div>`;
+module.exports = {
+  title,
+  historyButtons,
+  searchField,
+  branch,
+  groupBranch,
+  currentTrack,
+  pill,
+};

@@ -38,6 +38,23 @@ async function main() {
       null,
       'Off ignores existing markers',
     );
+    // The Repeat button offers the loop only while the song has one.
+    const cycle = async (steps) => {
+      const modes = [];
+      for (let step = 0; step < steps; step++)
+        modes.push(
+          await evaluate(
+            "(()=>{document.querySelector('[data-command=repeat]').click();return document.getElementById('repeat').value+' '+document.querySelector('[data-command=repeat]').firstElementChild.dataset.icon})()",
+          ),
+        );
+      return modes;
+    };
+    const plainModes = ['all repeat', 'one repeatOne'];
+    assert.deepEqual(await cycle(4), [
+      ...plainModes,
+      'embedded repeatLoop',
+      'off repeat',
+    ]);
     await evaluate(
       "document.getElementById('repeat').value='embedded';document.getElementById('repeat').dispatchEvent(new Event('change'));window.__policyCycles=0;__test.engine.addEventListener('loopcycle',()=>__policyCycles++);__test.engine.seek(2.9)",
     );
@@ -61,6 +78,12 @@ async function main() {
       ),
       true,
     );
+    // The loop mode was left on, so the first click turns it off.
+    assert.deepEqual(await cycle(4), [
+      'off repeat',
+      ...plainModes,
+      'off repeat',
+    ]);
     await evaluate(
       "document.getElementById('repeat').value='one';document.getElementById('repeat').dispatchEvent(new Event('change'))",
     );
@@ -78,7 +101,7 @@ async function main() {
     // Inspect the existing shared control in the two most different interfaces.
     for (const generation of ['7', '12']) {
       await evaluate(
-        `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'));document.getElementById('playback-options').open=true;__test.engine.pause()`,
+        `document.getElementById('generation').value='${generation}';document.getElementById('generation').dispatchEvent(new Event('change'));__test.engine.pause()`,
       );
       const shot = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(

@@ -30,6 +30,24 @@ contextBridge.exposeInMainWorld('playerFiles', {
   },
 });
 
+contextBridge.exposeInMainWorld('playerWindow', {
+  platform: process.platform,
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  maximize: () => ipcRenderer.invoke('window:maximize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  compact: (compact) => ipcRenderer.invoke('window:compact', compact),
+  outlineChanged: () => ipcRenderer.invoke('window:outline-changed'),
+  clickThrough: (value) => ipcRenderer.invoke('window:click-through', value),
+  onPointer: (callback) => {
+    const listener = (_event, { x, y }) => callback(x, y);
+    ipcRenderer.on('window:pointer', listener);
+    return () => ipcRenderer.removeListener('window:pointer', listener);
+  },
+  resizeStart: (edge) => ipcRenderer.invoke('window:resize-start', edge),
+  resizeMove: () => ipcRenderer.invoke('window:resize-move'),
+  resizeEnd: () => ipcRenderer.invoke('window:resize-end'),
+});
+
 contextBridge.exposeInMainWorld('musicLibrary', {
   snapshot: () => ipcRenderer.invoke('library:snapshot'),
   checkpoint: () => ipcRenderer.invoke('library:checkpoint'),

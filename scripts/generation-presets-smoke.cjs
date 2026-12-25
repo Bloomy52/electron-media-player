@@ -11,7 +11,6 @@ const music = require('./test-music.cjs');
       `(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('change',{bubbles:true}))})()`,
     );
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
     hook = await c.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -41,7 +40,7 @@ const music = require('./test-music.cjs');
         await change('generation', generation);
         if (['11', '12'].includes(generation))
           await c.evaluate(
-            `document.querySelector('[data-now-display="visualization"]').click()`,
+            `document.querySelector('[data-menu="now-playing"]').click();document.querySelector('.menu [data-now-display="visualization"]').click()`,
           );
         const families = await c.evaluate(
           `[...document.getElementById('mode').options].map(x=>x.value)`,

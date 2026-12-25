@@ -7,7 +7,6 @@ const music = require('./test-music.cjs');
   const saved = await c.evaluate(`localStorage.getItem('wmp8-settings')`);
   let hook;
   try {
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     hook = await c.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `window.__v=[];const E=EventTarget;window.EventTarget=class extends E{constructor(){super();__v.push(this)}};window.__visual=()=>__v.find(x=>x.registry&&x.legacyCanvas)`,

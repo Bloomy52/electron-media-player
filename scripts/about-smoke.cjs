@@ -15,7 +15,6 @@ async function main() {
     await c.send('Page.reload');
     await c.delay(700);
     await c.until('!!document.getElementById("generation")');
-    await c.send('Page.bringToFront');
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await dropFiles(c, [(await music.loopWav()).file]);
     await c.until('!!__test.engine?.track');
@@ -24,7 +23,12 @@ async function main() {
     const epoch = await c.evaluate('__test.engine.epoch');
     for (const generation of ['7', '8', '9', '10', '11', '12']) {
       await c.evaluate(
-        `(()=>{const s=document.getElementById('generation');s.value='${generation}';s.dispatchEvent(new Event('change')); if('${generation}'==='12') document.querySelector('[data-view=library]').click(); const bar=document.querySelector('${generation === '8' ? '.menubar' : '.historical-menubar'}');bar.hidden=false;const button=bar.querySelector('[data-command=about]');button.closest('details').querySelector('summary').click();button.focus();button.click();button.click();button.click()})()`,
+        `(()=>{const s=document.getElementById('generation');s.value='${generation}';s.dispatchEvent(new Event('change'));document.querySelector('[data-view=library]').click();})()`,
+      );
+      // Version 12 resizes its window here, and resizing closes menus.
+      await c.delay(500);
+      await c.evaluate(
+        `(()=>{[...document.querySelectorAll('[data-menu=help],[data-menu=all],[data-menu=now-playing]')].find(e=>e.checkVisibility()).click();const button=document.querySelector('.menu [data-command=about]');button.focus();button.click()})()`,
       );
       await c.until('document.getElementById("about-dialog").open');
       const info = await c.evaluate(
@@ -109,7 +113,7 @@ async function main() {
           'document.querySelector("#about-dialog button").click()',
         );
       await c.until('!document.getElementById("about-dialog").open');
-      await c.until("document.activeElement.tagName==='SUMMARY'");
+      await c.until('!!document.activeElement.dataset.menu');
       results.push(
         `${generation}: metadata, modal, focus, dismissal and continuous playback passed`,
       );

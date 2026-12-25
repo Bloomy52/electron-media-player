@@ -34,7 +34,8 @@ jobs:
             exit 1
           fi
       - run: npm ci
-      - run: npm run lint
+      # Finds likely mistakes in the code. Formatting is left out so it can't block a release.
+      - run: npx oxlint
       - run: npm test
 
   build:

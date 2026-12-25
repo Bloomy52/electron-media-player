@@ -30,6 +30,8 @@ const development = [
 const root = path.join(__dirname, '..');
 const port = process.env.WMP_TEST_PORT || '9223';
 const mainPort = process.env.WMP_MAIN_TEST_PORT || '9230';
+// Longer than any check takes, so only one that has stopped responding reaches it.
+const deadline = 5 * 60 * 1000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function packagedApp() {
@@ -124,13 +126,21 @@ async function run(name, app) {
     let output = '';
     for (const stream of [check.stdout, check.stderr])
       stream.on('data', (data) => (output += data));
+    const timer = setTimeout(() => {
+      output += `\nStopped after ${deadline / 60000} minutes without finishing`;
+      check.kill('SIGKILL');
+    }, deadline);
     const code = await new Promise((resolve) => check.once('close', resolve));
+    clearTimeout(timer);
     return { passed: code === 0, output };
   } catch (error) {
     return { passed: false, output: error.message };
   } finally {
     player.kill();
+    // A player that has stopped responding may ignore the polite request.
+    const force = setTimeout(() => player.kill('SIGKILL'), 10000);
     await closed;
+    clearTimeout(force);
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
   }
 }
@@ -162,6 +172,13 @@ async function main() {
       cwd: root,
       stdio: 'ignore',
     });
+  if (
+    chosen.some((name) => development.includes(name)) &&
+    (await answering(`http://127.0.0.1:${mainPort}/json/version`))
+  )
+    throw new Error(
+      `Port ${mainPort} is in use. Close that process or set WMP_MAIN_TEST_PORT.`,
+    );
   let failures = 0;
   for (const name of chosen) {
     const { passed, output } = await run(name, app);

@@ -1,12 +1,13 @@
 // Dedicated Electron profile; checks the player's own window frame.
 const assert = require('node:assert/strict');
 const { connectPlayer } = require('./cdp.cjs');
+const { startingSize, windowSizes } = require('../src/window-bounds.cjs');
 async function main() {
   const c = await connectPlayer();
   const size = () =>
     c.evaluate('({width:innerWidth,height:innerHeight,x:screenX,y:screenY})');
   // The page learns its new size a little late while another window covers it.
-  const sized = (width, height) =>
+  const sized = ({ width, height }) =>
     c.until(`innerWidth===${width} && innerHeight===${height}`);
   const select = (id) =>
     c.evaluate(
@@ -21,9 +22,16 @@ async function main() {
   try {
     await c.until("!!document.getElementById('generation')");
     await c.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // A small display gets smaller windows, and may already be filled by the full one.
+    const display = await c.evaluate(
+      '({width:screen.availWidth,height:screen.availHeight})',
+    );
+    const full = startingSize(windowSizes.full, display);
+    const compact = startingSize(windowSizes.compact, display);
+    const maximized = `innerWidth>=${display.width}&&innerHeight>=${display.height}`;
     await select('8');
     await view('now');
-    await sized(1200, 820);
+    await sized(full);
     // The shaped window is see-through outside the drawn shell.
     assert.equal(
       await c.evaluate(
@@ -55,36 +63,36 @@ async function main() {
     // Version 12's Now Playing has its own remembered size.
     await select('12');
     await view('now');
-    await sized(400, 420);
+    await sized(compact);
     await view('library');
-    await sized(1200, 820);
+    await sized(full);
     // Each view keeps its own size when the other was shown while maximized.
     const toggle = () =>
       c.evaluate(
         "document.querySelector('[data-command=window-maximize]').click()",
       );
     await toggle();
-    await c.until('innerWidth>1200');
+    await c.until(maximized);
     await c.delay(700);
     await view('now');
     await toggle();
-    await sized(400, 420);
+    await sized(compact);
     await toggle();
-    await c.until('innerWidth>1200');
+    await c.until(maximized);
     await c.delay(700);
     await view('library');
     await toggle();
-    await sized(1200, 820);
+    await sized(full);
     await view('now');
-    await sized(400, 420);
+    await sized(compact);
     await select('9');
     await c.delay(700);
-    await sized(1200, 820);
+    await sized(full);
     // Maximize and restore through the drawn button.
     await c.evaluate(
       "document.querySelector('[data-command=window-maximize]').click()",
     );
-    await c.until('innerWidth>1200');
+    await c.until(maximized);
     // The shell is redrawn once the maximize animation settles.
     await c.until(
       "document.querySelector('.shell').getBoundingClientRect().width===innerWidth",
@@ -93,7 +101,7 @@ async function main() {
     await c.evaluate(
       "document.querySelector('[data-command=window-maximize]').click()",
     );
-    await c.until('innerWidth===1200');
+    await sized(full);
     // The main process validates everything the page can ask for.
     assert.equal(await rejects("playerWindow.resizeStart('everything')"), true);
     assert.equal(await rejects('playerWindow.compact({})'), true);

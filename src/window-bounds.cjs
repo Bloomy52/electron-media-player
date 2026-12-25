@@ -29,13 +29,21 @@ function resizedBounds(bounds, edge, dx, dy, minimum) {
   };
 }
 
-// Keeps the center, but never puts the title bar above the display's work area.
+// Keeps the center where it can, but moves the window to fit the display's work area.
+// One too big to fit lines up with the top left, so its title bar can be reached.
 function recentered(bounds, { width, height }, workArea) {
+  const fit = (position, start, room) =>
+    Math.max(start, Math.min(Math.round(position), start + room));
   return {
-    x: Math.round(bounds.x + (bounds.width - width) / 2),
-    y: Math.max(
+    x: fit(
+      bounds.x + (bounds.width - width) / 2,
+      workArea.x,
+      workArea.width - width,
+    ),
+    y: fit(
+      bounds.y + (bounds.height - height) / 2,
       workArea.y,
-      Math.round(bounds.y + (bounds.height - height) / 2),
+      workArea.height - height,
     ),
     width,
     height,

@@ -43,7 +43,7 @@ test('no edge can shrink the window below its minimum or push it along', () => {
   }
 });
 
-test('changing window size keeps the center and stays below the screen top', () => {
+test('changing window size keeps the center where the new size fits', () => {
   const primary = { x: 0, y: 25, width: 1920, height: 1055 };
   assert.deepEqual(recentered(start, { width: 400, height: 420 }, primary), {
     x: 400,
@@ -52,6 +52,23 @@ test('changing window size keeps the center and stays below the screen top', () 
     height: 420,
   });
   assert.equal(recentered(start, { width: 400, height: 2000 }, primary).y, 25);
+  // A small window in the bottom right corner grows back onto the screen.
+  assert.deepEqual(
+    recentered(
+      { x: 1520, y: 660, width: 400, height: 420 },
+      { width: 1200, height: 820 },
+      primary,
+    ),
+    { x: 720, y: 260, width: 1200, height: 820 },
+  );
+  assert.equal(
+    recentered(
+      { x: 0, y: 100, width: 400, height: 420 },
+      { width: 1200, height: 820 },
+      primary,
+    ).x,
+    0,
+  );
 });
 
 test('changing window size keeps the window on a display above the main one', () => {

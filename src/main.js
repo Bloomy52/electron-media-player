@@ -183,16 +183,17 @@ windowHandler('click-through', (value) => {
   mainWindow.setIgnoreMouseEvents(quiet || value);
 });
 // The cursor is polled because a window that ignores the mouse isn't told about it.
+let lastPointer = '';
 function watchPointer() {
-  let last = '';
+  lastPointer = '';
   clearInterval(pointerTimer);
   pointerTimer = setInterval(() => {
     if (resizing || !mainWindow.isVisible() || mainWindow.isMinimized()) return;
     const cursor = screen.getCursorScreenPoint();
     const point = pointWithin(mainWindow.getContentBounds(), cursor);
     const key = point ? `${point.x},${point.y}` : '';
-    if (key === last) return;
-    last = key;
+    if (key === lastPointer) return;
+    lastPointer = key;
     if (point) mainWindow.webContents.send('window:pointer', point);
   }, 40);
 }
@@ -320,6 +321,10 @@ const createWindow = () => {
     mainWindow.showInactive();
   }
   watchPointer();
+  // A reloaded page has forgotten the pointer, so send it again even if it hasn't moved.
+  mainWindow.webContents.on('did-finish-load', () => {
+    lastPointer = '';
+  });
   mainWindow.on('closed', () => {
     clearInterval(pointerTimer);
     globalShortcut.unregisterAll();

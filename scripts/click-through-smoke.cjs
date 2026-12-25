@@ -78,6 +78,11 @@ w.setIgnoreMouseEvents = () => { test.calls++; };
       ...drag,
     });
     await check(1, 0, true, 'after a drag');
+    // A reloaded page is told where the pointer is, even if it hasn't moved.
+    await c.send('Page.reload');
+    await c.delay(700);
+    await c.until("!!document.getElementById('generation')");
+    await check(1, 0, true, 'after a reload');
     // An open menu or dialog is clickable even where it overhangs the outline.
     await select('8');
     await c.evaluate(

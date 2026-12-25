@@ -211,6 +211,35 @@ test('album order groups by heading, then album, then track number', () => {
   assert.equal(entries[0].heading, undefined);
 });
 
+test('reverse order reverses the headings, albums and tracks of album sections', () => {
+  const { albumOrder } = require('../src/library/presentation.cjs');
+  const track = (title, artist, album, trackNumber, duration) => ({
+    title,
+    artist,
+    album,
+    trackNumber,
+    duration,
+  });
+  const tracks = [
+    track('A1', 'A', 'Only', 1, 10),
+    track('B1', 'B', 'First', 1, 30),
+    track('B2', 'B', 'First', 2, 20),
+    track('B3', 'B', 'Second', 1, 40),
+  ];
+  const titles = (sort, descending) =>
+    albumOrder(
+      libraryEntries(tracks, '', 'artist', sort, descending),
+      'artist',
+      sort,
+      descending,
+    ).map((item) => item.track.title);
+  assert.deepEqual(titles('album', false), ['A1', 'B1', 'B2', 'B3']);
+  assert.deepEqual(titles('album', true), ['B3', 'B2', 'B1', 'A1']);
+  assert.deepEqual(titles('title', true), ['B3', 'B2', 'B1', 'A1']);
+  assert.deepEqual(titles('duration', false), ['A1', 'B2', 'B1', 'B3']);
+  assert.deepEqual(titles('duration', true), ['B3', 'B1', 'B2', 'A1']);
+});
+
 test('every version has a Repeat button, and the menus offer each repeat mode', () => {
   for (const { id, template } of presentations)
     assert.equal(

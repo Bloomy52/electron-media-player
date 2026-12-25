@@ -625,16 +625,28 @@ function filteredEntries() {
             : true,
     );
 }
+function showsAlbumSections() {
+  return !!interfaces.presentation.albumLayout && libraryGroup !== 'album';
+}
+// The matching tracks in the order the library lists them.
+function shownEntries() {
+  const matches = filteredEntries();
+  return showsAlbumSections()
+    ? albumOrder(
+        matches,
+        libraryGroup,
+        $('catalog-sort').value,
+        $('catalog-descending').checked,
+      )
+    : matches;
+}
 function renderLibrary() {
   if (!management) return;
   const { albumLayout = false, columns } = interfaces.presentation;
-  const sections = albumLayout && libraryGroup !== 'album';
+  const sections = showsAlbumSections();
   $('library-list').classList.remove('album-grid');
   $('library-list').classList.toggle('groups', sections);
-  const matches = filteredEntries();
-  const allEntries = sections
-    ? albumOrder(matches, libraryGroup, $('catalog-sort').value)
-    : matches;
+  const allEntries = shownEntries();
   const albumGrid = albumLayout && libraryGroup === 'album' && !albumFilter;
   const total = albumGrid ? albumEntries(allEntries).length : allEntries.length;
   const pageSize = albumGrid ? 60 : 150;
@@ -1295,7 +1307,7 @@ management = setupLibraryManagement({
   },
   report: status,
   play: () => {
-    const tracks = filteredEntries()
+    const tracks = shownEntries()
       .map((entry) => entry.track)
       .filter((track) => !track.missing && !track.error);
     if (!tracks.length) return;
@@ -1309,7 +1321,7 @@ management = setupLibraryManagement({
   },
   enqueue: () => {
     playlist.add(
-      filteredEntries()
+      shownEntries()
         .map((entry) => entry.track)
         .filter((track) => !track.missing && !track.error),
     );

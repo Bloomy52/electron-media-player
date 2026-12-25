@@ -60,8 +60,10 @@ function albumEntries(entries) {
   );
 }
 // Order entries for the album-by-album library: heading, then artist and album.
-// Within an album, tracks keep the chosen sort unless it is the default title sort.
-function albumOrder(entries, group, sort = 'title') {
+// Within an album, tracks follow their numbers for the title and album sorts, and
+// otherwise keep the order they came in, which libraryEntries has already reversed.
+function albumOrder(entries, group, sort = 'title', descending = false) {
+  const direction = descending ? -1 : 1;
   const heading = (track) =>
     group === 'genre'
       ? track.genre || 'Unknown genre'
@@ -73,12 +75,16 @@ function albumOrder(entries, group, sort = 'title') {
     sections.get(name).push(entry);
   }
   return [...sections]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .flatMap(([name, items]) =>
-      albumEntries(items).flatMap((album) => {
+    .sort(([a], [b]) => direction * a.localeCompare(b))
+    .flatMap(([name, items]) => {
+      const albums = albumEntries(items);
+      if (descending) albums.reverse();
+      return albums.flatMap((album) => {
         const tracks = ['title', 'album'].includes(sort)
           ? album.entries.toSorted(
-              (a, b) => (a.track.trackNumber || 0) - (b.track.trackNumber || 0),
+              (a, b) =>
+                direction *
+                ((a.track.trackNumber || 0) - (b.track.trackNumber || 0)),
             )
           : album.entries;
         return tracks.map((entry) => ({
@@ -86,7 +92,7 @@ function albumOrder(entries, group, sort = 'title') {
           heading: name,
           albumKey: album.key,
         }));
-      }),
-    );
+      });
+    });
 }
 module.exports = { libraryEntries, albumEntries, albumOrder };

@@ -316,6 +316,10 @@ async function main() {
       `(async()=>{const s=await musicLibrary.snapshot();return !s.playlists.some(p=>p.id===${JSON.stringify(uiList.id)})})()`,
     );
     assert.equal((await snapshot()).tracks.length, before);
+    const queueName = "document.querySelector('[data-queue-name]').textContent";
+    assert.notEqual(await c.evaluate(queueName), 'Now Playing list');
+    await click('catalog-play');
+    await c.until(`${queueName}==='Now Playing list'`);
     await c.evaluate("document.querySelector('[data-view=library]').click()");
     await change('catalog-group', 'album');
     await c.until(

@@ -1327,6 +1327,7 @@ management = setupLibraryManagement({
     playlist.add(
       shownEntries()
         .map((entry) => entry.track)
+    queueName = '';
         .filter((track) => !track.missing && !track.error),
     );
     render();

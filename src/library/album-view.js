@@ -88,7 +88,7 @@ export function renderAlbums(
 }
 
 // The Songs, Artist and Genre views of versions 11 and 12: covers beside tracks.
-export function renderAlbumSections(entries, columns, row) {
+export function renderAlbumSections(entries, columns, row, covers) {
   const heading = document.createElement('div');
   heading.className = 'gh';
   for (const label of ['Album', ...columns]) {
@@ -123,10 +123,7 @@ export function renderAlbumSections(entries, columns, row) {
       }
       const side = document.createElement('div');
       side.className = 'ga';
-      const covered = entries.find(
-        (item) => item.albumKey === key && item.track.artworkURL,
-      );
-      side.append(albumCover(covered?.track.artworkURL, album), details);
+      side.append(albumCover(covers.get(key)?.artworkURL, album), details);
       rows = document.createElement('div');
       section.append(side, rows);
       nodes.push(section);

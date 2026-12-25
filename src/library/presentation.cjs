@@ -95,4 +95,12 @@ function albumOrder(entries, group, sort = 'title', descending = false) {
       });
     });
 }
-module.exports = { libraryEntries, albumEntries, albumOrder };
+// The track whose cover stands for each album, by album key. A track on the current
+// page comes first, so a cover from another page is only used when it is needed.
+function albumCovers(page, all) {
+  const covers = new Map();
+  for (const { albumKey, track } of [...page, ...all])
+    if (track.artworkMime && !covers.has(albumKey)) covers.set(albumKey, track);
+  return covers;
+}
+module.exports = { libraryEntries, albumEntries, albumOrder, albumCovers };

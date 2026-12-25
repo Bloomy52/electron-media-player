@@ -12,6 +12,7 @@ import {
   libraryEntries,
   albumEntries,
   albumOrder,
+  albumCovers,
 } from './library/presentation.cjs';
 import { AudioEngine } from './audio/engine';
 import { Visualizations } from './visualizations/legacy-engine';
@@ -715,8 +716,11 @@ function renderLibrary() {
   }
   const labels = columns.map((column) => columnLabels[column]);
   if (sections && entries.length) {
+    const covers = albumCovers(entries, allEntries);
+    for (const key of new Set(entries.map((entry) => entry.albumKey)))
+      if (covers.has(key)) void library.artwork(covers.get(key));
     $('library-list').replaceChildren(
-      ...renderAlbumSections(entries, labels, trackRow),
+      ...renderAlbumSections(entries, labels, trackRow, covers),
       pager,
     );
     syncLibraryControls();

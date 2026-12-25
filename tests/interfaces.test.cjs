@@ -240,6 +240,25 @@ test('reverse order reverses the headings, albums and tracks of album sections',
   assert.deepEqual(titles('duration', true), ['B3', 'B1', 'B2', 'A1']);
 });
 
+test('an album split across pages keeps its cover on each page', () => {
+  const { albumCovers } = require('../src/library/presentation.cjs');
+  const entry = (title, albumKey, artworkMime = null) => ({
+    albumKey,
+    track: { title, artworkMime },
+  });
+  const all = [
+    entry('One', 'split', 'image/png'),
+    entry('Two', 'split'),
+    entry('Three', 'plain'),
+    entry('Four', 'own', 'image/png'),
+    entry('Five', 'own', 'image/png'),
+  ];
+  assert.equal(albumCovers(all.slice(1), all).get('split').title, 'One');
+  assert.equal(albumCovers(all.slice(1), all).has('plain'), false);
+  // A cover already on the page is used before one from another page.
+  assert.equal(albumCovers(all.slice(4), all).get('own').title, 'Five');
+});
+
 test('every version has a Repeat button, and the menus offer each repeat mode', () => {
   for (const { id, template } of presentations)
     assert.equal(

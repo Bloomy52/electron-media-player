@@ -6,9 +6,9 @@ Every Windows Media Player from version 7 to version 12, now with less Windows.
 
 ## Why This Exists
 
-One of my favorite features of Windows Media Player was its visualizations (specifically Alchemy). With Microsoft replacing Windows Media Player with the new Media Player app, I wanted to recreate the experience of using the older versions of Windows Media Player while also being able to use them on my Mac.
+One of my favorite features of Windows Media Player was its visualizations (specifically Alchemy). When Microsoft, in their infinite wisdom, replaced the beautiful and wonferfully perfect Windows Media Player with the new and boring Media Player, I was pissed. What did I do, you ask? I decided to recreate the experience of using Windows Media Player while also being able to use it on my Mac. 
 
-Instead of creating six separate applications, I decided to have all six versions use the same underlying media player. This means you can switch between different versions of Windows Media Player without having to restart the app or the song you are currently playing.
+Instead of creating six separate applications for each historical version, I decided to have all six versions use the same underlying media player. This means you can switch between different versions of Windows Media Player without having to restart the app or the song you are currently playing.
 
 And yes, I decided to recreate Windows Media Player using Electron. Why is your RAM gone? I don't know. Not my problem. But at least I didn't have to build it with C++. :)
 
@@ -110,22 +110,6 @@ npm run package
 ```
 
 The packaged app can be found in the `out/` directory.
-
-### Publishing a Release
-
-Pushing a version tag builds the app for macOS, Windows, and Linux and publishes the files as a GitHub release. The tag has to match the version in `package.json`:
-
-1. Update the version with `npm version 1.1.0 --no-git-tag-version`, then commit it and merge it into `main`.
-2. Tag the updated `main` and push the tag:
-
-```bash
-git tag -a v1.1.0 -m "v1.1.0"
-git push origin v1.1.0
-```
-
-Tags with a suffix, such as `v1.1.0-beta.1`, are published as pre-releases.
-
-The release notes list the commits since the last full release. Commits starting with `feat` or `fix` go under Features or Fixes, and everything else goes under Other changes.
 
 ### What About MIDI Files?
 

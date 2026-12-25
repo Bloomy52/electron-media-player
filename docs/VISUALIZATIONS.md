@@ -101,8 +101,9 @@ Settings separates **Picture layout** from **Rendering scale**:
   within 1050x960, keeping the view's shape, and stretches that over the view. This is a host-side
   approximation: the upstream algorithm is unchanged, and Native pixels still shows the padded 1:1 output.
 - The Bars preset draws 50 bars of 5 pixels at any view size, so a large view left them in a small clump.
-  Outside Native pixels the host renders it at a whole fraction of the view (at least 330 pixels wide) and
-  enlarges that with sharp edges. This too is a host-side approximation; Native pixels keeps the 1:1 bars.
+  Outside Native pixels the host renders it at a whole fraction of the view and enlarges that with sharp
+  edges. The fraction keeps at least 330 pixels of width, or 660 before Half resolution halves it; a view
+  narrower than that isn't enlarged. This too is a host-side approximation; Native pixels keeps the 1:1 bars.
 
 WebGL2 presentation is automatic on a supported hardware GPU; upstream falls back to Canvas 2D when
 unavailable or software-rendered. Settings can explicitly select Canvas 2D. These are output backends for

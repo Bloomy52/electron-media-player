@@ -84,4 +84,10 @@ test('Bars fill a large view at a whole-number enlargement and stay native in a 
     const [surface] = barsSize(width, 800, 'stretch');
     assert.ok(surface >= 330 && surface <= 660, `${width}: ${surface}`);
   }
+  // Half resolution halves the surface again, which must still hold all 50 bars.
+  assert.deepEqual(barsSize(1500, 846, 'stretch', 0.5), [750, 423]);
+  for (let width = 660; width < 4000; width += 7) {
+    const [surface] = barsSize(width, 800, 'stretch', 0.5);
+    assert.ok(surface / 2 >= 330, `${width}: ${surface}`);
+  }
 });

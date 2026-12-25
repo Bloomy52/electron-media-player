@@ -40,10 +40,13 @@ function renderSize(kind, width, height, mode) {
 }
 // The Bars preset draws 50 bars of 5 pixels (300 pixels with gaps) however wide the view is.
 // Render at a whole fraction of a large view, so enlarged bars fill it and keep sharp edges.
+// Upstream shrinks the surface again by the rendering scale, so leave room for that.
 const barsWidth = 330;
-function barsSize(width, height, mode) {
+function barsSize(width, height, mode, scale = 1) {
   const step =
-    mode === 'native' ? 1 : Math.max(1, Math.floor(width / barsWidth));
+    mode === 'native'
+      ? 1
+      : Math.max(1, Math.floor((width * scale) / barsWidth));
   return [
     Math.max(16, Math.round(width / step)),
     Math.max(16, Math.round(height / step)),

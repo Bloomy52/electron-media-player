@@ -446,7 +446,12 @@ export class Visualizations extends EventTarget {
         );
       this.legacy.resize(
         ...(bars
-          ? barsSize(box.width, box.height, this.presentation)
+          ? barsSize(
+              box.width,
+              box.height,
+              this.presentation,
+              this.scale === 0.5 ? 0.5 : 1,
+            )
           : renderSize(
               this.definition.vis,
               box.width,
